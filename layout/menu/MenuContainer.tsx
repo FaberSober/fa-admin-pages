@@ -1,5 +1,5 @@
-import { ApiEffectLayout, ThemeLayout } from '@fa/ui';
-import React from 'react';
+import { ApiEffectLayout, ThemeLayout, useQs } from '@fa/ui';
+import React, { useState } from 'react';
 import { SITE_INFO } from '@/configs';
 import AMapLayout from '../amap/AMapLayout';
 import ConfigLayout from '../config/ConfigLayout';
@@ -7,6 +7,7 @@ import LangLayout from '../lang/LangLayout';
 import UserLayout from '../user/UserLayout';
 import WebSocketLayout from '../websocket/WebSocketLayout';
 import MenuLayout from './MenuLayout';
+import EmbedAuthGate from '../embed/EmbedAuthGate';
 
 interface MenuContainerProps {
   renderHeaderExtra?: () => React.ReactNode;
@@ -14,7 +15,10 @@ interface MenuContainerProps {
 }
 
 export default function MenuContainer({ renderHeaderExtra, extra }: MenuContainerProps) {
-  return (
+  const search = useQs();
+  // 当前容器保持入口模式，内部跳转由 EmbedAuthGate 补回 URL 参数。
+  const [embedMode] = useState(search.embed === '1');
+  const content = (
     <ThemeLayout colorPrimary={SITE_INFO.PRIMARY_COLOR} initThemeDark={SITE_INFO.THEME === 'dark'}>
       <LangLayout>
         <ApiEffectLayout>
@@ -22,7 +26,7 @@ export default function MenuContainer({ renderHeaderExtra, extra }: MenuContaine
             <UserLayout>
               <WebSocketLayout>
                 <AMapLayout>
-                  <MenuLayout renderHeaderExtra={renderHeaderExtra} renderContentExtra={extra} />
+                  <MenuLayout embedMode={embedMode} renderHeaderExtra={renderHeaderExtra} renderContentExtra={extra} />
                 </AMapLayout>
               </WebSocketLayout>
             </UserLayout>
@@ -31,4 +35,5 @@ export default function MenuContainer({ renderHeaderExtra, extra }: MenuContaine
       </LangLayout>
     </ThemeLayout>
   );
+  return embedMode ? <EmbedAuthGate>{content}</EmbedAuthGate> : content;
 }

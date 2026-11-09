@@ -28,6 +28,7 @@ import TenantSelect from './cube/TenantSelect';
 
 
 export interface MenuLayoutProps {
+  embedMode?: boolean;
   renderHeaderExtra?: () => React.ReactNode;
   renderContentExtra?: () => React.ReactNode;
 }
@@ -37,7 +38,7 @@ export interface MenuLayoutProps {
  * @author xu.pengfei
  * @date 2022/9/22 22:23
  */
-export default function MenuLayout({ renderHeaderExtra, renderContentExtra }: MenuLayoutProps) {
+export default function MenuLayout({ embedMode = false, renderHeaderExtra, renderContentExtra }: MenuLayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const outlet = useOutlet();
@@ -151,7 +152,7 @@ export default function MenuLayout({ renderHeaderExtra, renderContentExtra }: Me
       const menu = find(menuRes.data || [], (i) => i.linkUrl === location.pathname) as Rbac.RbacMenu;
       if (menu) {
         // 找到菜单
-        syncOpenMenuById(menu.id, treeRes.data);
+        syncOpenMenuById(menu.id, treeRes.data, { navigate: !embedMode });
       } else {
         const nearestMenu = FaRouteUtils.matchNearestPathMenu(location.pathname, menuArr) as Rbac.RbacMenu | undefined;
         // 未找到精确菜单时，仅同步至所属菜单。自定义 Tab 不再从 localStorage 自动恢复，
@@ -339,6 +340,7 @@ export default function MenuLayout({ renderHeaderExtra, renderContentExtra }: Me
     permissions: permissionMenuList.map((m) => m.linkUrl),
   };
 
+  const showFrame = !embedMode && !menuContentFull;
   const width = collapse ? 'calc(100% - 44px)' : 'calc(100% - 200px)';
   return (
     <MenuLayoutContext.Provider value={contextValue}>
@@ -346,7 +348,7 @@ export default function MenuLayout({ renderHeaderExtra, renderContentExtra }: Me
         <div style={{ height: '100vh', width: '100vw' }} className="fa-full fa-flex-column">
           <Helmet title={`${curTab ? curTab.name + ' | ' : ''}${systemConfig.title}`} />
 
-          <div className="fa-menu-header fa-border-b" style={{ display: menuContentFull ? 'none' : undefined }}>
+          <div className="fa-menu-header fa-border-b" style={{ display: showFrame ? undefined : 'none' }}>
             <Logo />
             <div className='fa-flex-row fa-gap6'>
               <MenuCollapse />
@@ -370,13 +372,13 @@ export default function MenuLayout({ renderHeaderExtra, renderContentExtra }: Me
           </div>
 
           <FaFlexRestLayout style={{ display: 'flex', flexDirection: 'row' }}>
-            <div style={{ display: menuContentFull ? 'none' : undefined, height: '100%' }}>
+            <div style={{ display: showFrame ? undefined : 'none', height: '100%' }}>
               <SideMenu />
             </div>
 
             <FaFlexRestLayout >
               <div className="fa-full fa-flex-column fa-relative">
-                {showTabs && <OpenTabs />}
+                {!embedMode && showTabs && <OpenTabs />}
                 <FaFlexRestLayout>
                   <div className="fa-full fa-main" style={{ padding: 0 }}>
                     {hasPermission ? (
