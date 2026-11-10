@@ -18,8 +18,14 @@ export default function MenuContainer({ renderHeaderExtra, extra }: MenuContaine
   const search = useQs();
   // 当前容器保持入口模式，内部跳转由 EmbedAuthGate 补回 URL 参数。
   const [embedMode] = useState(search.embed === '1');
+  const [tokenEntry] = useState(typeof search.token === 'string' && search.token.length > 0);
+  const [entryTheme] = useState(() => {
+    const color = typeof search.themeColor === 'string' && /^[0-9a-f]{6}$/i.test(search.themeColor) ? `#${search.themeColor}` : undefined;
+    const dark = search.theme === 'dark' ? true : search.theme === 'light' ? false : undefined;
+    return { color, dark };
+  });
   const content = (
-    <ThemeLayout colorPrimary={SITE_INFO.PRIMARY_COLOR} initThemeDark={SITE_INFO.THEME === 'dark'}>
+    <ThemeLayout colorPrimary={SITE_INFO.PRIMARY_COLOR} initThemeDark={SITE_INFO.THEME === 'dark'} overrideColorPrimary={entryTheme.color} overrideThemeDark={entryTheme.dark}>
       <LangLayout>
         <ApiEffectLayout>
           <ConfigLayout>
@@ -35,5 +41,7 @@ export default function MenuContainer({ renderHeaderExtra, extra }: MenuContaine
       </LangLayout>
     </ThemeLayout>
   );
-  return embedMode ? <EmbedAuthGate>{content}</EmbedAuthGate> : content;
+  return embedMode || tokenEntry || entryTheme.color !== undefined || entryTheme.dark !== undefined
+    ? <EmbedAuthGate embedMode={embedMode}>{content}</EmbedAuthGate>
+    : content;
 }
