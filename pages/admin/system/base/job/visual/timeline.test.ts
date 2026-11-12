@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
 
 it('按任务分组并在当天边界截断，缺少结束时间不虚构耗时', () => {
   const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: '0 * * * * ?', beginTime: '2026-11-11T23:50:00', endTime: '2026-11-12T00:10:00', durationMs: 1200000, duration: 1200, status: 2 };
@@ -193,4 +193,28 @@ it('折叠时将执行和计划汇总为密度桶，展开时不生成密度桶'
   ]);
   expect(timelineDensity(model, [false])).toEqual([]);
   expect(timelineDensity(model, [true], 36300)[0].end).toBe(36300);
+});
+
+it('任务名中间省略并保留前后缀，常见 Cron 显示中文', () => {
+  expect(middleEllipsis('A0-abcdefghijk-末尾', 10)).toBe('A0-ab…末尾');
+  expect(describeTimelineCron('0 5 * * * ?')).toBe('每小时 :05');
+  expect(describeTimelineCron('0 0/10 * * * ?')).toBe('每 10 分钟');
+  expect(describeTimelineCron('0 5,15 8,20 * * ?')).toBe('每天 08:05、08:15、20:05、20:15');
+  expect(describeTimelineCron('0 0 8 ? * MON')).toBe('0 0 8 ? * MON');
+});
+
+it('显示全部任务时补充空行并标识已暂停任务', () => {
+  const task = { id: 42, name: 'A0-暂停', type: 0, cron: '0 5 * * * ?', paused: true };
+  const day = { serverTime: '2026-11-11T12:00:00', entries: [], buckets: [], stats: { total: 0, success: 0, failed: 0, finished: 0, avgDurationMs: null, maxDurationMs: null }, tasks: [task] };
+  const model = timelineModel([], '2026-11-11', [], day.serverTime, day);
+  expect(model.names).toEqual(['A0-暂停']);
+  expect(model.meta[0]).toMatchObject({ key: 'job:42', paused: true });
+  expect(model.executionCount).toBe(0);
+});
+
+it('仅将窗口内有执行的任务视为非空行', () => {
+  const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: null, beginTime: '2026-11-11T10:00:00', endTime: '2026-11-11T10:10:00', durationMs: 600000, duration: 600, status: 2 };
+  const model = timelineModel([entry], '2026-11-11');
+  expect(timelineExecutionRows(model, { start: 36000, end: 36600 }).has(0)).toBe(true);
+  expect(timelineExecutionRows(model, { start: 36600, end: 37200 }).has(0)).toBe(false);
 });

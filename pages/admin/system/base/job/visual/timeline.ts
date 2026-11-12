@@ -11,8 +11,9 @@ export type TimelineStats = { total: LongValue; success: LongValue; failed: Long
 /** 高频任务的 15 分钟聚合桶；bucket 为当天第几个 15 分钟（0–95）。 */
 export type TimelineBucket = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; bucket: number; total: LongValue; failed: LongValue };
 /** entries 为当前窗口内未聚合任务的明细，buckets 为窗口内高频任务的聚合；stats 始终按整天统计。 */
-export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats; frequencies?: Record<string, number> };
-export type TimelineFilter = { type?: number; status?: number; keyword?: string };
+export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats; frequencies?: Record<string, number>; tasks?: TimelineTask[] };
+export type TimelineTask = { id: number; name: string | null; type: number | null; cron: string | null; paused: boolean };
+export type TimelineFilter = { type?: number; status?: number; keyword?: string; showAll?: boolean };
 export type PlanItem = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; paused: boolean; start: number; end: number; durationMs: number | string | null; count: number };
 /** 时间窗口（当天第几秒）；全天时不传，由后端按整天处理。 */
 export type TimelineWindowParams = { windowStart?: number; windowEnd?: number };
@@ -57,7 +58,7 @@ export function timelineModel(entries: TimelineEntry[], date: string, buckets: T
   const start = dayjs(`${date}T00:00:00`);
   const names: string[] = [];
   /** 每个 Y 轴行的类型与 cron，明细行和聚合行共用。 */
-  const meta: { key: string; jobType: number | null; cron: string | null }[] = [];
+  const meta: { key: string; jobType: number | null; cron: string | null; paused?: boolean }[] = [];
   const groups = new Map<string, number>();
   const rowOf = (key: string, name: string, jobType: number | null, cron: string | null) => {
     let row = groups.get(key);
@@ -82,9 +83,12 @@ export function timelineModel(entries: TimelineEntry[], date: string, buckets: T
   for (const entry of entries) executionKeys.add(entry.jobId == null ? `log:${entry.id}` : `job:${entry.jobId}`);
   for (const bucket of buckets) if (current < 0 || bucket.bucket * BUCKET_SECONDS <= current) executionKeys.add(`job:${bucket.jobId}`);
   for (const plan of activePlans) seed(plan.jobId, `job:${plan.jobId}`, plan.jobName || `任务 #${plan.jobId}`, plan.jobType, plan.cron);
+  const tasks = fullDay?.tasks ?? [];
+  for (const task of tasks) seed(task.id, `job:${task.id}`, task.name || `任务 #${task.id}`, task.type, task.cron);
+  const paused = new Map(tasks.map((task) => [`job:${task.id}`, task.paused]));
   const seeds = Array.from(seedMap.values());
   seeds.sort((a, b) => (a.id ?? Number.MAX_SAFE_INTEGER) - (b.id ?? Number.MAX_SAFE_INTEGER) || a.key.localeCompare(b.key));
-  seeds.forEach((seed) => { rowOf(seed.key, seed.name, seed.jobType, seed.cron); });
+  seeds.forEach((seed) => { const row = rowOf(seed.key, seed.name, seed.jobType, seed.cron); if (paused.has(seed.key)) meta[row].paused = paused.get(seed.key); });
   const rows = entries.map((entry) => {
     const row = rowOf(entry.jobId == null ? `log:${entry.id}` : `job:${entry.jobId}`,
       entry.jobName || (entry.jobId == null ? `记录 #${entry.id}` : `任务 #${entry.jobId}`), entry.jobType, entry.cron);
@@ -213,4 +217,41 @@ export function timelineDensity(model: ReturnType<typeof timelineModel>, collaps
   for (const row of model.bucketRows) add(row.row, row.begin, row.end, row.total, row.failed, 0, false);
   for (const row of model.planRows) add(row.row, row.begin, Math.min(86400, (Math.floor(row.begin / BUCKET_SECONDS) + 1) * BUCKET_SECONDS), row.plan.count, 0, 0, true);
   return [...groups.values()];
+}
+
+/** 常见 Quartz 表达式转中文；不认识的表达式保持原样。 */
+export function describeTimelineCron(value: string | null) {
+  if (!value) return '无 Cron 信息';
+  const parts = value.trim().split(/\s+/);
+  if (parts.length !== 6 && parts.length !== 7) return value;
+  const [second, minute, hour, day, month, week, year] = parts;
+  if (second !== '0' || day !== '*' || month !== '*' || week !== '?' || (year && year !== '*')) return value;
+  const step = minute.match(/^(?:\*|0)\/(\d+)$/);
+  if (hour === '*' && step && Number(step[1]) > 0 && Number(step[1]) < 60) return `每 ${Number(step[1])} 分钟`;
+  if (hour === '*' && /^\d+$/.test(minute) && Number(minute) < 60) return `每小时 :${minute.padStart(2, '0')}`;
+  if (/^\d+(,\d+)*$/.test(minute) && /^\d+(,\d+)*$/.test(hour)) {
+    const minutes = minute.split(',').map(Number); const hours = hour.split(',').map(Number);
+    if (minutes.some((n) => n > 59) || hours.some((n) => n > 23)) return value;
+    return `每天 ${hours.flatMap((h) => minutes.map((m) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`)).join('、')}`;
+  }
+  return value;
+}
+
+export function middleEllipsis(value: string, max = 22) {
+  const chars = Array.from(value);
+  const width = (char: string) => char.codePointAt(0)! > 255 ? 2 : 1;
+  if (chars.reduce((sum, char) => sum + width(char), 0) <= max) return value;
+  const take = (items: string[], budget: number) => {
+    const result: string[] = [];
+    for (const char of items) { const size = width(char); if (budget < size) break; result.push(char); budget -= size; }
+    return result.join('');
+  };
+  return `${take(chars, Math.ceil((max - 1) / 2))}…${Array.from(take([...chars].reverse(), Math.floor((max - 1) / 2))).reverse().join('')}`;
+}
+
+/** 返回当前窗口内有执行记录的任务行。 */
+export function timelineExecutionRows(model: ReturnType<typeof timelineModel>, window: { start: number; end: number }) {
+  const rows = model.rows.filter((item) => item.begin < window.end && (item.end > window.start || (item.begin === item.end && item.begin >= window.start)));
+  const buckets = model.bucketRows.filter((item) => item.begin < window.end && item.end > window.start);
+  return new Set([...rows, ...buckets].map((item) => item.row));
 }

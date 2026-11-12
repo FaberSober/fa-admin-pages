@@ -170,6 +170,7 @@ export default function JobVisual() {
         </Card>
         <Card className="fa-islands-panel job-visual-filter-card" aria-label="查询条件">
           <Flex vertical gap={12}>
+            <Flex justify="space-between" align="center"><span>显示全部任务</span><Switch aria-label="显示全部任务" checked={!!filter.showAll} onChange={(showAll) => setFilter((value) => ({ ...value, showAll }))} /></Flex>
             <Flex justify="space-between" align="center"><span>显示计划</span><Switch aria-label="显示计划" checked={showPlan} onChange={setShowPlan} /></Flex>
             <Flex justify="space-between" align="center"><span>自动刷新（30 秒）</span><Switch aria-label="自动刷新" checked={autoRefresh && isToday} disabled={!isToday} onChange={setAutoRefresh} /></Flex>
             {showPlan && filter.status != null && <Typography.Text type="secondary">按执行结果筛选时隐藏计划</Typography.Text>}

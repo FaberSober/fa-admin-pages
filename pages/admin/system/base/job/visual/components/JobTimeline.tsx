@@ -2,7 +2,7 @@ import * as echarts from 'echarts';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Empty, Segmented, Slider, Spin, Switch, theme } from 'antd';
-import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type PlanItem, type TimelineEntry, type TimelineResult } from '../timeline';
+import { bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type PlanItem, type TimelineEntry, type TimelineResult } from '../timeline';
 import JobTimelineDetail from './JobTimelineDetail';
 
 type Props = { date: string; selectedDate: string; loading: boolean; emptyPending: boolean; result: TimelineResult; receivedAt: number; fullDayResult?: TimelineResult; fullDayReceivedAt?: number; plans: PlanItem[]; frequencies?: Record<string, number>; hours: number; offset: number; highlightJobId?: number; onWindowChange: (hours: number, offset: number) => void };
@@ -53,7 +53,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const model = useMemo(() => timelineModel(plotResult.entries, date, plotResult.buckets, now, fullDayResult, plans), [plotResult, date, now, fullDayResult, plans]);
+  const model = useMemo(() => timelineModel(plotResult.entries, date, plotResult.buckets, now, fullDayResult ?? plotResult, plans), [plotResult, date, now, fullDayResult, plans]);
   const { names, executionCount } = model;
   const frequencyMap = { ...fullDayResult?.frequencies, ...result.frequencies, ...frequencies };
   const collapsed = model.meta.map((item) => timelineCollapsed(item.cron ? frequencyMap[item.cron] : undefined, collapseHigh, expanded.has(item.key), hours));
@@ -88,6 +88,8 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
     const absoluteHighlight = highlightJobId == null ? undefined : model.jobRows.get(`job:${highlightJobId}`);
     const highlightedRow = absoluteHighlight != null && absoluteHighlight >= visible.start && absoluteHighlight < visible.end ? absoluteHighlight - visible.start : undefined;
     const planRows = visiblePlanRows(visibleModel.planRows, window);
+    const allTaskKeys = new Set((fullDayResult ?? plotResult).tasks?.map((task) => `job:${task.id}`) ?? []);
+    const executionRows = timelineExecutionRows(originalModel, window);
     const maxBucket = bucketRows.reduce((maximum, item) => Math.max(maximum, item.total), 0);
     const currentTime = dayjs(now);
     const current = currentTime.format('YYYY-MM-DD') === date ? currentTime.hour() * 3600 + currentTime.minute() * 60 + currentTime.second() : null;
@@ -105,7 +107,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
       }));
       const vertical = Array.from({ length: divisions }, (_, index) => ({
         id: `time-line-${index}`, type: 'line', silent: true,
-        shape: { x1: 130 + (width - 130) * index / divisions, y1: top, x2: 130 + (width - 130) * index / divisions, y2: bottom },
+        shape: { x1: 240 + (width - 240) * index / divisions, y1: top, x2: 240 + (width - 240) * index / divisions, y2: bottom },
         style: { stroke: token.colorSplit, lineWidth: 1, opacity: 0.5 },
       }));
       const highlight = highlightedRow == null ? [] : [{
@@ -113,11 +115,15 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
         shape: { x: 0, y: top + highlightedRow * rowHeight, width, height: rowHeight },
         style: { fill: token.colorPrimaryBg, opacity: 0.55 },
       }];
-      return [...highlight, ...horizontal, ...vertical];
+      const empty = meta.flatMap((item, index) => !item.key.startsWith('job:') || executionRows.has(index) || !allTaskKeys.has(item.key) ? [] : [{
+        id: `empty-job-${index}`, type: 'text', silent: true, x: 248, y: top + index * rowHeight + rowHeight / 2,
+        style: { text: '当前范围无执行', fill: token.colorTextTertiary, fontSize: 11, textVerticalAlign: 'middle' },
+      }]);
+      return [...highlight, ...horizontal, ...vertical, ...empty];
     };
     chart.setOption({
       animation: false,
-      grid: { left: 130, right: 0, top: 32 - visible.offset, bottom: 4, containLabel: false },
+      grid: { left: 240, right: 0, top: 32 - visible.offset, bottom: 4, containLabel: false },
       legend: { show: false },
       graphic: gridLines(),
       tooltip: { trigger: 'item', renderMode: 'richText', backgroundColor: token.colorBgElevated, borderColor: token.colorBorder, textStyle: { color: token.colorText }, formatter: (params: any) => {
@@ -145,7 +151,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
       } },
       dataZoom: [{ type: 'inside', xAxisIndex: 0, startValue: activeZoom.current?.start ?? window.start, endValue: activeZoom.current?.end ?? window.end, minValueSpan: 600, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false, preventDefaultMouseMove: true }],
       xAxis: { type: 'value', min: 0, max: 86400, interval: hours <= 1 ? (hours <= 0.5 ? 120 : 600) : hours <= 6 ? 3600 : 7200, position: 'top', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: token.colorTextSecondary, align: 'center', formatter: (value: number) => value === window.end ? `{last|${timeLabel(value)}}` : timeLabel(value), rich: { last: { padding: [0, 32, 0, 0], color: token.colorTextSecondary } } }, splitLine: { show: false } },
-      yAxis: { type: 'category', triggerEvent: true, data: names, inverse: true, tooltip: { show: true }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: token.colorText, width: 110, align: 'left', margin: 120, overflow: 'truncate', lineHeight: 19, formatter: (name: string, index: number) => { const entry = meta[index]; const clean = (text: string) => text.replace(/[{}|\n\r]/g, ' '); const frequency = entry?.cron ? frequencyMap[entry.cron] : undefined; const label = frequency != null && frequency > 200 ? `${visibleCollapsed[index] ? '▶' : '▼'} ${clean(name)}` : clean(name); const sub = frequency != null && frequency > 200 ? `约每${frequency > 1440 ? `${Math.round(86400 / frequency)}秒` : `${Math.round(1440 / frequency)}分`} · ${Math.round(frequency)}次/天` : clean(entry?.cron || '无 Cron 信息'); return `{kind|${entry?.jobType === 1 ? '流' : entry?.jobType === 0 ? '任' : '—'}} ${label}\n{cron|${sub}}`; }, rich: { kind: { color: token.colorPrimary, fontWeight: 'bold' }, cron: { color: token.colorTextSecondary, fontSize: 11 } } }, splitLine: { show: false } },
+      yAxis: { type: 'category', triggerEvent: true, data: names, inverse: true, tooltip: { show: true, formatter: (item: any) => { const index = item.dataIndex ?? names.indexOf(item.value); return `${names[index] ?? item.value}\nCron：${meta[index]?.cron || '无 Cron 信息'}`; } }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: token.colorText, width: 220, align: 'left', margin: 230, overflow: 'truncate', lineHeight: 19, formatter: (name: string, index: number) => { const entry = meta[index]; const clean = (text: string) => text.replace(/[{}|\n\r]/g, ' '); const frequency = entry?.cron ? frequencyMap[entry.cron] : undefined; const label = frequency != null && frequency > 200 ? `${visibleCollapsed[index] ? '▶' : '▼'} ${clean(middleEllipsis(name))}` : clean(middleEllipsis(name)); const sub = frequency != null && frequency > 200 ? ` ${describeTimelineCron(entry?.cron ?? null)} · ${Math.round(frequency)}次/天` : clean(describeTimelineCron(entry?.cron ?? null)); return `{kind|${entry?.jobType === 1 ? '流' : entry?.jobType === 0 ? '任' : '—'}} ${label}${entry?.paused ? '（已暂停）' : ''}\n{cron|${sub}}`; }, rich: { kind: { color: token.colorPrimary, fontWeight: 'bold' }, cron: { color: token.colorTextSecondary, fontSize: 11 } } }, splitLine: { show: false } },
       series: [
         { name: '高频密度', type: 'custom', renderItem: (params: any, api: any) => {
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
@@ -193,7 +199,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
       if (!event.shiftKey && Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       event.preventDefault(); event.stopImmediatePropagation();
       const zoom = (chart.getOption().dataZoom as any[])[0];
-      const range = timelinePan(Number(zoom.start), Number(zoom.end), event.deltaX || event.deltaY, chart.getWidth() - 130);
+      const range = timelinePan(Number(zoom.start), Number(zoom.end), event.deltaX || event.deltaY, chart.getWidth() - 240);
       chart.dispatchAction({ type: 'dataZoom', ...range });
     };
     element.current.addEventListener('wheel', wheel, { passive: false, capture: true });
@@ -201,7 +207,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
     chart.off('mouseover');
     chart.off('mouseout');
     chart.on('mouseover', (params) => {
-      hovered.current = params.seriesIndex != null && params.seriesIndex < 4;
+      hovered.current = (params.componentType === 'yAxis' && params.targetType === 'axisLabel') || (params.seriesIndex != null && params.seriesIndex < 4);
     });
     chart.on('mouseout', () => {
       if (hovered.current) { hovered.current = false; queueMicrotask(() => updateClock.current()); }
