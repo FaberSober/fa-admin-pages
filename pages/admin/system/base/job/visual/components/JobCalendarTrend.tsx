@@ -43,14 +43,19 @@ export default function JobCalendarTrend({ month, days, refreshKey, onSelect }: 
         const point = points[params[0]?.dataIndex];
         if (!point) return '';
         const count = planned?.month === month ? planned.counts[point.date] : undefined;
-        return `${point.date}<br/>成功：${point.success == null ? '暂无记录' : `${point.success} 次`}<br/>失败：${point.failed == null ? '暂无记录' : `${point.failed} 次`}${count == null ? '' : `<br/>${point.date === today ? '今日剩余计划' : '计划'}：${count} 次`}`;
+        const row = (color: string, label: string, value: string) => `<div style="display:flex;align-items:center;gap:7px"><span style="width:3px;height:12px;border-radius:2px;background:${color}"></span><span>${label}：${value}</span></div>`;
+        return `${point.date}${row(token.colorSuccess, '成功', point.success == null ? '—' : `${point.success} 次`)}${row(token.colorError, '失败', point.failed == null ? '—' : `${point.failed} 次`)}${row(token.colorWarning, '成功率', point.rate == null ? '—' : `${point.rate}%`)}${count == null ? '' : row(token.colorPrimary, point.date === today ? '今日剩余计划' : '计划', `${count} 次`)}`;
       } },
       xAxis: { type: 'category', boundaryGap: false, data: points.map((point) => point.date), axisTick: { show: false }, axisLine: { show: false }, axisLabel: { show: false } },
-      yAxis: { type: 'value', min: 0, minInterval: 1, splitNumber: 3, axisLabel: { show: false }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { lineStyle: { color: token.colorSplit, type: 'dashed', opacity: 0.5 } } },
+      yAxis: [
+        { type: 'value', min: 0, minInterval: 1, splitNumber: 3, axisLabel: { show: false }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { lineStyle: { color: token.colorSplit, type: 'dashed', opacity: 0.5 } } },
+        { type: 'value', min: 0, max: 100, axisLabel: { show: false }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false } },
+      ],
       series: [
         { name: '成功', type: 'line', stack: '执行', data: points.map((point, index) => point.success ?? (planValues[index] != null ? 0 : null)), showSymbol: false, lineStyle: { width: 2 }, areaStyle: { opacity: 0.22 } },
         { name: '失败', type: 'line', stack: '执行', data: points.map((point, index) => point.failed ?? (planValues[index] != null ? 0 : null)), showSymbol: false, lineStyle: { width: 1.5 }, areaStyle: { opacity: 0.28 } },
         { name: '计划次数', type: 'line', stack: '执行', data: planValues, showSymbol: planCount === 1, symbolSize: 5, lineStyle: { width: 2, type: 'dashed' }, areaStyle: { opacity: 0.15 }, connectNulls: false },
+        { name: '成功率', type: 'line', yAxisIndex: 1, data: points.map((point) => point.rate), showSymbol: true, symbolSize: 5, itemStyle: { color: token.colorWarning }, lineStyle: { color: token.colorWarning, width: 1.5 }, connectNulls: false },
       ],
     });
     return () => { observer.disconnect(); chart.dispose(); };

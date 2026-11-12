@@ -1,4 +1,4 @@
-export type CalendarDay = { date: string; total: number; success: number; failed: number };
+export type CalendarDay = { date: string; total: number; success: number; failed: number; finished?: number };
 export type CalendarHeatMode = 'volume' | 'failure';
 
 /** 月度日历数据按日期补齐，未来无记录日期保持空值。 */
@@ -9,7 +9,8 @@ export function calendarTrend(month: string, daysInMonth: number, days: Record<s
     const success = Number(day?.success ?? 0);
     const failed = Number(day?.failed ?? 0);
     const future = date > today && !day;
-    return { date, success: future ? null : success, failed: future ? null : failed };
+    const finished = day?.finished == null ? null : Number(day.finished);
+    return { date, success: future ? null : success, failed: future ? null : failed, rate: finished != null && finished > 0 ? Number((success * 100 / finished).toFixed(1)) : null };
   });
 }
 

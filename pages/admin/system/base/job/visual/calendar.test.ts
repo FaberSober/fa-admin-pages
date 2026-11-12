@@ -28,13 +28,13 @@ it('按失败占全部执行的比例分级并展示统计', () => {
 
 it('月度趋势补齐成功、失败次数，未来无记录日期不显示零值', () => {
   const points = calendarTrend('2024-02', 29, {
-    '2024-02-01': { date: '2024-02-01', total: 4, success: 3, failed: 1 },
+    '2024-02-01': { date: '2024-02-01', total: 6, success: 3, failed: 1, finished: 5 },
     '2024-01-31': { date: '2024-01-31', total: 9, success: 9, failed: 0 },
   }, '2024-02-02');
   expect(points).toHaveLength(29);
-  expect(points[0]).toEqual({ date: '2024-02-01', success: 3, failed: 1 });
-  expect(points[1]).toEqual({ date: '2024-02-02', success: 0, failed: 0 });
-  expect(points[2]).toEqual({ date: '2024-02-03', success: null, failed: null });
+  expect(points[0]).toEqual({ date: '2024-02-01', success: 3, failed: 1, rate: 60 });
+  expect(points[1]).toEqual({ date: '2024-02-02', success: 0, failed: 0, rate: null });
+  expect(points[2]).toEqual({ date: '2024-02-03', success: null, failed: null, rate: null });
 });
 
 it('根据本地一周起始日仅在需要时保留第六周', () => {
