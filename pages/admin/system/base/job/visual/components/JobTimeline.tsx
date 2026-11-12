@@ -1,8 +1,12 @@
 import * as echarts from 'echarts';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Empty, Segmented, Select, Slider, Spin, Switch, theme } from 'antd';
-import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, planBlockStyle, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type JobActivity, type PlanItem, type PlanStats, type TimelineEntry, type TimelineGroupInfo, type TimelineResult, type TimelineSort } from '../timeline';
+import { Button, Empty, Segmented, Select, Slider, Spin, Switch, theme } from 'antd';
+import { jobApi } from '@features/fa-admin-pages/services';
+import type { Admin } from '@features/fa-admin-pages/types';
+import { startFlowRunPolling } from '../../flow/flowRunPolling';
+import { executionStates, getNodeDurationMs } from '../../flow/flowExecutionTimeline';
+import { arrangeTimeline, expandFlowTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, planBlockStyle, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type JobActivity, type PlanItem, type PlanStats, type TimelineEntry, type TimelineGroupInfo, type TimelineResult, type TimelineSort } from '../timeline';
 import { jobLogDurationPlaceholder } from '../../jobStatistics';
 import JobTimelineDetail from './JobTimelineDetail';
 import JobActivityBar from './JobActivityBar';
@@ -24,6 +28,11 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
   const [collapseHigh, setCollapseHigh] = useState(true);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [detail, setDetail] = useState<TimelineEntry | null>(null);
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const [flow, setFlow] = useState<TimelineEntry | null>(null);
+  const [flowRun, setFlowRun] = useState<Admin.JobFlowRun | null>(null);
+  const [flowError, setFlowError] = useState(false);
+  const [flowRetry, setFlowRetry] = useState(0);
   const hovered = useRef(false);
   const zoomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeZoom = useRef<{ start: number; end: number } | null>(null);
@@ -36,7 +45,12 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
   const [plotHeight, setPlotHeight] = useState(600);
   const onWindowChangeRef = useRef(onWindowChange);
   onWindowChangeRef.current = onWindowChange;
-  useEffect(() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); activeZoom.current = null; setDetail(null); if (plotElement.current) plotElement.current.scrollTop = 0; setScrollTop(0); }, [selectedDate]);
+  useEffect(() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); activeZoom.current = null; setDetail(null); setDetailId(null); setFlow(null); if (plotElement.current) plotElement.current.scrollTop = 0; setScrollTop(0); }, [selectedDate]);
+  useEffect(() => {
+    setFlowRun(null); setFlowError(false);
+    if (!flow || flow.jobId == null) return;
+    return startFlowRunPolling({ read: (signal) => jobApi.flowRun(flow.id, signal, flow.jobId!).then((response) => { if (response.status !== 200 || !response.data) throw new Error('流程记录不存在'); return response.data; }), onResult: setFlowRun, onError: () => setFlowError(true) });
+  }, [flow, flowRetry]);
   const window = timelineWindow(hours, dragging ?? offset);
   const shown = window.start;
   const plotResult = dragging !== null && fullDayResult ? fullDayResult : result;
@@ -61,7 +75,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
   }, []);
   const baseModel = useMemo(() => timelineModel(plotResult.entries, date, plotResult.buckets, now, fullDayResult ?? plotResult, plans), [plotResult, date, now, fullDayResult, plans]);
   const frequencyMap = { ...fullDayResult?.frequencies, ...result.frequencies, ...frequencies };
-  const model = arrangeTimeline(baseModel, groups, frequencyMap, sort, groupEnabled, closedGroups);
+  const model = expandFlowTimeline(arrangeTimeline(baseModel, groups, frequencyMap, sort, groupEnabled, closedGroups), flow, flowRun?.nodes ?? [], date, now);
   const { names, executionCount } = model;
   const collapsed = model.meta.map((item) => timelineCollapsed(item.cron ? frequencyMap[item.cron] : undefined, collapseHigh, expanded.has(item.key), hours));
   const rowHeight = compact ? 34 : TIMELINE_ROW_HEIGHT;
@@ -92,6 +106,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
     const visibleCollapsed = collapsed.slice(visible.start, visible.end);
     const visibleModel = { ...originalModel, rows: originalModel.rows.filter((row) => !visibleCollapsed[row.row]), bucketRows: originalModel.bucketRows.filter((row) => !visibleCollapsed[row.row]), planRows: originalModel.planRows.filter((row) => !visibleCollapsed[row.row]) };
     const { names, meta, rows, bucketRows } = visibleModel;
+    const nodeRows = model.nodeRows.filter((row) => row.row >= visible.start && row.row < visible.end).map((row) => ({ ...row, row: row.row - visible.start }));
     const absoluteHighlight = highlightJobId == null ? undefined : model.jobRows.get(`job:${highlightJobId}`);
     const highlightedRow = absoluteHighlight != null && absoluteHighlight >= visible.start && absoluteHighlight < visible.end ? absoluteHighlight - visible.start : undefined;
     const planRows = visiblePlanRows(visibleModel.planRows, window);
@@ -144,6 +159,12 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
       graphic: gridLines(),
       tooltip: { trigger: 'item', renderMode: 'html', appendTo: 'body', backgroundColor: token.colorBgElevated, borderColor: token.colorBorder, textStyle: { color: token.colorText, fontSize: 12 }, formatter: (params: any) => {
         const content = (() => {
+        if (params.seriesName === '流程节点') {
+          const node = nodeRows[params.dataIndex]?.node;
+          if (!node) return '';
+          const duration = getNodeDurationMs(node);
+          return `${node.nodeName || node.nodeId}\n状态：${executionStates[node.status] ?? '未知状态'}\n开始：${node.beginTime || '未记录'}\n结束：${node.endTime || '未记录'}\n耗时：${duration == null ? '未知' : `${duration} 毫秒`}${node.reason ? `\n原因：${node.reason}` : ''}${node.jobLogId ? '\n点击查看日志' : ''}`;
+        }
         if (params.seriesName === '高频密度') {
           const item = density[params.dataIndex];
           if (!item) return '';
@@ -164,14 +185,20 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
         if (params.seriesName !== '执行记录' || !row) return '';
         const e = row.entry;
         const duration = jobLogDurationPlaceholder(e.status) ?? (e.durationMs != null ? `${e.durationMs} 毫秒` : e.duration != null ? `${e.duration} 秒` : '未知');
-        return `${e.jobName || (e.jobId == null ? `记录 #${e.id}` : `任务 #${e.jobId}`)}${e.crossDay ? '（跨天）' : ''}\n记录 ID：${e.id}\n开始：${e.beginTime.replace('T', ' ')}\n结束：${e.endTime?.replace('T', ' ') || '未知'}\n耗时：${duration}\n结果：${statusText[e.status] || '未知'}${e.durationAnomaly ? `\n异常耗时：超过此前 ${e.baselineSamples} 次成功平均 ${e.baselineDurationMs} 毫秒的 2 倍` : ''}`;
+        return `${e.jobName || (e.jobId == null ? `记录 #${e.id}` : `任务 #${e.jobId}`)}${e.crossDay ? '（跨天）' : ''}\n记录 ID：${e.id}\n开始：${e.beginTime.replace('T', ' ')}\n结束：${e.endTime?.replace('T', ' ') || '未知'}\n耗时：${duration}\n结果：${statusText[e.status] || '未知'}${e.durationAnomaly ? `\n异常耗时：超过此前 ${e.baselineSamples} 次成功平均 ${e.baselineDurationMs} 毫秒的 2 倍` : ''}${e.jobType === 1 && e.jobId != null ? '\n点击展开或收起节点' : ''}`;
         })();
         return timelineTooltipHtml(content);
       } },
       dataZoom: [{ type: 'inside', xAxisIndex: 0, startValue: activeZoom.current?.start ?? window.start, endValue: activeZoom.current?.end ?? window.end, minValueSpan: 600, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false, preventDefaultMouseMove: true }],
       xAxis: { type: 'value', min: 0, max: 86400, interval: hours <= 1 ? (hours <= 0.5 ? 120 : 600) : hours <= 6 ? 3600 : 7200, position: 'top', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: token.colorTextSecondary, align: 'center', formatter: (value: number) => value === window.end ? `{last|${timeLabel(value)}}` : timeLabel(value), rich: { last: { padding: [0, 32, 0, 0], color: token.colorTextSecondary } } }, splitLine: { show: false } },
-      yAxis: { type: 'category', triggerEvent: true, data: names, inverse: true, tooltip: { show: true, formatter: (item: any) => { const index = item.dataIndex ?? names.indexOf(item.value); return timelineTooltipHtml(`${names[index] ?? item.value}\nCron：${meta[index]?.cron || '无 Cron 信息'}`); } }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: token.colorText, width: 220, align: 'left', margin: 230, overflow: 'truncate', lineHeight: compact ? 16 : 19, formatter: (name: string, index: number) => { const entry = meta[index]; if (entry?.groupHeader) return `${closedGroups.has(entry.key.slice(6)) ? '▶' : '▼'} ${name}`; const clean = (text: string) => text.replace(/[{}|\n\r]/g, ' '); const frequency = entry?.cron ? frequencyMap[entry.cron] : undefined; const label = frequency != null && frequency > 200 ? `${visibleCollapsed[index] ? '▶' : '▼'} ${clean(middleEllipsis(name))}` : clean(middleEllipsis(name)); const sub = frequency != null && frequency > 200 ? ` ${describeTimelineCron(entry?.cron ?? null)} · ${Math.round(frequency)}次/天` : clean(describeTimelineCron(entry?.cron ?? null)); return `{kind|${entry?.jobType === 1 ? '流' : entry?.jobType === 0 ? '任' : '—'}} ${label}${entry?.paused ? '（已暂停）' : ''}\n{cron|${sub}}`; }, rich: { kind: { color: token.colorPrimary, fontWeight: 'bold' }, cron: { color: token.colorTextSecondary, fontSize: 11 } } }, splitLine: { show: false } },
+      yAxis: { type: 'category', triggerEvent: true, data: names, inverse: true, tooltip: { show: true, formatter: (item: any) => { const index = item.dataIndex ?? names.indexOf(item.value); return timelineTooltipHtml(`${names[index] ?? item.value}\n${meta[index]?.node ? `状态：${meta[index].nodeLabel}` : `Cron：${meta[index]?.cron || '无 Cron 信息'}`}`); } }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: token.colorText, width: 220, align: 'left', margin: 230, overflow: 'truncate', lineHeight: compact ? 16 : 19, formatter: (name: string, index: number) => { const entry = meta[index]; if (entry?.groupHeader) return `${closedGroups.has(entry.key.slice(6)) ? '▶' : '▼'} ${name}`; const clean = (text: string) => text.replace(/[{}|\n\r]/g, ' '); if (entry?.node) return `  ↳ ${clean(middleEllipsis(name))}\n{cron|    ${entry.nodeLabel}${entry.node.jobLogId ? ' · 查看日志' : ''}}`; const frequency = entry?.cron ? frequencyMap[entry.cron] : undefined; const label = frequency != null && frequency > 200 ? `${visibleCollapsed[index] ? '▶' : '▼'} ${clean(middleEllipsis(name))}` : clean(middleEllipsis(name)); const sub = frequency != null && frequency > 200 ? ` ${describeTimelineCron(entry?.cron ?? null)} · ${Math.round(frequency)}次/天` : clean(describeTimelineCron(entry?.cron ?? null)); return `{kind|${entry?.jobType === 1 ? '流' : entry?.jobType === 0 ? '任' : '—'}} ${label}${entry?.paused ? '（已暂停）' : ''}\n{cron|${sub}}`; }, rich: { kind: { color: token.colorPrimary, fontWeight: 'bold' }, cron: { color: token.colorTextSecondary, fontSize: 11 } } }, splitLine: { show: false } },
       series: [
+        { name: '流程节点', type: 'custom', renderItem: (params: any, api: any) => {
+          const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
+          const height = Math.min(20, api.size([0, 1])[1] * 0.6);
+          const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(2, end[0] - start[0]), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
+          return rect ? { type: 'rect', shape: rect, style: api.style() } : null;
+        }, data: nodeRows.map(({ row, begin, end, node }) => ({ value: [row, begin, end], itemStyle: { color: node.status === 40 ? token.colorSuccess : node.status === 50 ? token.colorError : node.status === 20 || node.status === 30 ? token.colorPrimary : token.colorTextTertiary } })) },
         { name: '高频密度', type: 'custom', renderItem: (params: any, api: any) => {
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
           const height = Math.min(20, api.size([0, 1])[1] * 0.6);
@@ -239,6 +266,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
       if (params.componentType === 'yAxis' && params.targetType === 'axisLabel' && params.event) {
         const index = Math.floor((params.event.offsetY - 32 + visible.offset) / rowHeight);
         const item = meta[index];
+        if (item?.node) { if (item.node.jobLogId) setDetailId(item.node.jobLogId); return; }
         if (item?.groupHeader) {
           const group = item.key.slice(6);
           setClosedGroups((old) => { const next = new Set(old); if (next.has(group)) next.delete(group); else next.add(group); return next; });
@@ -249,8 +277,9 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
         return;
       }
       if (params.seriesName === '高频密度') { const item = density[params.dataIndex]; if (item) onWindowChangeRef.current(1, Math.max(0, item.begin - 1800)); return; }
+      if (params.seriesName === '流程节点') { const id = nodeRows[params.dataIndex]?.node.jobLogId; if (id) setDetailId(id); return; }
       const target = timelineClickTarget(params.seriesName ?? '', params.dataIndex, visibleModel);
-      if (target?.type === 'detail') setDetail(target.entry);
+      if (target?.type === 'detail') { if (target.entry.jobType === 1 && target.entry.jobId != null) setFlow((old) => old?.id === target.entry.id ? null : target.entry); else setDetail(target.entry); }
       if (target?.type === 'zoom') onWindowChangeRef.current(1, target.start);
     });
     const observer = new ResizeObserver(() => {
@@ -288,11 +317,20 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
         </div>
       </div>
       <JobActivityBar executions={[...(plotResult.activity ?? []), ...runningActivity]} plans={planActivity} window={window} current={isToday ? dayjs(now).hour() * 3600 + dayjs(now).minute() * 60 + dayjs(now).second() : undefined} />
+      <div className="job-timeline-plot-wrap">
+      {flow && <div className="job-timeline-flow-info" style={{ background: token.colorBgContainer }}>
+        <span className="job-timeline-flow-summary" title={`流程执行 #${flow.id}${flowRun ? ` · ${flowRun.nodes.length} 个节点` : flowError ? ' · 节点加载失败' : ' · 加载中'}`}>
+          #{flow.id} · {flowError ? '加载失败' : flowRun ? flowRun.nodes.length ? `${flowRun.nodes.length} 个节点` : '暂无节点' : '加载中'}
+        </span>
+        {flowError && <Button size="small" type="link" onClick={() => setFlowRetry((value) => value + 1)}>重试</Button>}
+        <Button size="small" type="link" onClick={() => setDetail(flow)}>流程日志</Button><Button size="small" type="link" onClick={() => setFlow(null)}>收起</Button>
+      </div>}
       <div ref={plotElement} className="job-timeline-plot" onScroll={(event) => { if (names.length > 300) setScrollTop(event.currentTarget.scrollTop); }}>
         <div style={{ height: Math.max(rowHeight + 36, names.length * rowHeight + 36) }}>
           <div ref={element} role="img" aria-label={`${date} 任务执行时间轴`} style={{ width: '100%', height: Math.max(rowHeight + 36 - visible.offset, (visible.end - visible.start) * rowHeight + 36 - visible.offset), ...(visible.virtual ? { position: 'sticky', top: 0 } : {}) }} />
         </div>
         {!loading && !emptyPending && names.length === 0 && <div className="job-timeline-empty"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前没有可显示的任务" /></div>}
+      </div>
       </div>
       <div className="job-timeline-legend" style={{ color: token.colorTextSecondary, borderColor: token.colorSplit }}>
         {[[token.colorSuccess, '成功'], [token.colorError, '失败'], [token.colorTextTertiary, '其他']].map(([color, label]) => (
@@ -303,6 +341,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
         {plans.length > 0 && <span><i style={{ border: `1px dashed ${token.colorPrimary}` }} />计划</span>}
       </div>
       {detail && <JobTimelineDetail key={detail.id} id={detail.id} cron={detail.cron} onClose={() => setDetail(null)} />}
+      {detailId != null && <JobTimelineDetail key={detailId} id={detailId} cron={null} onClose={() => setDetailId(null)} />}
     </div>
   );
 }

@@ -68,6 +68,34 @@
   flex-direction: column;
 }
 
+.job-timeline-plot-wrap {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.job-timeline-flow-info {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 240px;
+  height: 32px;
+  align-items: center;
+  padding-left: 8px;
+  font-size: 11px;
+
+  .ant-btn { padding-inline: 3px; font-size: 11px; }
+}
+
+.job-timeline-flow-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .job-timeline-plot {
   position: relative;
   min-height: 0;

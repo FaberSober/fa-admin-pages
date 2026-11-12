@@ -1,5 +1,23 @@
 import { expect, it } from 'vitest';
-import { arrangeTimeline, bucketOpacity, planBlockStyle, planStatCards, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineActivityBins, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { arrangeTimeline, expandFlowTimeline, bucketOpacity, planBlockStyle, planStatCards, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineActivityBins, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+
+it('展开单次任务流时节点对齐日期，未启动节点无时间块且任务统计不变', () => {
+  const entry: TimelineEntry = { id: 10, jobId: 1, jobName: '流程', jobType: 1, cron: null, beginTime: '2026-11-10T23:50:00', endTime: null, duration: null, durationMs: null, status: 1 };
+  const other = { ...entry, id: 11, jobId: 2, jobName: '其他', jobType: 0 };
+  const model = timelineModel([entry, other], '2026-11-11', [], '2026-11-11T00:10:00');
+  const base = { flowLogId: 10, clazzPath: 'Task', attempt: 1 };
+  const expanded = expandFlowTimeline(model, entry, [
+    { ...base, id: 1, nodeId: 'a', nodeName: '跨天', status: 40, beginTime: '2026-11-10 23:55:00', endTime: '2026-11-11 00:05:00', jobLogId: 20 },
+    { ...base, id: 2, nodeId: 'b', nodeName: '运行中', status: 30, beginTime: '2026-11-11 00:06:00' },
+    { ...base, id: 3, nodeId: 'c', nodeName: '等待', status: 0 },
+  ], '2026-11-11', '2026-11-11T00:10:00');
+  expect(expanded.names).toEqual(['流程', '跨天', '运行中', '等待', '其他']);
+  expect(expanded.nodeRows.map(({ row, begin, end }) => ({ row, begin, end }))).toEqual([{ row: 1, begin: 0, end: 300 }, { row: 2, begin: 360, end: 600 }]);
+  expect(expanded.meta[3].nodeLabel).toBe('等待执行');
+  expect(expanded.rows[1].row).toBe(4);
+  expect(expanded.executionCount).toBe(model.executionCount);
+  expect(expandFlowTimeline(model, null, [], '2026-11-11', '2026-11-11T00:10:00').names).toEqual(model.names);
+});
 
 it('按任务分组并在当天边界截断，缺少结束时间不虚构耗时', () => {
   const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: '0 * * * * ?', beginTime: '2026-11-11T23:50:00', endTime: '2026-11-12T00:10:00', durationMs: 1200000, duration: 1200, status: 2 };

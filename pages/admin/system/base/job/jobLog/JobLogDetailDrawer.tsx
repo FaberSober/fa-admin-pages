@@ -56,8 +56,8 @@ export default function JobLogDetailDrawer({ record, recordId, defaultOpen = fal
         </div>}
       </BaseDrawer>
       <BaseDrawer title="所属流程运行" size={1100} open={!!flow} onClose={() => setFlow(undefined)}>
-        {flow && <div style={{ position: 'relative', height: '100%', minHeight: 500 }}>
-          <Suspense fallback={<Spin />}><JobFlowRunPanel key={`${flow.jobId}-${flow.flowLogId}-${flow.nodeId}`} jobId={flow.jobId} initialLogId={flow.flowLogId} initialNodeId={flow.nodeId} onClose={() => setFlow(undefined)} /></Suspense>
+        {flow && <div style={{ position: 'relative', height: '100%', minHeight: 0 }}>
+          <Suspense fallback={<Spin />}><JobFlowRunPanel key={`${flow.jobId}-${flow.flowLogId}-${flow.nodeId}`} jobId={flow.jobId} initialLogId={flow.flowLogId} initialNodeId={flow.nodeId} embedded onClose={() => setFlow(undefined)} /></Suspense>
         </div>}
       </BaseDrawer>
     </>

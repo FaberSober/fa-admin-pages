@@ -1,5 +1,7 @@
 import dayjs from 'dayjs';
 import { formatJobCount, formatJobDuration, parseJobLong } from '../jobStatistics';
+import type { Admin } from '@features/fa-admin-pages/types';
+import { executionStates, parseExecutionTime } from '../flow/flowExecutionTimeline';
 
 type LongValue = string | number | null | undefined;
 export type TimelineEntry = {
@@ -78,7 +80,7 @@ export function timelineModel(entries: TimelineEntry[], date: string, buckets: T
   const start = dayjs(`${date}T00:00:00`);
   const names: string[] = [];
   /** 每个 Y 轴行的类型与 cron，明细行和聚合行共用。 */
-  const meta: { key: string; jobType: number | null; cron: string | null; paused?: boolean; groupHeader?: boolean }[] = [];
+  const meta: { key: string; jobType: number | null; cron: string | null; paused?: boolean; groupHeader?: boolean; node?: Admin.JobFlowNodeRun; nodeLabel?: string }[] = [];
   const groups = new Map<string, number>();
   const rowOf = (key: string, name: string, jobType: number | null, cron: string | null) => {
     let row = groups.get(key);
@@ -313,6 +315,28 @@ export function arrangeTimeline(model: ReturnType<typeof timelineModel>, info: T
   const jobRows = new Map<string, number>();
   for (const [key, index] of model.jobRows) { const row = mapping.get(index); if (row != null) jobRows.set(key, row); }
   return { ...model, names, meta, rows: remap(model.rows), bucketRows: remap(model.bucketRows), planRows: remap(model.planRows), jobRows };
+}
+
+/** 在所属任务行后插入选中执行的节点，保留原有任务统计和排序。 */
+export function expandFlowTimeline(model: ReturnType<typeof timelineModel>, entry: TimelineEntry | null, nodes: Admin.JobFlowNodeRun[], date: string, now: string) {
+  const parent = entry && model.rows.find((row) => row.entry.id === entry.id);
+  if (!parent) return { ...model, nodeRows: [] as { row: number; begin: number; end: number; node: Admin.JobFlowNodeRun }[] };
+  const index = parent.row + 1;
+  const names = [...model.names]; const meta = [...model.meta];
+  names.splice(index, 0, ...nodes.map((node) => node.nodeName || node.nodeId));
+  meta.splice(index, 0, ...nodes.map((node) => ({ key: `node:${node.id}`, jobType: null, cron: null, node, nodeLabel: executionStates[node.status] ?? '未知状态' })));
+  const shift = <T extends { row: number }>(items: T[]) => items.map((item) => ({ ...item, row: item.row >= index ? item.row + nodes.length : item.row }));
+  const dayStart = dayjs(`${date}T00:00:00`).valueOf();
+  const dayEnd = dayjs(`${date}T00:00:00`).add(1, 'day').valueOf();
+  const nodeRows = nodes.flatMap((node, offset) => {
+    const begin = parseExecutionTime(node.beginTime);
+    if (begin == null) return [];
+    const finish = parseExecutionTime(node.endTime) ?? (node.status === 20 || node.status === 30 ? parseExecutionTime(now) : begin) ?? begin;
+    if (begin >= dayEnd || finish < dayStart) return [];
+    return [{ row: index + offset, begin: Math.max(0, (begin - dayStart) / 1000), end: Math.max(0, Math.min(86400, (finish - dayStart) / 1000)), node }];
+  });
+  const jobRows = new Map([...model.jobRows].map(([key, row]) => [key, row >= index ? row + nodes.length : row]));
+  return { ...model, names, meta, rows: shift(model.rows), bucketRows: shift(model.bucketRows), planRows: shift(model.planRows), jobRows, nodeRows };
 }
 
 /** 每个时段内按任务去重，执行与计划同时存在时仅计一个任务。 */

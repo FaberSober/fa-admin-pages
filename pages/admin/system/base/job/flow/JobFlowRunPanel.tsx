@@ -11,10 +11,11 @@ import JobFlowExecutionTimeline from './JobFlowExecutionTimeline';
 import { executionDateRange } from './flowExecutionTimeline';
 import { formatJobDuration } from '../jobStatistics';
 import JobLogDetailDrawer from '../jobLog/JobLogDetailDrawer';
+import './job-flow-preview.scss';
 
 const runStates: Record<number, string> = { 1: '执行中', 2: '成功', 3: '停止中', 7: '已停止', 8: '未确认', 9: '失败' };
 
-function JobFlowRunPanelContent({ jobId, initialLogId, initialNodeId, onClose }: { jobId: number; initialLogId?: number; initialNodeId?: string; onClose: () => void }) {
+function JobFlowRunPanelContent({ jobId, initialLogId, initialNodeId, onClose, embedded = false }: { jobId: number; initialLogId?: number; initialNodeId?: string; onClose: () => void; embedded?: boolean }) {
   const panelId = useId();
   const [width, setWidth] = useState(540);
   const [historyWidth, setHistoryWidth] = useState(780);
@@ -47,13 +48,13 @@ function JobFlowRunPanelContent({ jobId, initialLogId, initialNodeId, onClose }:
   const active = run?.nodes.filter((node) => node.status === 20 || node.status === 30).length ?? 0;
   const unconfirmed = run?.nodes.filter((node) => node.status === 80).length ?? 0;
   return (
-    <div className={`job-flow-json-panel${expanded ? ' job-flow-json-panel--expanded' : ''}`}>
-      {!expanded && <FaResizeHorizontal domId={panelId} position="left" minWidth={360} maxWidth={900} onWidthChange={showHistory ? setHistoryWidth : setWidth} />}
-      <section id={panelId} className="job-flow-json-frame job-flow-run-frame" style={{ width: expanded ? '100%' : showHistory ? historyWidth : width, borderColor: 'var(--fa-border-color)' }} aria-label="流程运行记录">
+    <div className={`job-flow-json-panel${expanded ? ' job-flow-json-panel--expanded' : ''}`} style={embedded ? { inset: 0, maxWidth: '100%' } : undefined}>
+      {!embedded && !expanded && <FaResizeHorizontal domId={panelId} position="left" minWidth={360} maxWidth={900} onWidthChange={showHistory ? setHistoryWidth : setWidth} />}
+      <section id={panelId} className="job-flow-json-frame job-flow-run-frame" style={{ width: embedded || expanded ? '100%' : showHistory ? historyWidth : width, borderColor: 'var(--fa-border-color)' }} aria-label="流程运行记录">
         <header className="job-flow-json-header">
           <Typography.Text strong>{showHistory ? '流程历史记录' : '流程运行详情'}</Typography.Text>
           <Space size={4}>
-            <Button type="text" size="small" icon={expanded ? <FullscreenExitOutlined /> : <FullscreenOutlined />} aria-label={expanded ? '收起运行详情' : '展开运行详情'} onClick={() => setExpanded(value => !value)} />
+            {!embedded && <Button type="text" size="small" icon={expanded ? <FullscreenExitOutlined /> : <FullscreenOutlined />} aria-label={expanded ? '收起运行详情' : '展开运行详情'} onClick={() => setExpanded(value => !value)} />}
             <Button type="text" size="small" icon={<ReloadOutlined />} aria-label="刷新运行记录" onClick={() => setRefresh((value) => value + 1)} />
             <Button type="text" size="small" icon={<CloseOutlined />} aria-label="关闭运行记录" onClick={onClose} />
           </Space>
@@ -147,6 +148,6 @@ function NodeBusinessLog({ id, onLocateFlow }: { id: number; onLocateFlow: (orig
   );
 }
 
-export default function JobFlowRunPanel(props: { jobId: number; initialLogId?: number; initialNodeId?: string; onClose: () => void }) {
+export default function JobFlowRunPanel(props: { jobId: number; initialLogId?: number; initialNodeId?: string; onClose: () => void; embedded?: boolean }) {
   return <JobFlowRunPanelContent key={props.jobId} {...props} />;
 }
