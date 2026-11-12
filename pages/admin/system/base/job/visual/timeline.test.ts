@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineActivityBins, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { arrangeTimeline, bucketOpacity, planBlockStyle, planStatCards, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineActivityBins, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
 
 it('按任务分组并在当天边界截断，缺少结束时间不虚构耗时', () => {
   const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: '0 * * * * ?', beginTime: '2026-11-11T23:50:00', endTime: '2026-11-12T00:10:00', durationMs: 1200000, duration: 1200, status: 2 };
@@ -249,4 +249,18 @@ it('时段内对任务去重，执行和计划重叠只计一次，并随窗口�
   expect(hour.map((bin) => bin.start)).toEqual([28800, 28860, 29040]);
   const sixHours = timelineActivityBins(runs, plans, { start: 28800, end: 50400 });
   expect(sixHours).toHaveLength(1); expect(sixHours[0].count).toBe(3);
+});
+
+it('未来计划统计显示真实触发点和空值，窄计划块与聚合块选择合适样式', () => {
+  const cards = planStatCards({ total: '86400', tasks: 1, first: 0, last: 86399, avgDurationMs: 1234, maxDurationMs: 3000 });
+  expect(cards.map((card) => card.value)).toEqual(['86,400', '1', '00:00', '23:59:59', '1.234 秒', '3 秒']);
+  expect(planStatCards()[0].value).toBe('—');
+  expect(planBlockStyle(7.9, false)).toBe('solid');
+  expect(planBlockStyle(7.9, true)).toBe('solid');
+  expect(planBlockStyle(8, true)).toBe('outline');
+  expect(planBlockStyle(8, false)).toBe('dashed');
+});
+
+it('HTML 提示窗转义任务名并保留换行', () => {
+  expect(timelineTooltipHtml(`<img src="x" onerror='x'>\nCron: *`)).toBe('&lt;img src=&quot;x&quot; onerror=&#39;x&#39;&gt;<br/>Cron: *');
 });

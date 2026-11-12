@@ -17,6 +17,7 @@ export type TimelineGroupInfo = { id: number; group: string; nextFireTime: strin
 export type TimelineSort = 'id' | 'name' | 'next' | 'frequency';
 export type TimelineTask = { id: number; name: string | null; type: number | null; cron: string | null; paused: boolean };
 export type TimelineFilter = { type?: number; status?: number; keyword?: string; showAll?: boolean };
+export type PlanStats = { total: LongValue; tasks: number; first: number | null; last: number | null; avgDurationMs: LongValue; maxDurationMs: LongValue };
 export type PlanItem = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; paused: boolean; start: number; end: number; durationMs: number | string | null; count: number };
 /** 时间窗口（当天第几秒）；全天时不传，由后端按整天处理。 */
 export type TimelineWindowParams = { windowStart?: number; windowEnd?: number };
@@ -57,6 +58,22 @@ export function timelineStatCards(stats?: TimelineStats | null) {
     { label: '最长耗时', value: formatJobDuration(stats?.maxDurationMs) },
   ];
 }
+export function planStatCards(stats?: PlanStats | null) {
+  const time = (second?: number | null) => second == null ? '—' : `${String(Math.floor(second / 3600)).padStart(2, '0')}:${String(Math.floor(second % 3600 / 60)).padStart(2, '0')}${second % 60 ? `:${String(second % 60).padStart(2, '0')}` : ''}`;
+  return [
+    { label: '计划次数', value: formatJobCount(stats?.total) },
+    { label: '涉及任务', value: formatJobCount(stats?.tasks) },
+    { label: '首次触发', value: time(stats?.first) },
+    { label: '末次触发', value: time(stats?.last) },
+    { label: '预计平均', value: formatJobDuration(stats?.avgDurationMs) },
+    { label: '预计最长', value: formatJobDuration(stats?.maxDurationMs) },
+  ];
+}
+
+export function planBlockStyle(width: number, aggregated: boolean) {
+  return width < 8 ? 'solid' : aggregated ? 'outline' : 'dashed';
+}
+
 export function timelineModel(entries: TimelineEntry[], date: string, buckets: TimelineBucket[] = [], now?: string, fullDay?: TimelineResult, plans: PlanItem[] = []) {
   const start = dayjs(`${date}T00:00:00`);
   const names: string[] = [];
@@ -321,4 +338,10 @@ export function timelineActivityBins(executions: JobActivity[], plans: JobActivi
       ...[...bin.planned].filter(([key]) => !bin.executed.has(key)).map(([key, name]) => ({ key, name, executed: false })),
     ],
   }));
+}
+
+/** 提示窗以 HTML 渲染时保留文本内容并转义用户提供的任务名。 */
+export function timelineTooltipHtml(value: string) {
+  const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '\n': '<br/>' };
+  return value.replace(/[&<>"'\n]/g, (character) => entities[character]);
 }
