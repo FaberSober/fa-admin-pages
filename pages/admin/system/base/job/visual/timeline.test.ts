@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { arrangeTimeline, expandFlowTimeline, bucketOpacity, planBlockStyle, planStatCards, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineActivityBins, timelineClickTarget, timelineCollapsed, timelineDensity, timelineDensityOpacities, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { timelineTaskTooltip } from './timeline';
 
 it('展开单次任务流时节点对齐日期，未启动节点无时间块且任务统计不变', () => {
   const entry: TimelineEntry = { id: 10, jobId: 1, jobName: '流程', jobType: 1, cron: null, beginTime: '2026-11-10T23:50:00', endTime: null, duration: null, durationMs: null, status: 1 };
@@ -289,6 +290,18 @@ it('未来计划统计显示真实触发点和空值，窄计划块与聚合块�
 
 it('HTML 提示窗转义任务名并保留换行', () => {
   expect(timelineTooltipHtml(`<img src="x" onerror='x'>\nCron: *`)).toBe('&lt;img src=&quot;x&quot; onerror=&#39;x&#39;&gt;<br/>Cron: *');
+});
+
+it('任务提示显示类路径、备注和状态，流程不显示框架类路径', () => {
+  const details = { id: 5, group: '', nextFireTime: null, clazzPath: 'com.example.Job', jobDesc: '<备注>', status: false };
+  const meta = { key: 'job:5', jobType: 0, cron: '0 * * * * ?' };
+  const text = timelineTaskTooltip('任务', meta, details);
+  expect(text).toContain('任务 ID：5\n类型：普通任务');
+  expect(text).toContain('调度状态：已暂停\n类路径：com.example.Job\n备注：<备注>');
+  expect(timelineTooltipHtml(text)).toContain('备注：&lt;备注&gt;');
+  expect(timelineTaskTooltip('流程', { ...meta, jobType: 1 }, details)).not.toContain('类路径');
+  expect(timelineTaskTooltip('任务', meta)).toContain('类路径：未获取\n备注：未获取');
+  expect(timelineTaskTooltip('分组', { ...meta, groupHeader: true })).toBe('分组');
 });
 
 it('折叠密度条保留明细和聚合桶的异常次数', () => {

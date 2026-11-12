@@ -15,7 +15,20 @@ export type TimelineBucket = { jobId: number; jobName: string | null; jobType: n
 /** entries 为当前窗口内未聚合任务的明细，buckets 为窗口内高频任务的聚合；stats 始终按整天统计。 */
 export type JobActivity = { key: string; name: string; minutes: number[] };
 export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats; frequencies?: Record<string, number>; tasks?: TimelineTask[]; activity?: JobActivity[] };
-export type TimelineGroupInfo = { id: number; group: string; nextFireTime: string | null };
+export type TimelineGroupInfo = { id: number; group: string; nextFireTime: string | null; clazzPath?: string | null; jobDesc?: string | null; status?: boolean | null };
+export function timelineTaskTooltip(name: string, meta: { key: string; jobType: number | null; cron: string | null; node?: Admin.JobFlowNodeRun; nodeLabel?: string; groupHeader?: boolean } | undefined, details?: TimelineGroupInfo) {
+  if (meta?.groupHeader) return name;
+  if (meta?.node) return `${name}\n状态：${meta.nodeLabel ?? '未知状态'}\n类路径：${meta.node.clazzPath || '未记录'}`;
+  const id = meta?.key.startsWith('job:') ? meta.key.slice(4) : null;
+  const lines = [name];
+  if (id) lines.push(`任务 ID：${id}`);
+  if (meta?.jobType != null) lines.push(`类型：${meta.jobType === 1 ? '任务流' : '普通任务'}`);
+  lines.push(`Cron：${meta?.cron || '无 Cron 信息'}`);
+  if (details?.status != null) lines.push(`调度状态：${details.status ? '已启用' : '已暂停'}`);
+  if (meta?.jobType !== 1 && id) lines.push(`类路径：${details ? details.clazzPath || '未记录' : '未获取'}`);
+  if (id) lines.push(`备注：${details ? details.jobDesc || '无' : '未获取'}`);
+  return lines.join('\n');
+}
 export type TimelineSort = 'id' | 'name' | 'next' | 'frequency';
 export type TimelineTask = { id: number; name: string | null; type: number | null; cron: string | null; paused: boolean };
 export type TimelineFilter = { type?: number; status?: number; keyword?: string; showAll?: boolean };
