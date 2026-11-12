@@ -1,6 +1,18 @@
 export type CalendarDay = { date: string; total: number; success: number; failed: number };
 export type CalendarHeatMode = 'volume' | 'failure';
 
+/** 月度日历数据按日期补齐，未来无记录日期保持空值。 */
+export function calendarTrend(month: string, daysInMonth: number, days: Record<string, CalendarDay>, today: string) {
+  return Array.from({ length: daysInMonth }, (_, index) => {
+    const date = `${month}-${String(index + 1).padStart(2, '0')}`;
+    const day = days[date];
+    const success = Number(day?.success ?? 0);
+    const failed = Number(day?.failed ?? 0);
+    const future = date > today && !day;
+    return { date, success: future ? null : success, failed: future ? null : failed };
+  });
+}
+
 /** 0 为无着色；执行量相对当月最大值，失败率按固定百分比分级。 */
 export function calendarHeatLevel(day: CalendarDay | undefined, mode: CalendarHeatMode, monthMax: number): number {
   const total = Number(day?.total ?? 0);

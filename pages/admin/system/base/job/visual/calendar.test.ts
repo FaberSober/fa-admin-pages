@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDaySummary, calendarHeatLevel, calendarNeedsSixRows, calendarStatus } from './calendar';
+import { calendarDaySummary, calendarHeatLevel, calendarNeedsSixRows, calendarStatus, calendarTrend } from './calendar';
 
 describe('日历执行状态', () => {
   it('仅全部成功时显示绿色，有失败显示红色，其余不显示角标', () => {
@@ -24,6 +24,17 @@ it('按失败占全部执行的比例分级并展示统计', () => {
   expect(calendarDaySummary(day)).toBe('执行 100 次，失败 25 次，失败率 25%');
   expect(calendarDaySummary({ ...day, total: 3, failed: 1 })).toBe('执行 3 次，失败 1 次，失败率 33.3%');
   expect(calendarDaySummary(undefined)).toBe('无执行记录');
+});
+
+it('月度趋势补齐成功、失败次数，未来无记录日期不显示零值', () => {
+  const points = calendarTrend('2024-02', 29, {
+    '2024-02-01': { date: '2024-02-01', total: 4, success: 3, failed: 1 },
+    '2024-01-31': { date: '2024-01-31', total: 9, success: 9, failed: 0 },
+  }, '2024-02-02');
+  expect(points).toHaveLength(29);
+  expect(points[0]).toEqual({ date: '2024-02-01', success: 3, failed: 1 });
+  expect(points[1]).toEqual({ date: '2024-02-02', success: 0, failed: 0 });
+  expect(points[2]).toEqual({ date: '2024-02-03', success: null, failed: null });
 });
 
 it('根据本地一周起始日仅在需要时保留第六周', () => {

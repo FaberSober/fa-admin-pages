@@ -15,6 +15,8 @@ class Job extends BaseApi<Admin.Job, number> {
     this.get('visual/plan', { date, ...filter }, { signal });
   visualPlanCalendar = (month: string, signal?: AbortSignal): Promise<Fa.Ret<string[]>> =>
     this.get('visual/plan/calendar', { month }, { signal });
+  visualMonthlyPlanCounts = (month: string, signal?: AbortSignal): Promise<Fa.Ret<{ date: string; total: number | string }[]>> =>
+    this.get('visual/plan/monthly-counts', { month }, { signal });
   reconcileFlow = (id: number, jobId: number): Promise<Fa.Ret<Admin.JobFlowRun>> => this.post(`reconcileFlow/${id}`, {}, { params: { jobId } });
   stopFlow = (id: number, jobId: number): Promise<Fa.Ret<Admin.JobFlowRun>> => this.post(`stopFlow/${id}`, {}, { params: { jobId } });
   runFlow = (id: number): Promise<Fa.Ret<Admin.JobFlowRun>> => this.post(`runFlow/${id}`);

@@ -1,12 +1,13 @@
 import { LeftOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons';
 import { PageLoading, useQs } from '@fa/ui';
-import { Alert, Button, Calendar, Card, Flex, Input, Segmented, Select, Switch, Typography, theme } from 'antd';
+import { Alert, Button, Calendar, Card, Flex, Input, Segmented, Select, Spin, Switch, Typography, theme } from 'antd';
 import dayjs from 'dayjs';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { jobApi } from '@features/fa-admin-pages/services';
 import { MenuLayoutContext, TabLeaveContext } from '@features/fa-admin-pages/layout/menu';
 import JobTimeline from './components/JobTimeline';
+import JobCalendarTrend from './components/JobCalendarTrend';
 import { planStatCards, timelineStatCards, timelineWindow, timelineStatusOptions, timelineTypeOptions, type JobActivity, type PlanItem, type PlanStats, type TimelineFilter, type TimelineGroupInfo, type TimelineResult } from './timeline';
 import { calendarDaySummary, calendarHeatLevel, calendarNeedsSixRows, calendarStatus, type CalendarDay, type CalendarHeatMode } from './calendar';
 import { parseTimelineLink, scheduleTimelineRefresh } from './historyLink';
@@ -42,6 +43,7 @@ export default function JobVisual() {
   const heatColor = heatMode === 'volume' ? token.colorPrimary : token.colorError;
   const heatColors = [16, 32, 48, 64].map((amount) => `color-mix(in srgb, ${heatColor} ${amount}%, ${token.colorBgContainer})`);
   const [error, setError] = useState(false);
+  const [calendarLoading, setCalendarLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showPlan, setShowPlan] = useState(true);
   const [planData, setPlanData] = useState<{ key: string; items: PlanItem[]; frequencies: Record<string, number>; activity: JobActivity[]; stats: PlanStats } | null>(null);
@@ -95,10 +97,11 @@ export default function JobVisual() {
   useEffect(() => {
     const controller = new AbortController();
     setError(false);
+    setCalendarLoading(true);
     jobApi.visualCalendar(month, controller.signal).then((response) => {
       if (response.status !== 200) throw new Error(response.message);
       if (!controller.signal.aborted) setDays(Object.fromEntries(response.data.map((day: CalendarDay) => [day.date, day])));
-    }).catch(() => { if (!controller.signal.aborted) setError(true); });
+    }).catch(() => { if (!controller.signal.aborted) setError(true); }).finally(() => { if (!controller.signal.aborted) setCalendarLoading(false); });
     return () => controller.abort();
   }, [month, refreshKey]);
   useEffect(() => {
@@ -226,6 +229,11 @@ export default function JobVisual() {
               </div>
             ))}
           </div>
+        </Card>
+        <Card className="fa-islands-panel job-visual-trend-card" title="月度执行趋势" extra={<Typography.Text type="secondary">{month}</Typography.Text>}>
+          {calendarLoading ? <div className="job-visual-trend-placeholder"><Spin size="small" /></div> : error
+            ? <div className="job-visual-trend-placeholder">月度数据加载失败</div>
+            : <JobCalendarTrend month={month} days={days} refreshKey={refreshKey} onSelect={(value) => setSelected(dayjs(value))} />}
         </Card>
         </div>
         <div className="job-visual-timeline">

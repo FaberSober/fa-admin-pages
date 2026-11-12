@@ -30,8 +30,21 @@
 }
 
 .job-visual-filter-card .ant-card-body,
-.job-visual-stats-card .ant-card-body {
+.job-visual-stats-card .ant-card-body,
+.job-visual-trend-card .ant-card-body {
   padding: 12px;
+}
+
+.job-visual-trend-card .ant-card-head {
+  min-height: 36px;
+  padding: 0 12px;
+}
+
+.job-visual-trend-placeholder {
+  display: grid;
+  height: 220px;
+  place-items: center;
+  color: var(--fa-text-color-light100);
 }
 
 .job-visual-stats {
