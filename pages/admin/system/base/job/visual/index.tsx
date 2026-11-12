@@ -174,14 +174,14 @@ export default function JobVisual() {
                 <div className="ant-picker-cell-inner job-visual-calendar-date" title={`${date.format('YYYY-MM-DD')}：${calendarDaySummary(day)}`}
                   style={{
                     ...(level ? { background: heatColors[level - 1], color: token.colorText } : {}),
-                    ...(selectedDate && !level ? { background: token.colorPrimary, color: token.colorTextLightSolid } : {}),
-                    ...((selectedDate && level) || today ? { boxShadow: selectedDate && level ? `inset 0 0 0 2px ${token.colorText}` : `inset 0 0 0 1px ${token.colorPrimary}` } : {}),
+                    ...(selectedDate ? { background: token.colorPrimary, color: token.colorTextLightSolid } : {}),
+                    ...(today && !selectedDate ? { boxShadow: `inset 0 0 0 1px ${token.colorPrimary}` } : {}),
                   }}>
                   <span>{date.date()}</span>
                   {day && status && <span className={`job-visual-calendar-dot${hasPlan ? ' has-plan' : ''}`} role="img"
                     aria-label={day.failed ? `失败 ${day.failed} 次` : `全部成功，共 ${day.total} 次`}
-                    style={{ background: status === 'error' ? token.colorError : token.colorSuccess, ...(selectedDate && !level ? { boxShadow: `0 0 0 1px ${token.colorTextLightSolid}` } : {}) }} />}
-                  {hasPlan && <span className="job-visual-calendar-plan" role="img" aria-label="有计划" style={{ borderColor: selectedDate && !level ? token.colorTextLightSolid : token.colorTextSecondary }} />}
+                    style={{ background: status === 'error' ? token.colorError : token.colorSuccess, ...(selectedDate ? { boxShadow: `0 0 0 1px ${token.colorTextLightSolid}` } : {}) }} />}
+                  {hasPlan && <span className="job-visual-calendar-plan" role="img" aria-label="有计划" style={{ borderColor: selectedDate ? token.colorTextLightSolid : token.colorTextSecondary }} />}
                 </div>
               );
             }} />
