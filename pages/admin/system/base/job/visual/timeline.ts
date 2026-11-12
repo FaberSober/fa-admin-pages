@@ -4,12 +4,12 @@ import { formatJobCount, formatJobDuration, parseJobLong } from '../jobStatistic
 type LongValue = string | number | null | undefined;
 export type TimelineEntry = {
   id: number; jobId: number | null; jobName: string | null; jobType: number | null; cron: string | null; beginTime: string; endTime: string | null;
-  durationMs: number | null; duration: number | null; status: number; crossDay?: boolean;
+  durationMs: number | null; duration: number | null; status: number; crossDay?: boolean; durationAnomaly?: boolean; baselineDurationMs?: number | string | null; baselineSamples?: number | null;
 };
 /** 后端 Long 可能以字符串传输。finished 为已结束执行数，用作成功率分母。 */
 export type TimelineStats = { total: LongValue; success: LongValue; failed: LongValue; finished: LongValue; avgDurationMs: LongValue; maxDurationMs: LongValue };
 /** 高频任务的 15 分钟聚合桶；bucket 为当天第几个 15 分钟（0–95）。 */
-export type TimelineBucket = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; bucket: number; total: LongValue; failed: LongValue };
+export type TimelineBucket = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; bucket: number; total: LongValue; failed: LongValue; durationAnomalies?: LongValue };
 /** entries 为当前窗口内未聚合任务的明细，buckets 为窗口内高频任务的聚合；stats 始终按整天统计。 */
 export type JobActivity = { key: string; name: string; minutes: number[] };
 export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats; frequencies?: Record<string, number>; tasks?: TimelineTask[]; activity?: JobActivity[] };
@@ -223,19 +223,19 @@ export function timelineCollapsed(frequency: number | undefined, enabled: boolea
 
 /** 折叠时按 15 分钟汇总实际记录和计划，不填充没有数据的时段。 */
 export function timelineDensity(model: ReturnType<typeof timelineModel>, collapsed: boolean[], current = -1) {
-  type Density = { row: number; begin: number; end: number; total: number; failed: number; other: number; planned: boolean };
+  type Density = { row: number; begin: number; end: number; total: number; failed: number; other: number; anomalies: number; planned: boolean };
   const groups = new Map<string, Density>();
-  const add = (row: number, begin: number, end: number, total: number, failed: number, other: number, planned: boolean) => {
+  const add = (row: number, begin: number, end: number, total: number, failed: number, other: number, anomalies: number, planned: boolean) => {
     if (!collapsed[row] || total <= 0) return;
     const bucket = Math.min(95, Math.floor(begin / BUCKET_SECONDS));
     const key = `${row}:${bucket}:${planned}`;
     const existing = groups.get(key);
-    if (existing) { existing.total += total; existing.failed += failed; existing.other += other; existing.end = Math.max(existing.end, !planned && current >= 0 ? Math.min(end, current) : end); }
-    else groups.set(key, { row, begin: planned && current >= 0 ? Math.max(bucket * BUCKET_SECONDS, current) : bucket * BUCKET_SECONDS, end: !planned && current >= 0 ? Math.min(end, current) : end, total, failed, other, planned });
+    if (existing) { existing.total += total; existing.failed += failed; existing.other += other; existing.anomalies += anomalies; existing.end = Math.max(existing.end, !planned && current >= 0 ? Math.min(end, current) : end); }
+    else groups.set(key, { row, begin: planned && current >= 0 ? Math.max(bucket * BUCKET_SECONDS, current) : bucket * BUCKET_SECONDS, end: !planned && current >= 0 ? Math.min(end, current) : end, total, failed, other, anomalies, planned });
   };
-  for (const row of model.rows) add(row.row, row.begin, Math.min(86400, (Math.floor(row.begin / BUCKET_SECONDS) + 1) * BUCKET_SECONDS), 1, row.entry.status === 9 ? 1 : 0, row.entry.status !== 2 && row.entry.status !== 9 ? 1 : 0, false);
-  for (const row of model.bucketRows) add(row.row, row.begin, row.end, row.total, row.failed, 0, false);
-  for (const row of model.planRows) add(row.row, row.begin, Math.min(86400, (Math.floor(row.begin / BUCKET_SECONDS) + 1) * BUCKET_SECONDS), row.plan.count, 0, 0, true);
+  for (const row of model.rows) add(row.row, row.begin, Math.min(86400, (Math.floor(row.begin / BUCKET_SECONDS) + 1) * BUCKET_SECONDS), 1, row.entry.status === 9 ? 1 : 0, row.entry.status !== 2 && row.entry.status !== 9 ? 1 : 0, row.entry.durationAnomaly ? 1 : 0, false);
+  for (const row of model.bucketRows) add(row.row, row.begin, row.end, row.total, row.failed, 0, Number(parseJobLong(row.bucket.durationAnomalies) ?? 0), false);
+  for (const row of model.planRows) add(row.row, row.begin, Math.min(86400, (Math.floor(row.begin / BUCKET_SECONDS) + 1) * BUCKET_SECONDS), row.plan.count, 0, 0, 0, true);
   return [...groups.values()];
 }
 

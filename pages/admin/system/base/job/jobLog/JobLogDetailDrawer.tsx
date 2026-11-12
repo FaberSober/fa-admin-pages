@@ -7,7 +7,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { appendVisibleLog, isLogReadComplete, startJobLogPolling } from './jobLogPolling';
 import JobExecutionStatus from '../JobExecutionStatus';
-import { formatJobDuration } from '../jobStatistics';
+import { formatJobDuration, jobLogDurationPlaceholder } from '../jobStatistics';
 
 const JobFlowRunPanel = lazy(() => import('../flow/JobFlowRunPanel'));
 
@@ -42,7 +42,7 @@ export default function JobLogDetailDrawer({ record, recordId, defaultOpen = fal
               { key: 'status', label: '执行结果', children: <JobExecutionStatus status={record.status} trackingVersion={record.trackingVersion} legacyDuration={record.duration} /> },
               { key: 'begin', label: '开始时间', children: record.beginTime || '—' },
               { key: 'end', label: '结束时间', children: record.endTime || '—' },
-              { key: 'duration', label: '耗时', children: record.durationMs != null ? formatJobDuration(record.durationMs) : record.duration != null ? `${record.duration} 秒` : '—' },
+              { key: 'duration', label: '耗时', children: jobLogDurationPlaceholder(record.status, record.trackingVersion) ?? (record.durationMs != null ? formatJobDuration(record.durationMs) : record.duration != null ? `${record.duration} 秒` : '—') },
               { key: 'source', label: '触发方式', children: ({ 0: '历史/未知', 1: '手动', 2: '定时', 3: '流程节点' } as Record<number, string>)[record.triggerSource ?? 0] || '未知' },
               { key: 'cron', label: 'Cron', children: cron || '—' },
             ]} />

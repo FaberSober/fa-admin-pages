@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Empty, Segmented, Select, Slider, Spin, Switch, theme } from 'antd';
 import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, planBlockStyle, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type JobActivity, type PlanItem, type PlanStats, type TimelineEntry, type TimelineGroupInfo, type TimelineResult, type TimelineSort } from '../timeline';
+import { jobLogDurationPlaceholder } from '../../jobStatistics';
 import JobTimelineDetail from './JobTimelineDetail';
 import JobActivityBar from './JobActivityBar';
 
@@ -127,6 +128,15 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
       }]);
       return [...highlight, ...horizontal, ...vertical, ...empty];
     };
+    const executionShape = (rect: any, api: any, anomalous: boolean) => {
+      if (!rect) return null;
+      const children: any[] = [{ type: 'rect', shape: rect, style: api.style() }];
+      if (anomalous) {
+        const x = Math.max(240, Math.min(rect.x + rect.width - 7, chart.getWidth() - 7));
+        children.push({ type: 'polygon', silent: true, shape: { points: [[x, rect.y], [x + 7, rect.y], [x + 3.5, rect.y + 7]] }, style: { fill: token.colorWarning, stroke: token.colorBgContainer, lineWidth: 1 } });
+      }
+      return { type: 'group', children };
+    };
     chart.setOption({
       animation: false,
       grid: { left: 240, right: 0, top: 32 - visible.offset, bottom: 4, containLabel: false },
@@ -137,7 +147,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
         if (params.seriesName === '高频密度') {
           const item = density[params.dataIndex];
           if (!item) return '';
-          return `${names[item.row]}\n时段：${timeLabel(item.begin)} – ${timeLabel(item.end)}\n${item.planned ? `计划：${item.total} 次` : `执行：${item.total} 次\n失败：${item.failed} 次`}\n点击放大查看`;
+          return `${names[item.row]}\n时段：${timeLabel(item.begin)} – ${timeLabel(item.end)}\n${item.planned ? `计划：${item.total} 次` : `执行：${item.total} 次\n失败：${item.failed} 次${item.anomalies ? `\n异常耗时：${item.anomalies} 次` : ''}`}\n点击放大查看`;
         }
         if (params.seriesName === '计划执行') {
           const item = planRows[params.dataIndex];
@@ -148,13 +158,13 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
         if (params.seriesName === '聚合执行') {
           const item = bucketRows[params.dataIndex];
           if (!item) return '';
-          return `${names[item.row]}\n时段：${timeLabel(item.begin)} – ${timeLabel(item.end)}\n执行：${item.total} 次\n失败：${item.failed} 次\n点击放大到 1 小时查看明细（高频数据仍可能聚合）`;
+          return `${names[item.row]}\n时段：${timeLabel(item.begin)} – ${timeLabel(item.end)}\n执行：${item.total} 次\n失败：${item.failed} 次${Number(item.bucket.durationAnomalies ?? 0) ? `\n异常耗时：${item.bucket.durationAnomalies} 次` : ''}\n点击放大到 1 小时查看明细（高频数据仍可能聚合）`;
         }
         const row = rows[params.dataIndex];
         if (params.seriesName !== '执行记录' || !row) return '';
         const e = row.entry;
-        const duration = e.durationMs != null ? `${e.durationMs} 毫秒` : e.duration != null ? `${e.duration} 秒` : '未知';
-        return `${e.jobName || (e.jobId == null ? `记录 #${e.id}` : `任务 #${e.jobId}`)}${e.crossDay ? '（跨天）' : ''}\n开始：${e.beginTime.replace('T', ' ')}\n结束：${e.endTime?.replace('T', ' ') || '未知'}\n耗时：${duration}\n结果：${statusText[e.status] || '未知'}`;
+        const duration = jobLogDurationPlaceholder(e.status) ?? (e.durationMs != null ? `${e.durationMs} 毫秒` : e.duration != null ? `${e.duration} 秒` : '未知');
+        return `${e.jobName || (e.jobId == null ? `记录 #${e.id}` : `任务 #${e.jobId}`)}${e.crossDay ? '（跨天）' : ''}\n记录 ID：${e.id}\n开始：${e.beginTime.replace('T', ' ')}\n结束：${e.endTime?.replace('T', ' ') || '未知'}\n耗时：${duration}\n结果：${statusText[e.status] || '未知'}${e.durationAnomaly ? `\n异常耗时：超过此前 ${e.baselineSamples} 次成功平均 ${e.baselineDurationMs} 毫秒的 2 倍` : ''}`;
         })();
         return timelineTooltipHtml(content);
       } },
@@ -166,20 +176,20 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
           const height = Math.min(20, api.size([0, 1])[1] * 0.6);
           const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(1, end[0] - start[0]), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
-          return rect ? { type: 'rect', shape: rect, style: api.style() } : null;
-        }, data: density.map((item) => ({ value: [item.row, item.begin, item.end], itemStyle: { color: item.planned ? token.colorPrimary : item.failed ? token.colorError : item.other ? token.colorTextTertiary : token.colorSuccess, opacity: bucketOpacity(item.total, maxDensity) } })) },
+          return executionShape(rect, api, !!api.value(3));
+        }, data: density.map((item) => ({ value: [item.row, item.begin, item.end, item.anomalies], itemStyle: { color: item.planned ? token.colorPrimary : item.failed ? token.colorError : item.other ? token.colorTextTertiary : token.colorSuccess, opacity: bucketOpacity(item.total, maxDensity) } })) },
         { name: '执行记录', type: 'custom', renderItem: (params: any, api: any) => {
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
           const height = visibleCollapsed[row] ? 6 : Math.min(20, api.size([0, 1])[1] * 0.6);
           const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(2, end[0] - start[0]), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
-          return rect ? { type: 'rect', shape: rect, style: api.style() } : null;
-        }, data: rows.map((row) => ({ value: [row.row, row.begin, row.end], itemStyle: { color: row.entry.status === 2 ? token.colorSuccess : row.entry.status === 9 ? token.colorError : token.colorTextTertiary, opacity: row.running && !reducedMotion && currentTime.second() % 2 ? 0.45 : 1 } })) },
+          return executionShape(rect, api, !!api.value(3));
+        }, data: rows.map((row) => ({ value: [row.row, row.begin, row.end, row.entry.durationAnomaly ? 1 : 0], itemStyle: { color: row.entry.status === 2 ? token.colorSuccess : row.entry.status === 9 ? token.colorError : token.colorTextTertiary, opacity: row.running && !reducedMotion && currentTime.second() % 2 ? 0.45 : 1 } })) },
         { name: '聚合执行', type: 'custom', renderItem: (params: any, api: any) => {
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
           const height = visibleCollapsed[row] ? 6 : Math.min(20, api.size([0, 1])[1] * 0.6);
           const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(2, end[0] - start[0] - 1), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
-          return rect ? { type: 'rect', shape: rect, style: api.style() } : null;
-        }, data: bucketRows.map((item) => ({ value: [item.row, item.begin, item.end], itemStyle: { color: item.failed > 0 ? token.colorError : token.colorSuccess, opacity: bucketOpacity(item.total, maxBucket) } })) },
+          return executionShape(rect, api, !!api.value(3));
+        }, data: bucketRows.map((item) => ({ value: [item.row, item.begin, item.end, Number(item.bucket.durationAnomalies ?? 0)], itemStyle: { color: item.failed > 0 ? token.colorError : token.colorSuccess, opacity: bucketOpacity(item.total, maxBucket) } })) },
         { name: '计划执行', type: 'custom', renderItem: (params: any, api: any) => {
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
           const height = visibleCollapsed[row] ? 6 : Math.min(20, api.size([0, 1])[1] * 0.6);
@@ -288,6 +298,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
         {[[token.colorSuccess, '成功'], [token.colorError, '失败'], [token.colorTextTertiary, '其他']].map(([color, label]) => (
           <span key={label}><i style={{ background: color }} />{label}</span>
         ))}
+        <span><span style={{ color: token.colorWarning }}>▼</span> 异常耗时</span>
         {isToday && <span><i className="job-timeline-current" style={{ background: token.colorError }} />当前时刻</span>}
         {plans.length > 0 && <span><i style={{ border: `1px dashed ${token.colorPrimary}` }} />计划</span>}
       </div>

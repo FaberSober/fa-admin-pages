@@ -27,6 +27,14 @@ export function formatJobDuration(value: LongValue) {
   return remaining === 0n ? `${minutes} 分` : `${minutes} 分 ${formatSeconds(remaining)} 秒`;
 }
 
+/** 尚未完成或结果未确认时，秒数占位值不表示实际耗时。 */
+export function jobLogDurationPlaceholder(status?: number | null, trackingVersion?: number | null) {
+  if (status === 1) return '执行中';
+  if (status === 3) return '停止中';
+  if (status === 8 || trackingVersion === 2) return '未知';
+  return undefined;
+}
+
 /** 无样本时不展示 0，旧记录与未确认执行不能混入平均总耗时。 */
 export function formatJobAverage(duration: LongValue, sampleCount: LongValue) {
   const samples = parseJobLong(sampleCount);
@@ -42,7 +50,7 @@ export function getJobExecutionPresentation(status?: number | null, trackingVers
   if (status === 8 || trackingVersion === 2 || (trackingVersion != null && trackingVersion !== 0 && trackingVersion !== 1)) {
     return {
       text: '未确认', color: 'warning', legacy: false,
-      notice: '本轮存在无法确认是否完成的异步工作，不计入成功、失败次数和平均总耗时。',
+      notice: '本轮任务或异步工作状态无法确认，不计入成功、失败次数和平均总耗时。',
     };
   }
   const states: Record<number, { text: string; color?: string }> = {

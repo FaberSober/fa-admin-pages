@@ -189,8 +189,8 @@ it('折叠时将执行和计划汇总为密度桶，展开时不生成密度桶'
   const plan = { jobId: 5, jobName: '任务', jobType: 0, cron: entry.cron, paused: false, start: 12 * 3600, end: 12 * 3600, durationMs: 3000, count: 1 };
   const model = timelineModel(entries, '2026-11-11', [], undefined, undefined, [plan, { ...plan, start: plan.start + 60, end: plan.end + 60 }]);
   expect(timelineDensity(model, [true])).toEqual([
-    { row: 0, begin: 36000, end: 36900, total: 2, failed: 1, other: 0, planned: false },
-    { row: 0, begin: 43200, end: 44100, total: 2, failed: 0, other: 0, planned: true },
+    { row: 0, begin: 36000, end: 36900, total: 2, failed: 1, other: 0, anomalies: 0, planned: false },
+    { row: 0, begin: 43200, end: 44100, total: 2, failed: 0, other: 0, anomalies: 0, planned: true },
   ]);
   expect(timelineDensity(model, [false])).toEqual([]);
   expect(timelineDensity(model, [true], 36300)[0].end).toBe(36300);
@@ -264,4 +264,12 @@ it('未来计划统计显示真实触发点和空值，窄计划块与聚合块�
 
 it('HTML 提示窗转义任务名并保留换行', () => {
   expect(timelineTooltipHtml(`<img src="x" onerror='x'>\nCron: *`)).toBe('&lt;img src=&quot;x&quot; onerror=&#39;x&#39;&gt;<br/>Cron: *');
+});
+
+it('折叠密度条保留明细和聚合桶的异常次数', () => {
+  const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: null, beginTime: '2026-11-11T10:01:00', endTime: '2026-11-11T10:01:03', durationMs: 3000, duration: 3, status: 2, durationAnomaly: true };
+  const bucket = { jobId: 5, jobName: '任务', jobType: 0, cron: null, bucket: 40, total: 8, failed: 0, durationAnomalies: '2' };
+  const model = timelineModel([entry], '2026-11-11', [bucket]);
+  expect(timelineDensity(model, [true])[0]).toMatchObject({ total: 9, anomalies: 3 });
+  expect(timelineDensity(model, [false])).toEqual([]);
 });

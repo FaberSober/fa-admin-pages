@@ -4,6 +4,7 @@ import {
   formatJobCount,
   formatJobDuration,
   formatJobTotalDuration,
+  jobLogDurationPlaceholder,
   getJobExecutionPresentation,
 } from './jobStatistics';
 
@@ -57,4 +58,12 @@ describe('定时任务统计展示', () => {
     expect(getJobExecutionPresentation(2, 2).text).toBe('未确认');
     expect(getJobExecutionPresentation(2, 99).text).toBe('未确认');
   });
+});
+
+it('执行中和未确认状态不把零占位值展示为实际耗时', () => {
+  expect(jobLogDurationPlaceholder(1)).toBe('执行中');
+  expect(jobLogDurationPlaceholder(3)).toBe('停止中');
+  expect(jobLogDurationPlaceholder(8)).toBe('未知');
+  expect(jobLogDurationPlaceholder(2, 2)).toBe('未知');
+  expect(jobLogDurationPlaceholder(2, 1)).toBeUndefined();
 });
