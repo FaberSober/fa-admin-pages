@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { arrangeTimeline, expandFlowTimeline, bucketOpacity, planBlockStyle, planStatCards, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineActivityBins, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { arrangeTimeline, expandFlowTimeline, bucketOpacity, planBlockStyle, planStatCards, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineActivityBins, timelineClickTarget, timelineCollapsed, timelineDensity, timelineDensityOpacities, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
 
 it('展开单次任务流时节点对齐日期，未启动节点无时间块且任务统计不变', () => {
   const entry: TimelineEntry = { id: 10, jobId: 1, jobName: '流程', jobType: 1, cron: null, beginTime: '2026-11-10T23:50:00', endTime: null, duration: null, durationMs: null, status: 1 };
@@ -156,6 +156,13 @@ it('聚合块透明度随次数递增且有下限', () => {
   expect(bucketOpacity(1, 100)).toBeGreaterThan(0.25);
   expect(bucketOpacity(100, 100)).toBe(1);
   expect(bucketOpacity(200, 100)).toBe(1);
+});
+
+it('其他高频任务展开后，本行密度条的透明度保持不变', () => {
+  const first = [{ row: 0, total: 2 }, { row: 0, total: 4 }];
+  const second = [{ row: 1, total: 20 }, { row: 1, total: 40 }];
+  expect(timelineDensityOpacities([...first, ...second]).slice(0, 2)).toEqual(timelineDensityOpacities(first));
+  expect(timelineDensityOpacities(first)).toEqual([0.625, 1]);
 });
 
 it('当天的执行聚合块不会延伸到当前时刻之后', () => {

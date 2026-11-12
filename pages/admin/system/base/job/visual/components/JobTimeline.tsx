@@ -6,7 +6,7 @@ import { jobApi } from '@features/fa-admin-pages/services';
 import type { Admin } from '@features/fa-admin-pages/types';
 import { startFlowRunPolling } from '../../flow/flowRunPolling';
 import { executionStates, getNodeDurationMs } from '../../flow/flowExecutionTimeline';
-import { arrangeTimeline, expandFlowTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, planBlockStyle, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type JobActivity, type PlanItem, type PlanStats, type TimelineEntry, type TimelineGroupInfo, type TimelineResult, type TimelineSort } from '../timeline';
+import { arrangeTimeline, expandFlowTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineDensityOpacities, timelineExecutionRows, timelineModel, planBlockStyle, timelinePan, timelineRangeOffset, timelineTooltipHtml, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type JobActivity, type PlanItem, type PlanStats, type TimelineEntry, type TimelineGroupInfo, type TimelineResult, type TimelineSort } from '../timeline';
 import { jobLogDurationPlaceholder } from '../../jobStatistics';
 import JobTimelineDetail from './JobTimelineDetail';
 import JobActivityBar from './JobActivityBar';
@@ -116,7 +116,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
     const currentTime = dayjs(now);
     const current = currentTime.format('YYYY-MM-DD') === date ? currentTime.hour() * 3600 + currentTime.minute() * 60 + currentTime.second() : null;
     const density = timelineDensity(originalModel, visibleCollapsed, current ?? -1);
-    const maxDensity = density.reduce((max, item) => Math.max(max, item.total), 0);
+    const densityOpacities = timelineDensityOpacities(density);
     const gridLines = () => {
       const width = chart.getWidth();
       const top = 32 - visible.offset;
@@ -204,7 +204,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
           const height = Math.min(20, api.size([0, 1])[1] * 0.6);
           const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(1, end[0] - start[0]), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
           return executionShape(rect, api, !!api.value(3));
-        }, data: density.map((item) => ({ value: [item.row, item.begin, item.end, item.anomalies], itemStyle: { color: item.planned ? token.colorPrimary : item.failed ? token.colorError : item.other ? token.colorTextTertiary : token.colorSuccess, opacity: bucketOpacity(item.total, maxDensity) } })) },
+        }, data: density.map((item, index) => ({ value: [item.row, item.begin, item.end, item.anomalies], itemStyle: { color: item.planned ? token.colorPrimary : item.failed ? token.colorError : item.other ? token.colorTextTertiary : token.colorSuccess, opacity: densityOpacities[index] } })) },
         { name: '执行记录', type: 'custom', renderItem: (params: any, api: any) => {
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
           const height = visibleCollapsed[row] ? 6 : Math.min(20, api.size([0, 1])[1] * 0.6);
@@ -305,8 +305,8 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
             : `当日共 ${result.stats ? Number(result.stats.total ?? 0) : result.entries.length} 次执行，涉及 ${executionCount} 个任务`}</div>
         </div>
         <div className="job-timeline-controls">
-          <Switch aria-label="按任务分组" checked={groupEnabled} disabled={groupError} onChange={setGroupEnabled} checkedChildren="按任务分组" unCheckedChildren="按任务分组" />
           <Select aria-label="任务排序" value={sort} onChange={setSort} options={[{ value: 'id', label: '默认顺序' }, { value: 'name', label: '任务名称' }, { value: 'next', label: '下次触发（预计）' }, { value: 'frequency', label: '执行频率' }]} style={{ width: 110 }} />
+          <Switch aria-label="按任务分组" checked={groupEnabled} disabled={groupError} onChange={setGroupEnabled} checkedChildren="按任务分组" unCheckedChildren="按任务分组" />
           <Switch aria-label="紧凑模式" checked={compact} onChange={setCompact} checkedChildren="紧凑模式" unCheckedChildren="紧凑模式" />
           <Switch aria-label="折叠高频任务" checked={collapseHigh} onChange={setCollapseHigh} checkedChildren="折叠高频任务" unCheckedChildren="折叠高频任务" />
           <span style={{ color: token.colorTextSecondary }}>时间范围</span>

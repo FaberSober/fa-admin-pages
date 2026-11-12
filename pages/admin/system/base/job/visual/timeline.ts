@@ -197,6 +197,13 @@ export function bucketOpacity(total: number, maxTotal: number) {
   return maxTotal > 0 ? 0.25 + 0.75 * Math.min(1, total / maxTotal) : 0.25;
 }
 
+/** 密度深浅按任务行计算，其他任务展开或滚动时不改变本行颜色。 */
+export function timelineDensityOpacities(items: { row: number; total: number }[]) {
+  const maxima = new Map<number, number>();
+  for (const item of items) maxima.set(item.row, Math.max(maxima.get(item.row) ?? 0, item.total));
+  return items.map((item) => bucketOpacity(item.total, maxima.get(item.row) ?? 0));
+}
+
 export function timelineZoomWindow(start: number, end: number) {
   const from = Math.round(start * 864);
   const to = Math.round(end * 864);
