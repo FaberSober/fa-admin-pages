@@ -2,7 +2,7 @@ import * as echarts from 'echarts';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Empty, Segmented, Slider, Spin, theme } from 'antd';
-import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineModel, timelineRangeOffset, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type PlanItem, type TimelineEntry, type TimelineResult } from '../timeline';
+import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type PlanItem, type TimelineEntry, type TimelineResult } from '../timeline';
 import JobTimelineDetail from './JobTimelineDetail';
 
 type Props = { date: string; selectedDate: string; loading: boolean; emptyPending: boolean; result: TimelineResult; receivedAt: number; fullDayResult?: TimelineResult; fullDayReceivedAt?: number; plans: PlanItem[]; hours: number; offset: number; highlightJobId?: number; onWindowChange: (hours: number, offset: number) => void };
@@ -18,6 +18,10 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
   const [dragging, setDragging] = useState<number | null>(null);
   const [detail, setDetail] = useState<TimelineEntry | null>(null);
   const hovered = useRef(false);
+  const zoomTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeZoom = useRef<{ start: number; end: number } | null>(null);
+  const moved = useRef(false);
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const updateClock = useRef<() => void>(() => {});
   const [now, setNow] = useState(result.serverTime);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -25,7 +29,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
   const [plotHeight, setPlotHeight] = useState(600);
   const onWindowChangeRef = useRef(onWindowChange);
   onWindowChangeRef.current = onWindowChange;
-  useEffect(() => { setDetail(null); if (plotElement.current) plotElement.current.scrollTop = 0; setScrollTop(0); }, [selectedDate]);
+  useEffect(() => { if (zoomTimer.current) clearTimeout(zoomTimer.current); activeZoom.current = null; setDetail(null); if (plotElement.current) plotElement.current.scrollTop = 0; setScrollTop(0); }, [selectedDate]);
   const window = timelineWindow(hours, dragging ?? offset);
   const shown = window.start;
   const plotResult = dragging !== null && fullDayResult ? fullDayResult : result;
@@ -68,7 +72,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
   }, []);
   useEffect(() => {
     const target = element.current;
-    return () => { if (target) echarts.getInstanceByDom(target)?.dispose(); };
+    return () => { if (zoomTimer.current) clearTimeout(zoomTimer.current); if (target) echarts.getInstanceByDom(target)?.dispose(); };
   }, []);
   useEffect(() => {
     if (!element.current) return;
@@ -126,7 +130,8 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
         const duration = e.durationMs != null ? `${e.durationMs} 毫秒` : e.duration != null ? `${e.duration} 秒` : '未知';
         return `${e.jobName || (e.jobId == null ? `记录 #${e.id}` : `任务 #${e.jobId}`)}${e.crossDay ? '（跨天）' : ''}\n开始：${e.beginTime.replace('T', ' ')}\n结束：${e.endTime?.replace('T', ' ') || '未知'}\n耗时：${duration}\n结果：${statusText[e.status] || '未知'}`;
       } },
-      xAxis: { type: 'value', min: window.start, max: window.end, interval: hours === 1 ? 600 : hours === 6 ? 3600 : 7200, position: 'top', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: token.colorTextSecondary, align: 'center', formatter: (value: number) => value === window.end ? `{last|${timeLabel(value)}}` : timeLabel(value), rich: { last: { padding: [0, 32, 0, 0], color: token.colorTextSecondary } } }, splitLine: { show: false } },
+      dataZoom: [{ type: 'inside', xAxisIndex: 0, startValue: activeZoom.current?.start ?? window.start, endValue: activeZoom.current?.end ?? window.end, minValueSpan: 600, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false, preventDefaultMouseMove: true }],
+      xAxis: { type: 'value', min: 0, max: 86400, interval: hours <= 1 ? (hours <= 0.5 ? 120 : 600) : hours <= 6 ? 3600 : 7200, position: 'top', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: token.colorTextSecondary, align: 'center', formatter: (value: number) => value === window.end ? `{last|${timeLabel(value)}}` : timeLabel(value), rich: { last: { padding: [0, 32, 0, 0], color: token.colorTextSecondary } } }, splitLine: { show: false } },
       yAxis: { type: 'category', data: names, inverse: true, tooltip: { show: true }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: token.colorText, width: 110, align: 'left', margin: 120, overflow: 'truncate', lineHeight: 19, formatter: (name: string, index: number) => { const entry = meta[index]; const clean = (text: string) => text.replace(/[{}|\n\r]/g, ' '); return `{kind|${entry?.jobType === 1 ? '流' : entry?.jobType === 0 ? '任' : '—'}} ${clean(name)}\n{cron|${clean(entry?.cron || '无 Cron 信息')}}`; }, rich: { kind: { color: token.colorPrimary, fontWeight: 'bold' }, cron: { color: token.colorTextSecondary, fontSize: 11 } } }, splitLine: { show: false } },
       series: [
         { name: '执行记录', type: 'custom', renderItem: (params: any, api: any) => {
@@ -151,6 +156,28 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
         ...(current === null ? [] : [{ name: '当前时刻', type: 'scatter', data: [], itemStyle: { color: token.colorError }, markLine: { symbol: 'none', silent: true, label: { show: false }, lineStyle: { color: token.colorError, type: 'solid' }, data: [{ xAxis: current }] } }]),
       ],
     }, { notMerge: true });
+    chart.off('datazoom');
+    chart.on('datazoom', () => {
+      const zoom = (chart.getOption().dataZoom as any[])[0];
+      const { start, end } = timelineZoomWindow(Number(zoom.start), Number(zoom.end));
+      activeZoom.current = { start, end };
+      if (zoomTimer.current) clearTimeout(zoomTimer.current);
+      zoomTimer.current = setTimeout(() => { activeZoom.current = null; zoomTimer.current = null; onWindowChangeRef.current((end - start) / 3600, start); }, 250);
+    });
+    const zr = chart.getZr();
+    const down = (event: any) => { pointer.current = { x: event.offsetX, y: event.offsetY }; moved.current = false; };
+    const move = (event: any) => { if (pointer.current && Math.hypot(event.offsetX - pointer.current.x, event.offsetY - pointer.current.y) > 4) moved.current = true; };
+    const up = () => { pointer.current = null; };
+    const doubleClick = () => { chart.dispatchAction({ type: 'dataZoom', start: 0, end: 100 }); };
+    zr.on('mousedown', down); zr.on('mousemove', move); zr.on('mouseup', up); zr.on('dblclick', doubleClick);
+    const wheel = (event: WheelEvent) => {
+      if (!event.shiftKey && Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      const zoom = (chart.getOption().dataZoom as any[])[0];
+      const range = timelinePan(Number(zoom.start), Number(zoom.end), event.deltaX || event.deltaY, chart.getWidth() - 130);
+      chart.dispatchAction({ type: 'dataZoom', ...range });
+    };
+    element.current.addEventListener('wheel', wheel, { passive: false, capture: true });
     chart.off('click');
     chart.off('mouseover');
     chart.off('mouseout');
@@ -161,7 +188,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
       if (hovered.current) { hovered.current = false; queueMicrotask(() => updateClock.current()); }
     });
     chart.on('click', (params) => {
-      if (loading || dragging !== null) return;
+      if (loading || dragging !== null || moved.current) return;
       const target = timelineClickTarget(params.seriesName ?? '', params.dataIndex, visibleModel);
       if (target?.type === 'detail') setDetail(target.entry);
       if (target?.type === 'zoom') onWindowChangeRef.current(1, target.start);
@@ -171,7 +198,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
       chart.setOption({ graphic: gridLines() });
     });
     observer.observe(element.current);
-    return () => { observer.disconnect(); };
+    return () => { observer.disconnect(); zr.off('mousedown', down); zr.off('mousemove', move); zr.off('mouseup', up); zr.off('dblclick', doubleClick); element.current?.removeEventListener('wheel', wheel, true); };
   }, [date, model, token, window.start, window.end, hours, loading, dragging, now, reducedMotion, highlightJobId, visible.start, visible.end, visible.offset]);
   const isToday = dayjs(now).format('YYYY-MM-DD') === date;
   return (
@@ -184,8 +211,8 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
         <div className="job-timeline-controls">
           <span style={{ color: token.colorTextSecondary }}>时间范围</span>
           <Segmented aria-label="时间范围" value={hours} options={[{ label: '全天', value: 24 }, { label: '6 小时', value: 6 }, { label: '1 小时', value: 1 }]}
-            onChange={(value) => { const nextHours = Number(value); const nextOffset = timelineRangeOffset(nextHours, dragging ?? offset); setDragging(null); onWindowChange(nextHours, nextOffset); }} />
-          {hours !== 24 && <><Slider aria-label="时间窗口起点" min={0} max={86400 - hours * 3600} step={600} value={shown} onChange={setDragging} onChangeComplete={(value) => { setDragging(null); onWindowChange(hours, value); }} tooltip={{ formatter: (value) => timeLabel(value ?? 0) }} style={{ width: 120, marginInline: 4 }} />
+            onChange={(value) => { if (zoomTimer.current) clearTimeout(zoomTimer.current); activeZoom.current = null; const nextHours = Number(value); const nextOffset = timelineRangeOffset(nextHours, dragging ?? offset); setDragging(null); onWindowChange(nextHours, nextOffset); }} />
+          {hours !== 24 && <><Slider aria-label="时间窗口起点" min={0} max={86400 - Math.round(hours * 3600)} step={60} value={shown} onChange={setDragging} onChangeComplete={(value) => { if (zoomTimer.current) clearTimeout(zoomTimer.current); activeZoom.current = null; setDragging(null); onWindowChange(hours, value); }} tooltip={{ formatter: (value) => timeLabel(value ?? 0) }} style={{ width: 120, marginInline: 4 }} />
             <span style={{ color: token.colorTextSecondary }}>{timeLabel(shown)} – {timeLabel(shown + hours * 3600)}</span></>}
         </div>
       </div>

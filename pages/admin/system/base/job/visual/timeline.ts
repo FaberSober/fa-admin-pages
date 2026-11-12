@@ -171,9 +171,21 @@ export function bucketOpacity(total: number, maxTotal: number) {
   return maxTotal > 0 ? 0.25 + 0.75 * Math.min(1, total / maxTotal) : 0.25;
 }
 
+export function timelineZoomWindow(start: number, end: number) {
+  const from = Math.round(start * 864);
+  const to = Math.round(end * 864);
+  return timelineWindow((to - from) / 3600, from);
+}
+
+export function timelinePan(start: number, end: number, delta: number, width: number) {
+  const span = end - start;
+  const next = Math.max(0, Math.min(100 - span, start + delta / Math.max(1, width) * span));
+  return { start: next, end: next + span };
+}
+
 export function timelineWindow(hours: number, offset: number) {
-  const width = hours * 3600;
-  const start = Math.max(0, Math.min(86400 - width, offset));
+  const width = Math.max(600, Math.min(86400, Math.round(hours * 3600)));
+  const start = Math.max(0, Math.min(86400 - width, Math.round(offset)));
   return { start, end: start + width };
 }
 

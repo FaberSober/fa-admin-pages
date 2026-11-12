@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineModel, timelineRangeOffset, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
 
 it('按任务分组并在当天边界截断，缺少结束时间不虚构耗时', () => {
   const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: '0 * * * * ?', beginTime: '2026-11-11T23:50:00', endTime: '2026-11-12T00:10:00', durationMs: 1200000, duration: 1200, status: 2 };
@@ -22,6 +22,8 @@ it('跨天记录在相邻日期截断，只有执行中和停止中延伸到服�
 it('时间窗口限制在当天范围内', () => {
   expect(timelineWindow(1, 90000)).toEqual({ start: 82800, end: 86400 });
   expect(timelineWindow(6, -1)).toEqual({ start: 0, end: 21600 });
+  expect(timelineWindow(0.01, 86399)).toEqual({ start: 85800, end: 86400 });
+  expect(timelineWindow(601 / 3600, 1.4)).toEqual({ start: 1, end: 602 });
 });
 
 it('大量任务仅绘制可见行，保留滚动末尾及部分行偏移', () => {
@@ -163,4 +165,10 @@ it('统计卡片按已结束执行计算成功率，兼容字符串 Long 与空�
   expect(timelineStatCards({ total: 0, success: 0, failed: 0, finished: 0, avgDurationMs: null, maxDurationMs: null }).map((card) => card.value))
     .toEqual(['0', '0', '0', '—', '—', '—']);
   expect(timelineStatCards(null)[0]).toEqual({ label: '总执行', value: '—' });
+});
+
+it('缩放窗口转换为整数秒，平移保持宽度并限制边界', () => {
+  expect(timelineZoomWindow(50, 50.1)).toEqual({ start: 43200, end: 43800 });
+  expect(timelinePan(20, 30, 1000, 100)).toEqual({ start: 90, end: 100 });
+  expect(timelinePan(20, 30, -1000, 100)).toEqual({ start: 0, end: 10 });
 });
