@@ -8,7 +8,7 @@ import { jobApi } from '@features/fa-admin-pages/services';
 import { MenuLayoutContext, TabLeaveContext } from '@features/fa-admin-pages/layout/menu';
 import JobTimeline from './components/JobTimeline';
 import { planStatCards, timelineStatCards, timelineWindow, timelineStatusOptions, timelineTypeOptions, type JobActivity, type PlanItem, type PlanStats, type TimelineFilter, type TimelineGroupInfo, type TimelineResult } from './timeline';
-import { calendarStatus, type CalendarDay } from './calendar';
+import { calendarNeedsSixRows, calendarStatus, type CalendarDay } from './calendar';
 import { parseTimelineLink, scheduleTimelineRefresh } from './historyLink';
 import { loadTimelineSnapshot } from './timelineRefresh';
 import './job-visual-calendar.scss';
@@ -24,6 +24,8 @@ export default function JobVisual() {
   const [highlightJobId, setHighlightJobId] = useState<number>();
   const [autoRefresh, setAutoRefresh] = useState(false);
   const month = selected.format('YYYY-MM');
+  const calendarMonth = dayjs(`${month}-01`);
+  const needsSixRows = calendarNeedsSixRows(calendarMonth.day(), calendarMonth.daysInMonth(), calendarMonth.startOf('week').day());
   const date = selected.format('YYYY-MM-DD');
   const [timelineData, setTimelineData] = useState<{ key: string; scope: string; result: TimelineResult; receivedAt: number } | null>(null);
   const [fullDayData, setFullDayData] = useState<{ key: string; scope: string; result: TimelineResult; receivedAt: number } | null>(null);
@@ -147,7 +149,7 @@ export default function JobVisual() {
         <div className="job-visual-sidebar">
         <Card className="fa-islands-panel job-visual-calendar-card" title="定时任务可视化">
           {error && <Alert type="error" title="日历数据加载失败" showIcon action={<Button size="small" onClick={() => setRefreshKey((key) => key + 1)}>重试</Button>} />}
-          <Calendar className="job-visual-calendar" fullscreen={false} value={selected} onSelect={setSelected} onPanelChange={setSelected}
+          <Calendar className={`job-visual-calendar${needsSixRows ? '' : ' job-visual-calendar-five-rows'}`} fullscreen={false} value={selected} onSelect={setSelected} onPanelChange={setSelected}
             headerRender={({ value, onChange }) => (
               <Flex align="center" justify="space-between" style={{ marginBottom: 4 }}>
                 <Button aria-label="上个月" icon={<LeftOutlined />} onClick={() => onChange(value.subtract(1, 'month'))} />
@@ -169,7 +171,7 @@ export default function JobVisual() {
                   <span>{date.date()}</span>
                   {day && status && <span className={`job-visual-calendar-dot${hasPlan ? ' has-plan' : ''}`} role="img"
                     aria-label={day.failed ? `失败 ${day.failed} 次` : `全部成功，共 ${day.total} 次`}
-                    style={{ background: status === 'error' ? token.colorError : token.colorSuccess }} />}
+                    style={{ background: status === 'error' ? token.colorError : token.colorSuccess, ...(date.isSame(selected, 'day') ? { boxShadow: `0 0 0 1px ${token.colorTextLightSolid}` } : {}) }} />}
                   {hasPlan && <span className="job-visual-calendar-plan" role="img" aria-label="有计划" style={{ borderColor: date.isSame(selected, 'day') ? token.colorTextLightSolid : token.colorTextSecondary }} />}
                 </div>
               );

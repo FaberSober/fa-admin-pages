@@ -6,3 +6,8 @@ export function calendarStatus(day: CalendarDay | undefined): 'error' | 'success
   if (day.success === day.total) return 'success';
   return undefined;
 }
+
+/** 周起始日由当前日历语言决定。 */
+export function calendarNeedsSixRows(firstWeekday: number, daysInMonth: number, weekStart: number) {
+  return (firstWeekday - weekStart + 7) % 7 + daysInMonth > 35;
+}

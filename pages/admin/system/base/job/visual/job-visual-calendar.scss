@@ -122,6 +122,10 @@
   }
 }
 
+.job-visual-calendar-five-rows .ant-picker-content tbody tr:nth-child(6) {
+  display: none;
+}
+
 .job-visual-calendar {
   .ant-picker-panel {
     border-top: 0;

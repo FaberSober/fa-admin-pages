@@ -27,6 +27,7 @@ it('时间窗口限制在当天范围内', () => {
 });
 
 it('大量任务仅绘制可见行，保留滚动末尾及部分行偏移', () => {
+  expect(timelineVisibleRows(10000, 3400, 340, 34)).toEqual({ start: 100, end: 112, offset: 0, virtual: true });
   expect(timelineVisibleRows(300, 0, 440)).toEqual({ start: 0, end: 300, offset: 0, virtual: false });
   expect(timelineVisibleRows(10000, 4417, 440)).toEqual({ start: 100, end: 112, offset: 17, virtual: true });
   expect(timelineVisibleRows(10000, 999999, 440)).toEqual({ start: 9990, end: 10000, offset: 36, virtual: true });
