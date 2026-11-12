@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
 
 it('按任务分组并在当天边界截断，缺少结束时间不虚构耗时', () => {
   const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: '0 * * * * ?', beginTime: '2026-11-11T23:50:00', endTime: '2026-11-12T00:10:00', durationMs: 1200000, duration: 1200, status: 2 };
@@ -77,7 +77,7 @@ it('聚合桶与明细按任务合并为同一行，桶按 15 分钟定位，失
     { jobId: 5, jobName: '低频', jobType: 0, cron: null, bucket: 5, total: 2, failed: 0 },
   ]);
   expect(model.names).toEqual(['低频', '高频']);
-  expect(model.meta[1]).toEqual({ jobType: 1, cron: '0 * * * * ?' });
+  expect(model.meta[1]).toEqual({ key: 'job:9', jobType: 1, cron: '0 * * * * ?' });
   expect(model.bucketRows[0]).toMatchObject({ row: 1, begin: 3600, end: 4500, total: 15, failed: 1 });
   expect(model.bucketRows[1].row).toBe(0);
 });
@@ -93,7 +93,7 @@ it('窗口没有记录时保留全天任务行，并按全天顺序定位窗口�
   expect(model.names).toEqual(['低频', '高频']);
   expect(model.rows[0].row).toBe(1);
   expect(model.jobRows.get('job:9')).toBe(1);
-  expect(model.meta[1]).toEqual({ jobType: 1, cron: bucket.cron });
+  expect(model.meta[1]).toEqual({ key: 'job:9', jobType: 1, cron: bucket.cron });
 });
 
 it('任务从明细变为聚合后仍保持相同行顺序', () => {
@@ -171,4 +171,26 @@ it('缩放窗口转换为整数秒，平移保持宽度并限制边界', () => {
   expect(timelineZoomWindow(50, 50.1)).toEqual({ start: 43200, end: 43800 });
   expect(timelinePan(20, 30, 1000, 100)).toEqual({ start: 90, end: 100 });
   expect(timelinePan(20, 30, -1000, 100)).toEqual({ start: 0, end: 10 });
+});
+
+it('仅在较大窗口中折叠启用且未展开的高频任务', () => {
+  expect(timelineCollapsed(200, true, false, 24)).toBe(false);
+  expect(timelineCollapsed(201, true, false, 24)).toBe(true);
+  expect(timelineCollapsed(1440, false, false, 24)).toBe(false);
+  expect(timelineCollapsed(1440, true, true, 24)).toBe(false);
+  expect(timelineCollapsed(1440, true, false, 0.5)).toBe(false);
+  expect(timelineCollapsed(undefined, true, false, 24)).toBe(false);
+});
+
+it('折叠时将执行和计划汇总为密度桶，展开时不生成密度桶', () => {
+  const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: '0 * * * * ?', beginTime: '2026-11-11T10:01:00', endTime: '2026-11-11T10:01:03', durationMs: 3000, duration: 3, status: 2 };
+  const entries = [entry, { ...entry, id: 2, status: 9, beginTime: '2026-11-11T10:02:00' }];
+  const plan = { jobId: 5, jobName: '任务', jobType: 0, cron: entry.cron, paused: false, start: 12 * 3600, end: 12 * 3600, durationMs: 3000, count: 1 };
+  const model = timelineModel(entries, '2026-11-11', [], undefined, undefined, [plan, { ...plan, start: plan.start + 60, end: plan.end + 60 }]);
+  expect(timelineDensity(model, [true])).toEqual([
+    { row: 0, begin: 36000, end: 36900, total: 2, failed: 1, other: 0, planned: false },
+    { row: 0, begin: 43200, end: 44100, total: 2, failed: 0, other: 0, planned: true },
+  ]);
+  expect(timelineDensity(model, [false])).toEqual([]);
+  expect(timelineDensity(model, [true], 36300)[0].end).toBe(36300);
 });

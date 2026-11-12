@@ -36,7 +36,7 @@ export default function JobVisual() {
   const [error, setError] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showPlan, setShowPlan] = useState(true);
-  const [planData, setPlanData] = useState<{ key: string; items: PlanItem[] } | null>(null);
+  const [planData, setPlanData] = useState<{ key: string; items: PlanItem[]; frequencies: Record<string, number> } | null>(null);
   const [planDays, setPlanDays] = useState<string[]>([]);
   const [planError, setPlanError] = useState(false);
   const [planLoading, setPlanLoading] = useState(false);
@@ -97,7 +97,7 @@ export default function JobVisual() {
     setPlanLoading(planVisible);
     if (planVisible) jobApi.visualPlan(date, { type: filter.type, keyword: filter.keyword }, controller.signal).then((response) => {
       if (response.status !== 200) throw new Error(response.message);
-      if (!controller.signal.aborted) setPlanData({ key: planKey, items: response.data.items });
+      if (!controller.signal.aborted) setPlanData({ key: planKey, items: response.data.items, frequencies: response.data.frequencies });
     }).catch(() => { if (!controller.signal.aborted) setPlanError(true); })
       .finally(() => { if (!controller.signal.aborted) setPlanLoading(false); });
     return () => controller.abort();
@@ -200,7 +200,7 @@ export default function JobVisual() {
           <section className="fa-islands-table job-visual-chart" aria-label="执行时间轴">
             {timelineError && <Alert type="error" title="时间轴加载失败" showIcon action={<Button size="small" onClick={() => setRefreshKey((key) => key + 1)}>重试</Button>} />}
             {(!timelineError || displayedData?.scope === scope) && (displayedData
-              ? <JobTimeline date={displayedData.key.split('|')[0]} selectedDate={date} loading={!timeline && !timelineError} emptyPending={planVisible && !planError && (planLoading || planData?.key !== planKey)} result={displayedData.result} receivedAt={displayedData.receivedAt} fullDayResult={shownDay?.result} fullDayReceivedAt={shownDay?.receivedAt} plans={planVisible && displayedData.key.split('|')[0] === date ? plans : []} hours={hours} offset={offset} highlightJobId={highlightJobId} onWindowChange={(h, o) => { setHours(h); setOffset(o); }} />
+              ? <JobTimeline date={displayedData.key.split('|')[0]} selectedDate={date} loading={!timeline && !timelineError} emptyPending={planVisible && !planError && (planLoading || planData?.key !== planKey)} result={displayedData.result} receivedAt={displayedData.receivedAt} fullDayResult={shownDay?.result} fullDayReceivedAt={shownDay?.receivedAt} frequencies={planData?.key === planKey ? planData.frequencies : undefined} plans={planVisible && displayedData.key.split('|')[0] === date ? plans : []} hours={hours} offset={offset} highlightJobId={highlightJobId} onWindowChange={(h, o) => { setHours(h); setOffset(o); }} />
               : !timelineError && <PageLoading tip="正在加载时间轴..." style={{ flex: 1 }} />)}
           </section>
         </div>

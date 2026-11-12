@@ -11,7 +11,7 @@ export type TimelineStats = { total: LongValue; success: LongValue; failed: Long
 /** 高频任务的 15 分钟聚合桶；bucket 为当天第几个 15 分钟（0–95）。 */
 export type TimelineBucket = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; bucket: number; total: LongValue; failed: LongValue };
 /** entries 为当前窗口内未聚合任务的明细，buckets 为窗口内高频任务的聚合；stats 始终按整天统计。 */
-export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats };
+export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats; frequencies?: Record<string, number> };
 export type TimelineFilter = { type?: number; status?: number; keyword?: string };
 export type PlanItem = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; paused: boolean; start: number; end: number; durationMs: number | string | null; count: number };
 /** 时间窗口（当天第几秒）；全天时不传，由后端按整天处理。 */
@@ -20,13 +20,13 @@ export const BUCKET_SECONDS = 900;
 export const TIMELINE_ROW_HEIGHT = 44;
 
 /** 大任务列表只绘制可见行，滚动容器仍保留完整高度。 */
-export function timelineVisibleRows(total: number, scrollTop: number, viewportHeight: number) {
+export function timelineVisibleRows(total: number, scrollTop: number, viewportHeight: number, rowHeight = TIMELINE_ROW_HEIGHT) {
   if (total <= 300) return { start: 0, end: total, offset: 0, virtual: false };
-  const safeHeight = Math.max(TIMELINE_ROW_HEIGHT, viewportHeight);
-  const safeScroll = Math.max(0, Math.min(scrollTop, Math.max(0, total * TIMELINE_ROW_HEIGHT + 36 - safeHeight)));
-  const start = Math.min(total - 1, Math.floor(safeScroll / TIMELINE_ROW_HEIGHT));
-  const end = Math.min(total, start + Math.ceil(safeHeight / TIMELINE_ROW_HEIGHT) + 2);
-  return { start, end, offset: safeScroll - start * TIMELINE_ROW_HEIGHT, virtual: true };
+  const safeHeight = Math.max(rowHeight, viewportHeight);
+  const safeScroll = Math.max(0, Math.min(scrollTop, Math.max(0, total * rowHeight + 36 - safeHeight)));
+  const start = Math.min(total - 1, Math.floor(safeScroll / rowHeight));
+  const end = Math.min(total, start + Math.ceil(safeHeight / rowHeight) + 2);
+  return { start, end, offset: safeScroll - start * rowHeight, virtual: true };
 }
 
 /** 聚合块居于一小时窗口中，靠近当天边界时限制在有效范围内。 */
@@ -57,7 +57,7 @@ export function timelineModel(entries: TimelineEntry[], date: string, buckets: T
   const start = dayjs(`${date}T00:00:00`);
   const names: string[] = [];
   /** 每个 Y 轴行的类型与 cron，明细行和聚合行共用。 */
-  const meta: { jobType: number | null; cron: string | null }[] = [];
+  const meta: { key: string; jobType: number | null; cron: string | null }[] = [];
   const groups = new Map<string, number>();
   const rowOf = (key: string, name: string, jobType: number | null, cron: string | null) => {
     let row = groups.get(key);
@@ -65,7 +65,7 @@ export function timelineModel(entries: TimelineEntry[], date: string, buckets: T
       row = names.length;
       groups.set(key, row);
       names.push(name);
-      meta.push({ jobType, cron });
+      meta.push({ key, jobType, cron });
     }
     return row;
   };
@@ -191,4 +191,26 @@ export function timelineWindow(hours: number, offset: number) {
 
 export function timelineRangeOffset(hours: number, offset: number) {
   return hours === 24 ? offset : timelineWindow(hours, offset).start;
+}
+
+export function timelineCollapsed(frequency: number | undefined, enabled: boolean, expanded: boolean, hours: number) {
+  return enabled && !expanded && hours >= 1 && frequency != null && frequency > 200;
+}
+
+/** 折叠时按 15 分钟汇总实际记录和计划，不填充没有数据的时段。 */
+export function timelineDensity(model: ReturnType<typeof timelineModel>, collapsed: boolean[], current = -1) {
+  type Density = { row: number; begin: number; end: number; total: number; failed: number; other: number; planned: boolean };
+  const groups = new Map<string, Density>();
+  const add = (row: number, begin: number, end: number, total: number, failed: number, other: number, planned: boolean) => {
+    if (!collapsed[row] || total <= 0) return;
+    const bucket = Math.min(95, Math.floor(begin / BUCKET_SECONDS));
+    const key = `${row}:${bucket}:${planned}`;
+    const existing = groups.get(key);
+    if (existing) { existing.total += total; existing.failed += failed; existing.other += other; existing.end = Math.max(existing.end, !planned && current >= 0 ? Math.min(end, current) : end); }
+    else groups.set(key, { row, begin: planned && current >= 0 ? Math.max(bucket * BUCKET_SECONDS, current) : bucket * BUCKET_SECONDS, end: !planned && current >= 0 ? Math.min(end, current) : end, total, failed, other, planned });
+  };
+  for (const row of model.rows) add(row.row, row.begin, Math.min(86400, (Math.floor(row.begin / BUCKET_SECONDS) + 1) * BUCKET_SECONDS), 1, row.entry.status === 9 ? 1 : 0, row.entry.status !== 2 && row.entry.status !== 9 ? 1 : 0, false);
+  for (const row of model.bucketRows) add(row.row, row.begin, row.end, row.total, row.failed, 0, false);
+  for (const row of model.planRows) add(row.row, row.begin, Math.min(86400, (Math.floor(row.begin / BUCKET_SECONDS) + 1) * BUCKET_SECONDS), row.plan.count, 0, 0, true);
+  return [...groups.values()];
 }
