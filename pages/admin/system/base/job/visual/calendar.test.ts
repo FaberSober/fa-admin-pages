@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calendarNeedsSixRows, calendarStatus } from './calendar';
+import { calendarDaySummary, calendarHeatLevel, calendarNeedsSixRows, calendarStatus } from './calendar';
 
 describe('日历执行状态', () => {
   it('仅全部成功时显示绿色，有失败显示红色，其余不显示角标', () => {
@@ -9,6 +9,21 @@ describe('日历执行状态', () => {
     expect(calendarStatus({ ...day, success: 1 })).toBeUndefined();
     expect(calendarStatus(undefined)).toBeUndefined();
   });
+});
+
+it('按当月最大执行量分级，空数据不着色', () => {
+  const day = { date: '2024-02-01', total: 100, success: 100, failed: 0 };
+  expect(calendarHeatLevel(undefined, 'volume', 100)).toBe(0);
+  expect(calendarHeatLevel({ ...day, total: 0 }, 'volume', 100)).toBe(0);
+  expect([25, 26, 50, 51, 75, 76, 100].map(total => calendarHeatLevel({ ...day, total }, 'volume', 100))).toEqual([1, 2, 2, 3, 3, 4, 4]);
+});
+
+it('按失败占全部执行的比例分级并展示统计', () => {
+  const day = { date: '2024-02-01', total: 100, success: 75, failed: 25 };
+  expect([0, 25, 26, 50, 51, 75, 76, 100].map(failed => calendarHeatLevel({ ...day, failed }, 'failure', 100))).toEqual([0, 1, 2, 2, 3, 3, 4, 4]);
+  expect(calendarDaySummary(day)).toBe('执行 100 次，失败 25 次，失败率 25%');
+  expect(calendarDaySummary({ ...day, total: 3, failed: 1 })).toBe('执行 3 次，失败 1 次，失败率 33.3%');
+  expect(calendarDaySummary(undefined)).toBe('无执行记录');
 });
 
 it('根据本地一周起始日仅在需要时保留第六周', () => {

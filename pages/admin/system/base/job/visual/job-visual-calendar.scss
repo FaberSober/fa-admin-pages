@@ -217,6 +217,23 @@
   border-radius: 50%;
 }
 
+.job-visual-heat-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin: 4px 0;
+  font-size: 11px;
+
+  > :first-child { margin-right: auto; }
+}
+
+.job-visual-heat-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
 
 .job-visual-today-legend {
   display: inline-flex;

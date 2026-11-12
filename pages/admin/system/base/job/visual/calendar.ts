@@ -1,4 +1,22 @@
 export type CalendarDay = { date: string; total: number; success: number; failed: number };
+export type CalendarHeatMode = 'volume' | 'failure';
+
+/** 0 为无着色；执行量相对当月最大值，失败率按固定百分比分级。 */
+export function calendarHeatLevel(day: CalendarDay | undefined, mode: CalendarHeatMode, monthMax: number): number {
+  const total = Number(day?.total ?? 0);
+  if (!Number.isFinite(total) || total <= 0) return 0;
+  const value = mode === 'volume' ? total / Math.max(1, monthMax) : Number(day?.failed ?? 0) / total;
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.min(4, Math.ceil(value * 4));
+}
+
+export function calendarDaySummary(day: CalendarDay | undefined): string {
+  const total = Number(day?.total ?? 0);
+  const failed = Number(day?.failed ?? 0);
+  if (!Number.isFinite(total) || total <= 0) return '无执行记录';
+  const rate = Number.isFinite(failed) ? `${Number((failed / total * 100).toFixed(1))}%` : '未知';
+  return `执行 ${total} 次，失败 ${failed} 次，失败率 ${rate}`;
+}
 
 export function calendarStatus(day: CalendarDay | undefined): 'error' | 'success' | undefined {
   if (!day || day.total === 0) return undefined;

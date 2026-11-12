@@ -1,6 +1,6 @@
 import { LeftOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons';
 import { PageLoading, useQs } from '@fa/ui';
-import { Alert, Button, Calendar, Card, Flex, Input, Select, Switch, Typography, theme } from 'antd';
+import { Alert, Button, Calendar, Card, Flex, Input, Segmented, Select, Switch, Typography, theme } from 'antd';
 import dayjs from 'dayjs';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -8,7 +8,7 @@ import { jobApi } from '@features/fa-admin-pages/services';
 import { MenuLayoutContext, TabLeaveContext } from '@features/fa-admin-pages/layout/menu';
 import JobTimeline from './components/JobTimeline';
 import { planStatCards, timelineStatCards, timelineWindow, timelineStatusOptions, timelineTypeOptions, type JobActivity, type PlanItem, type PlanStats, type TimelineFilter, type TimelineGroupInfo, type TimelineResult } from './timeline';
-import { calendarNeedsSixRows, calendarStatus, type CalendarDay } from './calendar';
+import { calendarDaySummary, calendarHeatLevel, calendarNeedsSixRows, calendarStatus, type CalendarDay, type CalendarHeatMode } from './calendar';
 import { parseTimelineLink, scheduleTimelineRefresh } from './historyLink';
 import { loadTimelineSnapshot } from './timelineRefresh';
 import './job-visual-calendar.scss';
@@ -37,6 +37,10 @@ export default function JobVisual() {
   const [groupError, setGroupError] = useState(false);
   const [timelineError, setTimelineError] = useState(false);
   const [days, setDays] = useState<Record<string, CalendarDay>>({});
+  const [heatMode, setHeatMode] = useState<CalendarHeatMode>('volume');
+  const monthMax = Math.max(0, ...Object.values(days).filter((day) => day.date.startsWith(month)).map((day) => Number(day.total) || 0));
+  const heatColor = heatMode === 'volume' ? token.colorPrimary : token.colorError;
+  const heatColors = [16, 32, 48, 64].map((amount) => `color-mix(in srgb, ${heatColor} ${amount}%, ${token.colorBgContainer})`);
   const [error, setError] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [showPlan, setShowPlan] = useState(true);
@@ -149,6 +153,7 @@ export default function JobVisual() {
         <div className="job-visual-sidebar">
         <Card className="fa-islands-panel job-visual-calendar-card" title="定时任务可视化">
           {error && <Alert type="error" title="日历数据加载失败" showIcon action={<Button size="small" onClick={() => setRefreshKey((key) => key + 1)}>重试</Button>} />}
+          <Segmented block size="small" aria-label="日历热力图模式" value={heatMode} onChange={(value) => setHeatMode(value as CalendarHeatMode)} options={[{ label: '执行量', value: 'volume' }, { label: '失败率', value: 'failure' }]} />
           <Calendar className={`job-visual-calendar${needsSixRows ? '' : ' job-visual-calendar-five-rows'}`} fullscreen={false} value={selected} onSelect={setSelected} onPanelChange={setSelected}
             headerRender={({ value, onChange }) => (
               <Flex align="center" justify="space-between" style={{ marginBottom: 4 }}>
@@ -162,20 +167,30 @@ export default function JobVisual() {
               const day = date.format('YYYY-MM') === month ? days[date.format('YYYY-MM-DD')] : undefined;
               const status = calendarStatus(day);
               const hasPlan = date.isAfter(dayjs(), 'day') && date.format('YYYY-MM') === month && planDays.includes(date.format('YYYY-MM-DD'));
+              const level = calendarHeatLevel(day, heatMode, monthMax);
+              const selectedDate = date.isSame(selected, 'day');
+              const today = date.isSame(dayjs(), 'day');
               return (
-                <div className="ant-picker-cell-inner job-visual-calendar-date"
+                <div className="ant-picker-cell-inner job-visual-calendar-date" title={`${date.format('YYYY-MM-DD')}：${calendarDaySummary(day)}`}
                   style={{
-                    ...(date.isSame(selected, 'day') ? { background: token.colorPrimary, color: token.colorTextLightSolid } : {}),
-                    ...(date.isSame(dayjs(), 'day') ? { boxShadow: `inset 0 0 0 1px ${token.colorPrimary}` } : {}),
+                    ...(level ? { background: heatColors[level - 1], color: token.colorText } : {}),
+                    ...(selectedDate && !level ? { background: token.colorPrimary, color: token.colorTextLightSolid } : {}),
+                    ...((selectedDate && level) || today ? { boxShadow: selectedDate && level ? `inset 0 0 0 2px ${token.colorText}` : `inset 0 0 0 1px ${token.colorPrimary}` } : {}),
                   }}>
                   <span>{date.date()}</span>
                   {day && status && <span className={`job-visual-calendar-dot${hasPlan ? ' has-plan' : ''}`} role="img"
                     aria-label={day.failed ? `失败 ${day.failed} 次` : `全部成功，共 ${day.total} 次`}
-                    style={{ background: status === 'error' ? token.colorError : token.colorSuccess, ...(date.isSame(selected, 'day') ? { boxShadow: `0 0 0 1px ${token.colorTextLightSolid}` } : {}) }} />}
-                  {hasPlan && <span className="job-visual-calendar-plan" role="img" aria-label="有计划" style={{ borderColor: date.isSame(selected, 'day') ? token.colorTextLightSolid : token.colorTextSecondary }} />}
+                    style={{ background: status === 'error' ? token.colorError : token.colorSuccess, ...(selectedDate && !level ? { boxShadow: `0 0 0 1px ${token.colorTextLightSolid}` } : {}) }} />}
+                  {hasPlan && <span className="job-visual-calendar-plan" role="img" aria-label="有计划" style={{ borderColor: selectedDate && !level ? token.colorTextLightSolid : token.colorTextSecondary }} />}
                 </div>
               );
             }} />
+          <div className="job-visual-heat-legend" style={{ color: token.colorTextSecondary }} title={heatMode === 'volume' ? `执行量等级，相对本月最大 ${monthMax} 次` : '失败率按 25% 分级'}>
+            <span>{heatMode === 'volume' ? `执行量（本月最高 ${monthMax} 次）` : '失败率'}</span>
+            <span>{heatMode === 'volume' ? '少' : '0%'}</span>
+            {heatColors.map((color, index) => <span key={['level-1', 'level-2', 'level-3', 'level-4'][index]} className="job-visual-heat-swatch" style={{ background: color }} title={heatMode === 'volume' ? `本月最高执行量的 ${index * 25}%–${(index + 1) * 25}%` : `${index * 25}%–${(index + 1) * 25}%`} />)}
+            <span>{heatMode === 'volume' ? '多' : '100%'}</span>
+          </div>
           <Flex className="job-visual-calendar-legend" gap={16} wrap="wrap" align="center">
             <span className="job-visual-today-legend" style={{ fontSize: 11, color: token.colorTextSecondary }}><span className="job-visual-legend-dot" style={{ background: token.colorSuccess }} aria-hidden="true" />全部成功</span>
             <span className="job-visual-today-legend" style={{ fontSize: 11, color: token.colorTextSecondary }}><span className="job-visual-legend-dot" style={{ background: token.colorError }} aria-hidden="true" />有失败</span>
