@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { CopyOutlined, DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Modal, Space, theme, Typography } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, FaEnums, FaUtils, useDelete, useExport, useTableQueryParams } from '@fa/ui';
-import { useLocation } from 'react-router-dom';
+import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, FaUtils, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { Admin } from '@/types';
 import { jobLogApi } from '@features/fa-admin-pages/services';
 import JobLogDetailDrawer from './JobLogDetailDrawer';
+import JobExecutionStatus from '../JobExecutionStatus';
+import { formatJobDuration, formatJobTotalDuration } from '../jobStatistics';
+import { historyTimelinePath } from '../visual/historyLink';
 
 const serviceName = '系统定时任务-执行日志';
 const biz = 'base_job_log';
@@ -18,6 +21,7 @@ export default function JobLogList({ jobId }: JobLogListProps) {
   const [form] = Form.useForm();
   const [errorRecord, setErrorRecord] = useState<Admin.JobLog | null>(null);
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const { token } = theme.useToken();
 
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, setExtraParams, fetchPageList, loading, list, paginationProps } =
@@ -39,12 +43,26 @@ export default function JobLogList({ jobId }: JobLogListProps) {
     const { sorter } = queryParams;
     return [
       BaseTableUtils.genIdColumn('ID', 'id', 70, sorter),
-      BaseTableUtils.genSimpleSorterColumn('执行时长', 'duration', 100, sorter),
-      BaseTableUtils.genTimeSorterColumn('开始时间', 'beginTime', 180, sorter),
-      BaseTableUtils.genTimeSorterColumn('结束时间', 'endTime', 180, sorter),
       {
-        ...BaseTableUtils.genSimpleSorterColumn('执行结果', 'status', 100, sorter),
-        render: (_, record) => <span>{FaEnums.JOB_LOG_STATUS_MAP[record.status]}</span>,
+        ...BaseTableUtils.genSimpleSorterColumn('总耗时', 'durationMs', 125, sorter),
+        render: (_, record) => formatJobTotalDuration(record.durationMs, record.status, record.trackingVersion),
+      },
+      {
+        ...BaseTableUtils.genSimpleSorterColumn('触发耗时', 'dispatchDurationMs', 125, sorter),
+        render: (val) => formatJobDuration(val),
+      },
+      {
+        ...BaseTableUtils.genSimpleSorterColumn('历史耗时（秒）', 'duration', 130, sorter, false),
+        render: (val, record) => (record.trackingVersion == null || record.trackingVersion === 0) ? val ?? '—' : '—',
+      },
+      BaseTableUtils.genTimeSorterColumn('开始时间', 'beginTime', 180, sorter),
+      {
+        ...BaseTableUtils.genTimeSorterColumn('结束时间', 'endTime', 180, sorter),
+        render: (val, record) => record.trackingVersion === 2 ? '—' : FaUtils.getDateFullStr(val) || '—',
+      },
+      {
+        ...BaseTableUtils.genSimpleSorterColumn('执行结果', 'status', 160, sorter),
+        render: (_, record) => <JobExecutionStatus status={record.status} trackingVersion={record.trackingVersion} legacyDuration={record.duration} />,
       },
       {
         ...BaseTableUtils.genSimpleSorterColumn('错误日志', 'errMsg', 360, sorter),
@@ -70,6 +88,7 @@ export default function JobLogList({ jobId }: JobLogListProps) {
         render: (_, record) => (
           <Space size={4} style={{ whiteSpace: 'nowrap' }}>
             <JobLogDetailDrawer record={record} />
+            <Button type="link" size="small" disabled={!historyTimelinePath(jobId, record.beginTime)} onClick={() => { const path = historyTimelinePath(jobId, record.beginTime); if (path) navigate(path); }}>时间轴</Button>
             <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),

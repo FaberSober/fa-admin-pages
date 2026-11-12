@@ -1,0 +1,208 @@
+import * as echarts from 'echarts';
+import dayjs from 'dayjs';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Empty, Segmented, Slider, Spin, theme } from 'antd';
+import { bucketOpacity, sliceTimelineModel, timelineClickTarget, timelineModel, timelineRangeOffset, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type PlanItem, type TimelineEntry, type TimelineResult } from '../timeline';
+import JobTimelineDetail from './JobTimelineDetail';
+
+type Props = { date: string; selectedDate: string; loading: boolean; emptyPending: boolean; result: TimelineResult; receivedAt: number; fullDayResult?: TimelineResult; fullDayReceivedAt?: number; plans: PlanItem[]; hours: number; offset: number; highlightJobId?: number; onWindowChange: (hours: number, offset: number) => void };
+const rowHeight = TIMELINE_ROW_HEIGHT;
+const timeLabel = (seconds: number) => `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, '0')}`;
+const statusText: Record<number, string> = { 1: '执行中', 2: '成功', 3: '停止中', 7: '已停止', 8: '未确认', 9: '失败' };
+
+export default function JobTimeline({ date, selectedDate, loading, emptyPending, result, receivedAt, fullDayResult, fullDayReceivedAt, plans, hours, offset, highlightJobId, onWindowChange }: Props) {
+  const element = useRef<HTMLDivElement>(null);
+  const plotElement = useRef<HTMLDivElement>(null);
+  const { token } = theme.useToken();
+  // 拖动滑块时只更新本地位置，松手后才通知父组件重新请求
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [detail, setDetail] = useState<TimelineEntry | null>(null);
+  const hovered = useRef(false);
+  const updateClock = useRef<() => void>(() => {});
+  const [now, setNow] = useState(result.serverTime);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [plotHeight, setPlotHeight] = useState(600);
+  const onWindowChangeRef = useRef(onWindowChange);
+  onWindowChangeRef.current = onWindowChange;
+  useEffect(() => { setDetail(null); if (plotElement.current) plotElement.current.scrollTop = 0; setScrollTop(0); }, [selectedDate]);
+  const window = timelineWindow(hours, dragging ?? offset);
+  const shown = window.start;
+  const plotResult = dragging !== null && fullDayResult ? fullDayResult : result;
+  const plotReceivedAt = plotResult === fullDayResult ? fullDayReceivedAt ?? receivedAt : receivedAt;
+  const hasRunning = plotResult.entries.some((entry) => entry.status === 1 || entry.status === 3);
+  useEffect(() => {
+    const base = dayjs(plotResult.serverTime);
+    const update = () => { if (!hovered.current) setNow(base.add(Date.now() - plotReceivedAt, 'millisecond').format('YYYY-MM-DDTHH:mm:ss')); };
+    updateClock.current = update;
+    update();
+    if (!hasRunning && plans.length === 0) return;
+    const timer = setInterval(update, 1000);
+    return () => clearInterval(timer);
+  }, [plotResult.serverTime, plotReceivedAt, hasRunning, plans.length]);
+  useEffect(() => {
+    if (!globalThis.matchMedia) return;
+    const media = globalThis.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setReducedMotion(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const model = useMemo(() => timelineModel(plotResult.entries, date, plotResult.buckets, now, fullDayResult, plans), [plotResult, date, now, fullDayResult, plans]);
+  const { names, executionCount } = model;
+  const visible = timelineVisibleRows(names.length, scrollTop, plotHeight);
+  const highlightedIndex = highlightJobId == null ? undefined : model.jobRows.get(`job:${highlightJobId}`);
+  useEffect(() => {
+    if (highlightedIndex == null || names.length <= 300 || !plotElement.current) return;
+    plotElement.current.scrollTop = highlightedIndex * rowHeight;
+    setScrollTop(plotElement.current.scrollTop);
+  }, [date, highlightJobId, highlightedIndex, names.length]);
+  useEffect(() => {
+    const plot = plotElement.current;
+    if (!plot) return;
+    const update = () => setPlotHeight(plot.clientHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(plot);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const target = element.current;
+    return () => { if (target) echarts.getInstanceByDom(target)?.dispose(); };
+  }, []);
+  useEffect(() => {
+    if (!element.current) return;
+    const chart = echarts.getInstanceByDom(element.current) ?? echarts.init(element.current);
+    const visibleModel = sliceTimelineModel(model, visible.start, visible.end);
+    const { names, meta, rows, bucketRows } = visibleModel;
+    const absoluteHighlight = highlightJobId == null ? undefined : model.jobRows.get(`job:${highlightJobId}`);
+    const highlightedRow = absoluteHighlight != null && absoluteHighlight >= visible.start && absoluteHighlight < visible.end ? absoluteHighlight - visible.start : undefined;
+    const planRows = visiblePlanRows(visibleModel.planRows, window);
+    const maxBucket = bucketRows.reduce((maximum, item) => Math.max(maximum, item.total), 0);
+    const currentTime = dayjs(now);
+    const current = currentTime.format('YYYY-MM-DD') === date ? currentTime.hour() * 3600 + currentTime.minute() * 60 + currentTime.second() : null;
+    const gridLines = () => {
+      const width = chart.getWidth();
+      const top = 32 - visible.offset;
+      const bottom = top + names.length * rowHeight;
+      const divisions = hours === 24 ? 12 : 6;
+      const horizontal = Array.from({ length: names.length + 1 }, (_, index) => ({
+        id: `row-line-${index}`, type: 'line', silent: true,
+        shape: { x1: 0, y1: top + index * rowHeight, x2: width, y2: top + index * rowHeight },
+        style: { stroke: token.colorSplit, lineWidth: 1, opacity: 0.5 },
+      }));
+      const vertical = Array.from({ length: divisions }, (_, index) => ({
+        id: `time-line-${index}`, type: 'line', silent: true,
+        shape: { x1: 130 + (width - 130) * index / divisions, y1: top, x2: 130 + (width - 130) * index / divisions, y2: bottom },
+        style: { stroke: token.colorSplit, lineWidth: 1, opacity: 0.5 },
+      }));
+      const highlight = highlightedRow == null ? [] : [{
+        id: 'highlighted-job', type: 'rect', silent: true, z: 0,
+        shape: { x: 0, y: top + highlightedRow * rowHeight, width, height: rowHeight },
+        style: { fill: token.colorPrimaryBg, opacity: 0.55 },
+      }];
+      return [...highlight, ...horizontal, ...vertical];
+    };
+    chart.setOption({
+      animation: false,
+      grid: { left: 130, right: 0, top: 32 - visible.offset, bottom: 4, containLabel: false },
+      legend: { show: false },
+      graphic: gridLines(),
+      tooltip: { trigger: 'item', renderMode: 'richText', backgroundColor: token.colorBgElevated, borderColor: token.colorBorder, textStyle: { color: token.colorText }, formatter: (params: any) => {
+        if (params.seriesName === '计划执行') {
+          const item = planRows[params.dataIndex];
+          if (!item) return '';
+          const plan = item.plan;
+          return `${names[item.row]}${plan.paused ? '（已暂停）' : ''}\n${plan.end > plan.start ? `时段：${timeLabel(item.begin)} – ${timeLabel(item.end)}\n计划：${plan.count} 次` : `计划时间：${timeLabel(item.begin)}`}\nCron：${plan.cron || '未知'}\n预计耗时：${plan.durationMs == null ? '未知' : `${plan.durationMs} 毫秒`}`;
+        }
+        if (params.seriesName === '聚合执行') {
+          const item = bucketRows[params.dataIndex];
+          if (!item) return '';
+          return `${names[item.row]}\n时段：${timeLabel(item.begin)} – ${timeLabel(item.end)}\n执行：${item.total} 次\n失败：${item.failed} 次\n点击放大到 1 小时查看明细（高频数据仍可能聚合）`;
+        }
+        const row = rows[params.dataIndex];
+        if (params.seriesName !== '执行记录' || !row) return '';
+        const e = row.entry;
+        const duration = e.durationMs != null ? `${e.durationMs} 毫秒` : e.duration != null ? `${e.duration} 秒` : '未知';
+        return `${e.jobName || (e.jobId == null ? `记录 #${e.id}` : `任务 #${e.jobId}`)}${e.crossDay ? '（跨天）' : ''}\n开始：${e.beginTime.replace('T', ' ')}\n结束：${e.endTime?.replace('T', ' ') || '未知'}\n耗时：${duration}\n结果：${statusText[e.status] || '未知'}`;
+      } },
+      xAxis: { type: 'value', min: window.start, max: window.end, interval: hours === 1 ? 600 : hours === 6 ? 3600 : 7200, position: 'top', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: token.colorTextSecondary, align: 'center', formatter: (value: number) => value === window.end ? `{last|${timeLabel(value)}}` : timeLabel(value), rich: { last: { padding: [0, 32, 0, 0], color: token.colorTextSecondary } } }, splitLine: { show: false } },
+      yAxis: { type: 'category', data: names, inverse: true, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: token.colorText, width: 110, align: 'left', margin: 120, overflow: 'truncate', lineHeight: 19, formatter: (name: string, index: number) => { const entry = meta[index]; const clean = (text: string) => text.replace(/[{}|\n\r]/g, ' '); return `{kind|${entry?.jobType === 1 ? '流' : entry?.jobType === 0 ? '任' : '—'}} ${clean(name)}\n{cron|${clean(entry?.cron || '无 Cron 信息')}}`; }, rich: { kind: { color: token.colorPrimary, fontWeight: 'bold' }, cron: { color: token.colorTextSecondary, fontSize: 11 } } }, splitLine: { show: false } },
+      series: [
+        { name: '执行记录', type: 'custom', renderItem: (params: any, api: any) => {
+          const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
+          const height = Math.min(20, api.size([0, 1])[1] * 0.6);
+          const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(2, end[0] - start[0]), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
+          return rect ? { type: 'rect', shape: rect, style: api.style() } : null;
+        }, data: rows.map((row) => ({ value: [row.row, row.begin, row.end], itemStyle: { color: row.entry.status === 2 ? token.colorSuccess : row.entry.status === 9 ? token.colorError : token.colorTextTertiary, opacity: row.running && !reducedMotion && currentTime.second() % 2 ? 0.45 : 1 } })) },
+        { name: '聚合执行', type: 'custom', renderItem: (params: any, api: any) => {
+          const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
+          const height = Math.min(20, api.size([0, 1])[1] * 0.6);
+          const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(2, end[0] - start[0] - 1), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
+          return rect ? { type: 'rect', shape: rect, style: api.style() } : null;
+        }, data: bucketRows.map((item) => ({ value: [item.row, item.begin, item.end], itemStyle: { color: item.failed > 0 ? token.colorError : token.colorSuccess, opacity: bucketOpacity(item.total, maxBucket) } })) },
+        { name: '计划执行', type: 'custom', renderItem: (params: any, api: any) => {
+          const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
+          const height = Math.min(20, api.size([0, 1])[1] * 0.6);
+          const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(4, end[0] - start[0] - (api.value(3) ? 1 : 0)), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
+          return rect ? { type: 'rect', shape: rect, style: api.style({ fill: 'transparent', stroke: token.colorPrimary, lineWidth: 1, lineDash: [4, 3] }) } : null;
+        }, data: planRows.map((item) => ({ value: [item.row, item.begin, item.end, item.plan.end > item.plan.start ? 1 : 0], itemStyle: { opacity: item.plan.paused ? 0.5 : 1 } })) },
+        ...[['成功', token.colorSuccess], ['失败', token.colorError], ['其他', token.colorTextTertiary]].map(([name, color]) => ({ name, type: 'scatter', data: [], itemStyle: { color } })),
+        ...(current === null ? [] : [{ name: '当前时刻', type: 'scatter', data: [], itemStyle: { color: token.colorError }, markLine: { symbol: 'none', silent: true, label: { show: false }, lineStyle: { color: token.colorError, type: 'solid' }, data: [{ xAxis: current }] } }]),
+      ],
+    }, { notMerge: true });
+    chart.off('click');
+    chart.off('mouseover');
+    chart.off('mouseout');
+    chart.on('mouseover', (params) => {
+      hovered.current = params.seriesIndex != null && params.seriesIndex < 3;
+    });
+    chart.on('mouseout', () => {
+      if (hovered.current) { hovered.current = false; queueMicrotask(() => updateClock.current()); }
+    });
+    chart.on('click', (params) => {
+      if (loading || dragging !== null) return;
+      const target = timelineClickTarget(params.seriesName ?? '', params.dataIndex, visibleModel);
+      if (target?.type === 'detail') setDetail(target.entry);
+      if (target?.type === 'zoom') onWindowChangeRef.current(1, target.start);
+    });
+    const observer = new ResizeObserver(() => {
+      chart.resize();
+      chart.setOption({ graphic: gridLines() });
+    });
+    observer.observe(element.current);
+    return () => { observer.disconnect(); };
+  }, [date, model, token, window.start, window.end, hours, loading, dragging, now, reducedMotion, highlightJobId, visible.start, visible.end, visible.offset]);
+  const isToday = dayjs(now).format('YYYY-MM-DD') === date;
+  return (
+    <div className="job-timeline-content">
+      <div className="job-timeline-header" style={{ borderColor: token.colorSplit }}>
+        <div>
+          <div className="job-timeline-date">{dayjs(selectedDate).format('YYYY年M月D日')} 星期{['日', '一', '二', '三', '四', '五', '六'][dayjs(selectedDate).day()]} {loading && <Spin size="small" aria-label="时间轴加载中" />}</div>
+          <div style={{ color: token.colorTextSecondary }}>当日共 {result.stats ? Number(result.stats.total ?? 0) : result.entries.length} 次执行，涉及 {executionCount} 个任务</div>
+        </div>
+        <div className="job-timeline-controls">
+          <span style={{ color: token.colorTextSecondary }}>时间范围</span>
+          <Segmented aria-label="时间范围" value={hours} options={[{ label: '全天', value: 24 }, { label: '6 小时', value: 6 }, { label: '1 小时', value: 1 }]}
+            onChange={(value) => { const nextHours = Number(value); const nextOffset = timelineRangeOffset(nextHours, dragging ?? offset); setDragging(null); onWindowChange(nextHours, nextOffset); }} />
+          {hours !== 24 && <><Slider aria-label="时间窗口起点" min={0} max={86400 - hours * 3600} step={600} value={shown} onChange={setDragging} onChangeComplete={(value) => { setDragging(null); onWindowChange(hours, value); }} tooltip={{ formatter: (value) => timeLabel(value ?? 0) }} style={{ width: 120, marginInline: 4 }} />
+            <span style={{ color: token.colorTextSecondary }}>{timeLabel(shown)} – {timeLabel(shown + hours * 3600)}</span></>}
+        </div>
+      </div>
+      <div ref={plotElement} className="job-timeline-plot" onScroll={(event) => { if (names.length > 300) setScrollTop(event.currentTarget.scrollTop); }}>
+        <div style={{ height: Math.max(80, names.length * rowHeight + 36) }}>
+          <div ref={element} role="img" aria-label={`${date} 任务执行时间轴`} style={{ width: '100%', height: Math.max(80, (visible.end - visible.start) * rowHeight + 36 - visible.offset), ...(visible.virtual ? { position: 'sticky', top: 0 } : {}) }} />
+        </div>
+        {!loading && !emptyPending && names.length === 0 && <div className="job-timeline-empty"><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前没有可显示的任务" /></div>}
+      </div>
+      <div className="job-timeline-legend" style={{ color: token.colorTextSecondary, borderColor: token.colorSplit }}>
+        {[[token.colorSuccess, '成功'], [token.colorError, '失败'], [token.colorTextTertiary, '其他']].map(([color, label]) => (
+          <span key={label}><i style={{ background: color }} />{label}</span>
+        ))}
+        {isToday && <span><i className="job-timeline-current" style={{ background: token.colorError }} />当前时刻</span>}
+        {plans.length > 0 && <span><i style={{ border: `1px dashed ${token.colorPrimary}` }} />计划</span>}
+      </div>
+      {detail && <JobTimelineDetail key={detail.id} id={detail.id} cron={detail.cron} onClose={() => setDetail(null)} />}
+    </div>
+  );
+}

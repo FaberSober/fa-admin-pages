@@ -510,7 +510,31 @@ namespace Admin {
 
   // -------------------------------------------- 系统-系统定时任务 --------------------------------------------
   /** 系统定时任务 */
+  export interface JobFlowNodeRun {
+    id: number; flowLogId: number; nodeId: string; clazzPath: string; nodeName: string; attempt: number;
+    jobLogId?: number; status: number; beginTime?: string; endTime?: string; reason?: string; crtTime?: string; updTime?: string;
+  }
+  export interface JobFlowHistoryStats { total: number | string; doing: number | string; stopping?: number | string; stopped?: number | string; success: number | string; failed: number | string; unconfirmed: number | string; durationSamples: number | string; avgDurationMs: number | string | null }
+  export interface RegisteredJob { clazzPath: string; name: string; group: string; description: string; tags: string[]; sort: number; deprecated: boolean }
+
+  export interface JobFlowLogOrigin { jobId: number; flowLogId: number; nodeId: string; nodeName: string; flowName: string }
+  export interface JobFlowRun { log: JobLog; nodes: JobFlowNodeRun[]; definition: Record<string, unknown> }
+
+  export interface JobFlowPreflight {
+    jobId: number;
+    jobName: string;
+    maxConcurrency: number;
+    nodeCount: number;
+    edgeCount: number;
+    layers: { id: string; name: string; clazzPath: string; predecessors: string[] }[][];
+    repeatedClasses: string[];
+  }
+
   export interface Job extends Fa.BaseDelEntity {
+    jobType?: number;
+    flowDefinition?: string;
+    /** 服务端维护的当前流程定义版本 */
+    readonly currentDefinitionVersionId?: number | null;
     /**  */
     id: number;
     /** 任务名称  */
@@ -525,15 +549,34 @@ namespace Admin {
     jobDesc: string;
     /** 从下一次执行起记录文件日志 */
     detailLogEnabled?: boolean;
+    /** 最近一轮的执行记录，以下执行信息由服务端维护 */
+    readonly lastJobLogId?: number | null;
+    readonly lastExecuteTime?: string | null;
+    readonly lastEndTime?: string | null;
+    readonly lastStatus?: FaEnums.JobLogStatusEnum | null;
+    readonly lastDurationMs?: string | null;
+    readonly lastDispatchDurationMs?: string | null;
+    /** 0：历史旧口径；1：完整跟踪；2：未完整跟踪 */
+    readonly lastTrackingVersion?: number | null;
+    /** 已知历史记录初始化后持续累计，Long 按字符串传输 */
+    readonly executeCount?: string | null;
+    readonly successCount?: string | null;
+    readonly failCount?: string | null;
+    /** 仅包含新口径、完整跟踪且已结束的样本 */
+    readonly totalDurationMs?: string | null;
+    readonly durationSampleCount?: string | null;
+    readonly statsSince?: string | null;
+    readonly avgDurationMs?: string | null;
   }
 
   /** BASE-系统定时任务-执行日志 */
   export interface JobLog {
+    jobType?: number; triggerSource?: number; definitionVersionId?: number | null; clazzPath?: string; jobName?: string;
     /** ID */
     id: number;
     /** 任务ID */
     jobId: string;
-    /** 执行结果：1-执行中/2-成功/9-失败 */
+    /** 执行结果：1-执行中/2-成功/3-停止中/7-已停止/8-未确认/9-失败 */
     status: FaEnums.JobLogStatusEnum;
     /** 执行花费时间 */
     duration: number;
@@ -545,6 +588,13 @@ namespace Admin {
     beginTime?: string;
     /** 创建时间 */
     endTime?: string;
+    /** 主流程返回时间，未必代表异步业务完成 */
+    dispatchEndTime?: string | null;
+    dispatchDurationMs?: string | null;
+    /** 完整跟踪的整轮毫秒耗时，原 duration 仍为秒 */
+    durationMs?: string | null;
+    /** 0：历史旧口径；1：完整跟踪；2：未完整跟踪 */
+    trackingVersion?: number | null;
   }
 
   export interface JobLogRead {
