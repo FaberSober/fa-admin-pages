@@ -19,7 +19,7 @@ export default function JobActivityBar({ executions, plans, window, current }: {
           const height = Math.max(3, bin.count / max * 28);
           const x = bin.start - window.start;
           const barWidth = Math.max(1, bin.end - bin.start - width / 900);
-          return <Tooltip key={bin.start} color={token.colorBgElevated} overlayInnerStyle={{ color: token.colorText, border: `1px solid ${token.colorBorder}`, padding: '10px 12px' }} overlayStyle={{ maxWidth: 380 }} title={<div>
+          return <Tooltip key={bin.start} color={token.colorBgElevated} overlayInnerStyle={{ color: token.colorText, fontSize: 12, border: `1px solid ${token.colorBorder}`, padding: '10px 12px' }} overlayStyle={{ maxWidth: 380 }} title={<div>
             <div style={{ fontWeight: 600, marginBottom: 4 }}>{time(bin.start)}–{time(bin.end)}</div>
             <div>活跃任务 {bin.count} 个（执行 {bin.executed.length} · 计划 {bin.tasks.length - bin.executed.length}）</div>
             <div style={{ maxHeight: 220, overflowY: 'auto', margin: '6px 0' }}>
