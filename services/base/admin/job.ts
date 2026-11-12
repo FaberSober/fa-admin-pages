@@ -11,7 +11,7 @@ class Job extends BaseApi<Admin.Job, number> {
   visualGroups = (signal?: AbortSignal): Promise<Fa.Ret<import('@features/fa-admin-pages/pages/admin/system/base/job/visual/timeline').TimelineGroupInfo[]>> => this.get('visual/groups', {}, { signal });
   visualCalendar = (month: string, signal?: AbortSignal): Promise<Fa.Ret<{ date: string; total: number; success: number; failed: number }[]>> =>
     this.get('visual/calendar', { month }, { signal });
-  visualPlan = (date: string, filter: { type?: number; keyword?: string }, signal?: AbortSignal): Promise<Fa.Ret<{ items: import('@features/fa-admin-pages/pages/admin/system/base/job/visual/timeline').PlanItem[]; frequencies: Record<string, number> }>> =>
+  visualPlan = (date: string, filter: { type?: number; keyword?: string }, signal?: AbortSignal): Promise<Fa.Ret<{ items: import('@features/fa-admin-pages/pages/admin/system/base/job/visual/timeline').PlanItem[]; frequencies: Record<string, number>; activity: import('@features/fa-admin-pages/pages/admin/system/base/job/visual/timeline').JobActivity[] }>> =>
     this.get('visual/plan', { date, ...filter }, { signal });
   visualPlanCalendar = (month: string, signal?: AbortSignal): Promise<Fa.Ret<string[]>> =>
     this.get('visual/plan/calendar', { month }, { signal });

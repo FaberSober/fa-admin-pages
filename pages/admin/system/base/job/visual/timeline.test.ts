@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineActivityBins, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
 
 it('按任务分组并在当天边界截断，缺少结束时间不虚构耗时', () => {
   const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: '0 * * * * ?', beginTime: '2026-11-11T23:50:00', endTime: '2026-11-12T00:10:00', durationMs: 1200000, duration: 1200, status: 2 };
@@ -234,4 +234,19 @@ it('按注解分组可独立折叠，并支持名称、频次和下次时间排�
   expect(grouped.rows.map((row) => row.entry.id)).toEqual([3]);
   expect(grouped.jobRows.get('job:3')).toBe(2);
   expect(model.rows).toHaveLength(3);
+});
+
+it('时段内对任务去重，执行和计划重叠只计一次，并随窗口缩小细分', () => {
+  const runs = [{ key: 'job:1', name: 'A', minutes: [480, 481, 484] }, { key: 'job:2', name: 'B', minutes: [481] }];
+  const plans = [{ key: 'job:1', name: 'A', minutes: [481] }, { key: 'job:3', name: 'C', minutes: [481] }];
+  const day = timelineActivityBins(runs, plans, { start: 0, end: 86400 });
+  expect(day).toHaveLength(1); expect(day[0]).toMatchObject({ start: 28800, end: 29400, count: 3 });
+  expect(timelineActivityBins([...runs, { key: 'job:4', name: 'D', minutes: [481] }], plans, { start: 0, end: 86400 })[0].count).toBe(4);
+  expect(day[0].executed).toEqual(['A', 'B']); expect(day[0].planned).toEqual(['A', 'C']);
+  expect(day[0].tasks).toEqual([{ key: 'job:1', name: 'A', executed: true }, { key: 'job:2', name: 'B', executed: true }, { key: 'job:3', name: 'C', executed: false }]);
+  const hour = timelineActivityBins(runs, plans, { start: 28800, end: 32400 });
+  expect(hour.map((bin) => bin.count)).toEqual([1, 3, 1]);
+  expect(hour.map((bin) => bin.start)).toEqual([28800, 28860, 29040]);
+  const sixHours = timelineActivityBins(runs, plans, { start: 28800, end: 50400 });
+  expect(sixHours).toHaveLength(1); expect(sixHours[0].count).toBe(3);
 });

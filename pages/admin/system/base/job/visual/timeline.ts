@@ -11,7 +11,8 @@ export type TimelineStats = { total: LongValue; success: LongValue; failed: Long
 /** 高频任务的 15 分钟聚合桶；bucket 为当天第几个 15 分钟（0–95）。 */
 export type TimelineBucket = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; bucket: number; total: LongValue; failed: LongValue };
 /** entries 为当前窗口内未聚合任务的明细，buckets 为窗口内高频任务的聚合；stats 始终按整天统计。 */
-export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats; frequencies?: Record<string, number>; tasks?: TimelineTask[] };
+export type JobActivity = { key: string; name: string; minutes: number[] };
+export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats; frequencies?: Record<string, number>; tasks?: TimelineTask[]; activity?: JobActivity[] };
 export type TimelineGroupInfo = { id: number; group: string; nextFireTime: string | null };
 export type TimelineSort = 'id' | 'name' | 'next' | 'frequency';
 export type TimelineTask = { id: number; name: string | null; type: number | null; cron: string | null; paused: boolean };
@@ -295,4 +296,29 @@ export function arrangeTimeline(model: ReturnType<typeof timelineModel>, info: T
   const jobRows = new Map<string, number>();
   for (const [key, index] of model.jobRows) { const row = mapping.get(index); if (row != null) jobRows.set(key, row); }
   return { ...model, names, meta, rows: remap(model.rows), bucketRows: remap(model.bucketRows), planRows: remap(model.planRows), jobRows };
+}
+
+/** 每个时段内按任务去重，执行与计划同时存在时仅计一个任务。 */
+export function timelineActivityBins(executions: JobActivity[], plans: JobActivity[], window: { start: number; end: number }) {
+  const step = window.end - window.start <= 3600 ? 60 : window.end - window.start <= 21600 ? 300 : 600;
+  const bins = new Map<number, { start: number; end: number; executed: Map<string, string>; planned: Map<string, string> }>();
+  const add = (items: JobActivity[], kind: 'executed' | 'planned') => {
+    for (const item of items) for (const minute of item.minutes) {
+      const second = minute * 60;
+      if (second >= window.end || second + 60 <= window.start) continue;
+      const start = Math.floor(second / step) * step;
+      if (!bins.has(start)) bins.set(start, { start, end: start + step, executed: new Map(), planned: new Map() });
+      bins.get(start)![kind].set(item.key, item.name);
+    }
+  };
+  add(executions, 'executed'); add(plans, 'planned');
+  return [...bins.values()].sort((a, b) => a.start - b.start).map((bin) => ({
+    start: Math.max(window.start, bin.start), end: Math.min(window.end, bin.end),
+    executed: [...bin.executed.values()], planned: [...bin.planned.values()],
+    count: new Set([...bin.executed.keys(), ...bin.planned.keys()]).size,
+    tasks: [
+      ...[...bin.executed].map(([key, name]) => ({ key, name, executed: true })),
+      ...[...bin.planned].filter(([key]) => !bin.executed.has(key)).map(([key, name]) => ({ key, name, executed: false })),
+    ],
+  }));
 }

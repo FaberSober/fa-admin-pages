@@ -2,14 +2,15 @@ import * as echarts from 'echarts';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Empty, Segmented, Select, Slider, Spin, Switch, theme } from 'antd';
-import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type PlanItem, type TimelineEntry, type TimelineGroupInfo, type TimelineResult, type TimelineSort } from '../timeline';
+import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type JobActivity, type PlanItem, type TimelineEntry, type TimelineGroupInfo, type TimelineResult, type TimelineSort } from '../timeline';
 import JobTimelineDetail from './JobTimelineDetail';
+import JobActivityBar from './JobActivityBar';
 
-type Props = { groups: TimelineGroupInfo[]; groupError: boolean; date: string; selectedDate: string; loading: boolean; emptyPending: boolean; result: TimelineResult; receivedAt: number; fullDayResult?: TimelineResult; fullDayReceivedAt?: number; plans: PlanItem[]; frequencies?: Record<string, number>; hours: number; offset: number; highlightJobId?: number; onWindowChange: (hours: number, offset: number) => void };
+type Props = { planActivity: JobActivity[]; groups: TimelineGroupInfo[]; groupError: boolean; date: string; selectedDate: string; loading: boolean; emptyPending: boolean; result: TimelineResult; receivedAt: number; fullDayResult?: TimelineResult; fullDayReceivedAt?: number; plans: PlanItem[]; frequencies?: Record<string, number>; hours: number; offset: number; highlightJobId?: number; onWindowChange: (hours: number, offset: number) => void };
 const timeLabel = (seconds: number) => `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, '0')}`;
 const statusText: Record<number, string> = { 1: '执行中', 2: '成功', 3: '停止中', 7: '已停止', 8: '未确认', 9: '失败' };
 
-export default function JobTimeline({ groups, groupError, date, selectedDate, loading, emptyPending, result, receivedAt, fullDayResult, fullDayReceivedAt, plans, frequencies, hours, offset, highlightJobId, onWindowChange }: Props) {
+export default function JobTimeline({ planActivity, groups, groupError, date, selectedDate, loading, emptyPending, result, receivedAt, fullDayResult, fullDayReceivedAt, plans, frequencies, hours, offset, highlightJobId, onWindowChange }: Props) {
   const element = useRef<HTMLDivElement>(null);
   const plotElement = useRef<HTMLDivElement>(null);
   const { token } = theme.useToken();
@@ -243,6 +244,11 @@ export default function JobTimeline({ groups, groupError, date, selectedDate, lo
     return () => { observer.disconnect(); zr.off('mousedown', down); zr.off('mousemove', move); zr.off('mouseup', up); zr.off('dblclick', doubleClick); element.current?.removeEventListener('wheel', wheel, true); };
   }, [date, model, token, window.start, window.end, hours, loading, dragging, now, reducedMotion, highlightJobId, visible.start, visible.end, visible.offset, collapseHigh, expanded, rowHeight, frequencies, result.frequencies, fullDayResult?.frequencies, closedGroups]);
   const isToday = dayjs(now).format('YYYY-MM-DD') === date;
+  const runningActivity = baseModel.rows.filter((row) => row.running).map((row) => ({
+    key: row.entry.jobId == null ? `log:${row.entry.id}` : `job:${row.entry.jobId}`,
+    name: row.entry.jobName || `任务 #${row.entry.jobId ?? row.entry.id}`,
+    minutes: Array.from({ length: Math.max(0, Math.floor(row.end / 60) - Math.floor(row.begin / 60) + 1) }, (_, i) => Math.floor(row.begin / 60) + i).filter((minute) => minute < 1440),
+  }));
   return (
     <div className="job-timeline-content">
       <div className="job-timeline-header" style={{ borderColor: token.colorSplit }}>
@@ -261,6 +267,7 @@ export default function JobTimeline({ groups, groupError, date, selectedDate, lo
             <span style={{ color: token.colorTextSecondary }}>{timeLabel(shown)} – {timeLabel(shown + hours * 3600)}</span></>}
         </div>
       </div>
+      <JobActivityBar executions={[...(plotResult.activity ?? []), ...runningActivity]} plans={planActivity} window={window} current={isToday ? dayjs(now).hour() * 3600 + dayjs(now).minute() * 60 + dayjs(now).second() : undefined} />
       <div ref={plotElement} className="job-timeline-plot" onScroll={(event) => { if (names.length > 300) setScrollTop(event.currentTarget.scrollTop); }}>
         <div style={{ height: Math.max(80, names.length * rowHeight + 36) }}>
           <div ref={element} role="img" aria-label={`${date} 任务执行时间轴`} style={{ width: '100%', height: Math.max(80, (visible.end - visible.start) * rowHeight + 36 - visible.offset), ...(visible.virtual ? { position: 'sticky', top: 0 } : {}) }} />
