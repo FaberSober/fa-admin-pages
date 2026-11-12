@@ -12,6 +12,8 @@ export type TimelineStats = { total: LongValue; success: LongValue; failed: Long
 export type TimelineBucket = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; bucket: number; total: LongValue; failed: LongValue };
 /** entries 为当前窗口内未聚合任务的明细，buckets 为窗口内高频任务的聚合；stats 始终按整天统计。 */
 export type TimelineResult = { serverTime: string; entries: TimelineEntry[]; buckets?: TimelineBucket[]; stats: TimelineStats; frequencies?: Record<string, number>; tasks?: TimelineTask[] };
+export type TimelineGroupInfo = { id: number; group: string; nextFireTime: string | null };
+export type TimelineSort = 'id' | 'name' | 'next' | 'frequency';
 export type TimelineTask = { id: number; name: string | null; type: number | null; cron: string | null; paused: boolean };
 export type TimelineFilter = { type?: number; status?: number; keyword?: string; showAll?: boolean };
 export type PlanItem = { jobId: number; jobName: string | null; jobType: number | null; cron: string | null; paused: boolean; start: number; end: number; durationMs: number | string | null; count: number };
@@ -58,7 +60,7 @@ export function timelineModel(entries: TimelineEntry[], date: string, buckets: T
   const start = dayjs(`${date}T00:00:00`);
   const names: string[] = [];
   /** 每个 Y 轴行的类型与 cron，明细行和聚合行共用。 */
-  const meta: { key: string; jobType: number | null; cron: string | null; paused?: boolean }[] = [];
+  const meta: { key: string; jobType: number | null; cron: string | null; paused?: boolean; groupHeader?: boolean }[] = [];
   const groups = new Map<string, number>();
   const rowOf = (key: string, name: string, jobType: number | null, cron: string | null) => {
     let row = groups.get(key);
@@ -254,4 +256,43 @@ export function timelineExecutionRows(model: ReturnType<typeof timelineModel>, w
   const rows = model.rows.filter((item) => item.begin < window.end && (item.end > window.start || (item.begin === item.end && item.begin >= window.start)));
   const buckets = model.bucketRows.filter((item) => item.begin < window.end && item.end > window.start);
   return new Set([...rows, ...buckets].map((item) => item.row));
+}
+
+/** 分组与排序只调整显示行，不改变任务数据或统计。 */
+export function arrangeTimeline(model: ReturnType<typeof timelineModel>, info: TimelineGroupInfo[], frequencies: Record<string, number>, sort: TimelineSort, groupEnabled: boolean, closed: Set<string>) {
+  const byId = new Map(info.map((item) => [`job:${item.id}`, item]));
+  const order = model.names.map((_, index) => index);
+  const numeric = (a: number | undefined, b: number | undefined, descending = false) => {
+    if (a == null) return b == null ? 0 : 1;
+    if (b == null) return -1;
+    return descending ? b - a : a - b;
+  };
+  order.sort((a, b) => {
+    const first = model.meta[a]; const second = model.meta[b];
+    if (sort === 'name') return model.names[a].localeCompare(model.names[b], 'zh-CN') || a - b;
+    if (sort === 'next') {
+      const next = (key: string) => { const value = byId.get(key)?.nextFireTime; const time = value ? Date.parse(value) : NaN; return Number.isNaN(time) ? undefined : time; };
+      return numeric(next(first.key), next(second.key)) || a - b;
+    }
+    if (sort === 'frequency') return numeric(first.cron ? frequencies[first.cron] : undefined, second.cron ? frequencies[second.cron] : undefined, true) || a - b;
+    return a - b;
+  });
+  const groups = new Map<string, number[]>();
+  if (groupEnabled) for (const index of order) {
+    const group = byId.get(model.meta[index].key)?.group || '';
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(index);
+  }
+  const names: string[] = []; const meta: typeof model.meta = []; const mapping = new Map<number, number>();
+  const append = (index: number) => { mapping.set(index, names.length); names.push(model.names[index]); meta.push(model.meta[index]); };
+  if (groupEnabled) for (const [group, indices] of groups) {
+    names.push(group || '未分组'); meta.push({ key: `group:${group}`, jobType: null, cron: null, groupHeader: true });
+    if (!closed.has(group)) indices.forEach(append);
+  } else order.forEach(append);
+  const remap = <T extends { row: number }>(items: T[]) => items.flatMap((item) => {
+    const row = mapping.get(item.row); return row == null ? [] : [{ ...item, row }];
+  });
+  const jobRows = new Map<string, number>();
+  for (const [key, index] of model.jobRows) { const row = mapping.get(index); if (row != null) jobRows.set(key, row); }
+  return { ...model, names, meta, rows: remap(model.rows), bucketRows: remap(model.bucketRows), planRows: remap(model.planRows), jobRows };
 }

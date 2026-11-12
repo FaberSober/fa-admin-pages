@@ -7,7 +7,7 @@ import { useLocation } from 'react-router-dom';
 import { jobApi } from '@features/fa-admin-pages/services';
 import { MenuLayoutContext, TabLeaveContext } from '@features/fa-admin-pages/layout/menu';
 import JobTimeline from './components/JobTimeline';
-import { timelineStatCards, timelineWindow, timelineStatusOptions, timelineTypeOptions, type PlanItem, type TimelineFilter, type TimelineResult } from './timeline';
+import { timelineStatCards, timelineWindow, timelineStatusOptions, timelineTypeOptions, type PlanItem, type TimelineFilter, type TimelineGroupInfo, type TimelineResult } from './timeline';
 import { calendarStatus, type CalendarDay } from './calendar';
 import { parseTimelineLink, scheduleTimelineRefresh } from './historyLink';
 import { loadTimelineSnapshot } from './timelineRefresh';
@@ -31,6 +31,8 @@ export default function JobVisual() {
   const [offset, setOffset] = useState(0);
   const win = timelineWindow(hours, offset);
   const [filter, setFilter] = useState<TimelineFilter>({});
+  const [groups, setGroups] = useState<TimelineGroupInfo[]>([]);
+  const [groupError, setGroupError] = useState(false);
   const [timelineError, setTimelineError] = useState(false);
   const [days, setDays] = useState<Record<string, CalendarDay>>({});
   const [error, setError] = useState(false);
@@ -73,6 +75,15 @@ export default function JobVisual() {
       () => setAutoRefresh(false),
     );
   }, [autoRefresh, date, isActive, isToday]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setGroupError(false);
+    jobApi.visualGroups(controller.signal).then((response) => {
+      if (response.status !== 200) throw new Error(response.message);
+      if (!controller.signal.aborted) setGroups(response.data);
+    }).catch(() => { if (!controller.signal.aborted) setGroupError(true); });
+    return () => controller.abort();
+  }, [refreshKey]);
   useEffect(() => {
     const controller = new AbortController();
     setError(false);
@@ -169,6 +180,7 @@ export default function JobVisual() {
           </Flex>
         </Card>
         <Card className="fa-islands-panel job-visual-filter-card" aria-label="查询条件">
+          {groupError && <Alert type="warning" title="任务分组加载失败，请刷新重试" showIcon />}
           <Flex vertical gap={12}>
             <Flex justify="space-between" align="center"><span>显示全部任务</span><Switch aria-label="显示全部任务" checked={!!filter.showAll} onChange={(showAll) => setFilter((value) => ({ ...value, showAll }))} /></Flex>
             <Flex justify="space-between" align="center"><span>显示计划</span><Switch aria-label="显示计划" checked={showPlan} onChange={setShowPlan} /></Flex>
@@ -201,7 +213,7 @@ export default function JobVisual() {
           <section className="fa-islands-table job-visual-chart" aria-label="执行时间轴">
             {timelineError && <Alert type="error" title="时间轴加载失败" showIcon action={<Button size="small" onClick={() => setRefreshKey((key) => key + 1)}>重试</Button>} />}
             {(!timelineError || displayedData?.scope === scope) && (displayedData
-              ? <JobTimeline date={displayedData.key.split('|')[0]} selectedDate={date} loading={!timeline && !timelineError} emptyPending={planVisible && !planError && (planLoading || planData?.key !== planKey)} result={displayedData.result} receivedAt={displayedData.receivedAt} fullDayResult={shownDay?.result} fullDayReceivedAt={shownDay?.receivedAt} frequencies={planData?.key === planKey ? planData.frequencies : undefined} plans={planVisible && displayedData.key.split('|')[0] === date ? plans : []} hours={hours} offset={offset} highlightJobId={highlightJobId} onWindowChange={(h, o) => { setHours(h); setOffset(o); }} />
+              ? <JobTimeline groups={groups} groupError={groupError} date={displayedData.key.split('|')[0]} selectedDate={date} loading={!timeline && !timelineError} emptyPending={planVisible && !planError && (planLoading || planData?.key !== planKey)} result={displayedData.result} receivedAt={displayedData.receivedAt} fullDayResult={shownDay?.result} fullDayReceivedAt={shownDay?.receivedAt} frequencies={planData?.key === planKey ? planData.frequencies : undefined} plans={planVisible && displayedData.key.split('|')[0] === date ? plans : []} hours={hours} offset={offset} highlightJobId={highlightJobId} onWindowChange={(h, o) => { setHours(h); setOffset(o); }} />
               : !timelineError && <PageLoading tip="正在加载时间轴..." style={{ flex: 1 }} />)}
           </section>
         </div>

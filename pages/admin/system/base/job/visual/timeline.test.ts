@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
+import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineStatCards, timelineVisibleRows, timelineWindow, visiblePlanRows, type TimelineEntry } from './timeline';
 
 it('按任务分组并在当天边界截断，缺少结束时间不虚构耗时', () => {
   const entry: TimelineEntry = { id: 1, jobId: 5, jobName: '任务', jobType: 0, cron: '0 * * * * ?', beginTime: '2026-11-11T23:50:00', endTime: '2026-11-12T00:10:00', durationMs: 1200000, duration: 1200, status: 2 };
@@ -217,4 +217,21 @@ it('仅将窗口内有执行的任务视为非空行', () => {
   const model = timelineModel([entry], '2026-11-11');
   expect(timelineExecutionRows(model, { start: 36000, end: 36600 }).has(0)).toBe(true);
   expect(timelineExecutionRows(model, { start: 36600, end: 37200 }).has(0)).toBe(false);
+});
+
+it('按注解分组可独立折叠，并支持名称、频次和下次时间排序', () => {
+  const make = (id: number, jobName: string, cron: string): TimelineEntry => ({ id, jobId: id, jobName, jobType: 0, cron, beginTime: '2026-11-11T10:00:00', endTime: '2026-11-11T10:01:00', durationMs: 60000, duration: 60, status: 2 });
+  const model = timelineModel([make(1, 'B', 'b'), make(2, 'A', 'a'), make(3, 'C', 'c')], '2026-11-11');
+  const info = [{ id: 1, group: '同步', nextFireTime: '2026-11-12T10:00:00Z' }, { id: 2, group: '同步', nextFireTime: '2026-11-12T09:00:00Z' }, { id: 3, group: '', nextFireTime: null }];
+  const rates = { a: 1440, b: 144, c: 20 };
+  expect(arrangeTimeline(model, info, rates, 'id', false, new Set()).names).toEqual(['B', 'A', 'C']);
+  expect(arrangeTimeline(model, info, rates, 'name', false, new Set()).names).toEqual(['A', 'B', 'C']);
+  expect(arrangeTimeline(model, info, rates, 'next', false, new Set()).names).toEqual(['A', 'B', 'C']);
+  expect(arrangeTimeline(model, info, rates, 'frequency', false, new Set()).names).toEqual(['A', 'B', 'C']);
+  expect(arrangeTimeline(model, info, rates, 'id', true, new Set()).names).toEqual(['同步', 'B', 'A', '未分组', 'C']);
+  const grouped = arrangeTimeline(model, info, rates, 'id', true, new Set(['同步']));
+  expect(grouped.names).toEqual(['同步', '未分组', 'C']);
+  expect(grouped.rows.map((row) => row.entry.id)).toEqual([3]);
+  expect(grouped.jobRows.get('job:3')).toBe(2);
+  expect(model.rows).toHaveLength(3);
 });

@@ -1,20 +1,23 @@
 import * as echarts from 'echarts';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Empty, Segmented, Slider, Spin, Switch, theme } from 'antd';
-import { bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type PlanItem, type TimelineEntry, type TimelineResult } from '../timeline';
+import { Empty, Segmented, Select, Slider, Spin, Switch, theme } from 'antd';
+import { arrangeTimeline, bucketOpacity, describeTimelineCron, middleEllipsis, sliceTimelineModel, timelineClickTarget, timelineCollapsed, timelineDensity, timelineExecutionRows, timelineModel, timelinePan, timelineRangeOffset, timelineZoomWindow, timelineVisibleRows, timelineWindow, TIMELINE_ROW_HEIGHT, visiblePlanRows, type PlanItem, type TimelineEntry, type TimelineGroupInfo, type TimelineResult, type TimelineSort } from '../timeline';
 import JobTimelineDetail from './JobTimelineDetail';
 
-type Props = { date: string; selectedDate: string; loading: boolean; emptyPending: boolean; result: TimelineResult; receivedAt: number; fullDayResult?: TimelineResult; fullDayReceivedAt?: number; plans: PlanItem[]; frequencies?: Record<string, number>; hours: number; offset: number; highlightJobId?: number; onWindowChange: (hours: number, offset: number) => void };
+type Props = { groups: TimelineGroupInfo[]; groupError: boolean; date: string; selectedDate: string; loading: boolean; emptyPending: boolean; result: TimelineResult; receivedAt: number; fullDayResult?: TimelineResult; fullDayReceivedAt?: number; plans: PlanItem[]; frequencies?: Record<string, number>; hours: number; offset: number; highlightJobId?: number; onWindowChange: (hours: number, offset: number) => void };
 const timeLabel = (seconds: number) => `${String(Math.floor(seconds / 3600)).padStart(2, '0')}:${String(Math.floor(seconds % 3600 / 60)).padStart(2, '0')}`;
 const statusText: Record<number, string> = { 1: '执行中', 2: '成功', 3: '停止中', 7: '已停止', 8: '未确认', 9: '失败' };
 
-export default function JobTimeline({ date, selectedDate, loading, emptyPending, result, receivedAt, fullDayResult, fullDayReceivedAt, plans, frequencies, hours, offset, highlightJobId, onWindowChange }: Props) {
+export default function JobTimeline({ groups, groupError, date, selectedDate, loading, emptyPending, result, receivedAt, fullDayResult, fullDayReceivedAt, plans, frequencies, hours, offset, highlightJobId, onWindowChange }: Props) {
   const element = useRef<HTMLDivElement>(null);
   const plotElement = useRef<HTMLDivElement>(null);
   const { token } = theme.useToken();
   // 拖动滑块时只更新本地位置，松手后才通知父组件重新请求
   const [dragging, setDragging] = useState<number | null>(null);
+  const [groupEnabled, setGroupEnabled] = useState(false);
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(() => new Set());
+  const [sort, setSort] = useState<TimelineSort>('id');
   const [collapseHigh, setCollapseHigh] = useState(true);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [detail, setDetail] = useState<TimelineEntry | null>(null);
@@ -53,9 +56,10 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const model = useMemo(() => timelineModel(plotResult.entries, date, plotResult.buckets, now, fullDayResult ?? plotResult, plans), [plotResult, date, now, fullDayResult, plans]);
-  const { names, executionCount } = model;
+  const baseModel = useMemo(() => timelineModel(plotResult.entries, date, plotResult.buckets, now, fullDayResult ?? plotResult, plans), [plotResult, date, now, fullDayResult, plans]);
   const frequencyMap = { ...fullDayResult?.frequencies, ...result.frequencies, ...frequencies };
+  const model = arrangeTimeline(baseModel, groups, frequencyMap, sort, groupEnabled, closedGroups);
+  const { names, executionCount } = model;
   const collapsed = model.meta.map((item) => timelineCollapsed(item.cron ? frequencyMap[item.cron] : undefined, collapseHigh, expanded.has(item.key), hours));
   const rowHeight = TIMELINE_ROW_HEIGHT;
   const visible = timelineVisibleRows(names.length, scrollTop, plotHeight, rowHeight);
@@ -151,7 +155,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
       } },
       dataZoom: [{ type: 'inside', xAxisIndex: 0, startValue: activeZoom.current?.start ?? window.start, endValue: activeZoom.current?.end ?? window.end, minValueSpan: 600, filterMode: 'none', zoomOnMouseWheel: true, moveOnMouseMove: true, moveOnMouseWheel: false, preventDefaultMouseMove: true }],
       xAxis: { type: 'value', min: 0, max: 86400, interval: hours <= 1 ? (hours <= 0.5 ? 120 : 600) : hours <= 6 ? 3600 : 7200, position: 'top', axisTick: { show: false }, axisLine: { show: false }, axisLabel: { color: token.colorTextSecondary, align: 'center', formatter: (value: number) => value === window.end ? `{last|${timeLabel(value)}}` : timeLabel(value), rich: { last: { padding: [0, 32, 0, 0], color: token.colorTextSecondary } } }, splitLine: { show: false } },
-      yAxis: { type: 'category', triggerEvent: true, data: names, inverse: true, tooltip: { show: true, formatter: (item: any) => { const index = item.dataIndex ?? names.indexOf(item.value); return `${names[index] ?? item.value}\nCron：${meta[index]?.cron || '无 Cron 信息'}`; } }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: token.colorText, width: 220, align: 'left', margin: 230, overflow: 'truncate', lineHeight: 19, formatter: (name: string, index: number) => { const entry = meta[index]; const clean = (text: string) => text.replace(/[{}|\n\r]/g, ' '); const frequency = entry?.cron ? frequencyMap[entry.cron] : undefined; const label = frequency != null && frequency > 200 ? `${visibleCollapsed[index] ? '▶' : '▼'} ${clean(middleEllipsis(name))}` : clean(middleEllipsis(name)); const sub = frequency != null && frequency > 200 ? ` ${describeTimelineCron(entry?.cron ?? null)} · ${Math.round(frequency)}次/天` : clean(describeTimelineCron(entry?.cron ?? null)); return `{kind|${entry?.jobType === 1 ? '流' : entry?.jobType === 0 ? '任' : '—'}} ${label}${entry?.paused ? '（已暂停）' : ''}\n{cron|${sub}}`; }, rich: { kind: { color: token.colorPrimary, fontWeight: 'bold' }, cron: { color: token.colorTextSecondary, fontSize: 11 } } }, splitLine: { show: false } },
+      yAxis: { type: 'category', triggerEvent: true, data: names, inverse: true, tooltip: { show: true, formatter: (item: any) => { const index = item.dataIndex ?? names.indexOf(item.value); return `${names[index] ?? item.value}\nCron：${meta[index]?.cron || '无 Cron 信息'}`; } }, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: token.colorText, width: 220, align: 'left', margin: 230, overflow: 'truncate', lineHeight: 19, formatter: (name: string, index: number) => { const entry = meta[index]; if (entry?.groupHeader) return `${closedGroups.has(entry.key.slice(6)) ? '▶' : '▼'} ${name}`; const clean = (text: string) => text.replace(/[{}|\n\r]/g, ' '); const frequency = entry?.cron ? frequencyMap[entry.cron] : undefined; const label = frequency != null && frequency > 200 ? `${visibleCollapsed[index] ? '▶' : '▼'} ${clean(middleEllipsis(name))}` : clean(middleEllipsis(name)); const sub = frequency != null && frequency > 200 ? ` ${describeTimelineCron(entry?.cron ?? null)} · ${Math.round(frequency)}次/天` : clean(describeTimelineCron(entry?.cron ?? null)); return `{kind|${entry?.jobType === 1 ? '流' : entry?.jobType === 0 ? '任' : '—'}} ${label}${entry?.paused ? '（已暂停）' : ''}\n{cron|${sub}}`; }, rich: { kind: { color: token.colorPrimary, fontWeight: 'bold' }, cron: { color: token.colorTextSecondary, fontSize: 11 } } }, splitLine: { show: false } },
       series: [
         { name: '高频密度', type: 'custom', renderItem: (params: any, api: any) => {
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
@@ -217,6 +221,11 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
       if (params.componentType === 'yAxis' && params.targetType === 'axisLabel' && params.event) {
         const index = Math.floor((params.event.offsetY - 32 + visible.offset) / rowHeight);
         const item = meta[index];
+        if (item?.groupHeader) {
+          const group = item.key.slice(6);
+          setClosedGroups((old) => { const next = new Set(old); if (next.has(group)) next.delete(group); else next.add(group); return next; });
+          return;
+        }
         if (item?.cron && (frequencyMap[item.cron] ?? 0) > 200 && collapseHigh && hours >= 1)
           setExpanded((old) => { const next = new Set(old); if (next.has(item.key)) next.delete(item.key); else next.add(item.key); return next; });
         return;
@@ -232,7 +241,7 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
     });
     observer.observe(element.current);
     return () => { observer.disconnect(); zr.off('mousedown', down); zr.off('mousemove', move); zr.off('mouseup', up); zr.off('dblclick', doubleClick); element.current?.removeEventListener('wheel', wheel, true); };
-  }, [date, model, token, window.start, window.end, hours, loading, dragging, now, reducedMotion, highlightJobId, visible.start, visible.end, visible.offset, collapseHigh, expanded, rowHeight, frequencies, result.frequencies, fullDayResult?.frequencies]);
+  }, [date, model, token, window.start, window.end, hours, loading, dragging, now, reducedMotion, highlightJobId, visible.start, visible.end, visible.offset, collapseHigh, expanded, rowHeight, frequencies, result.frequencies, fullDayResult?.frequencies, closedGroups]);
   const isToday = dayjs(now).format('YYYY-MM-DD') === date;
   return (
     <div className="job-timeline-content">
@@ -242,6 +251,8 @@ export default function JobTimeline({ date, selectedDate, loading, emptyPending,
           <div style={{ color: token.colorTextSecondary }}>当日共 {result.stats ? Number(result.stats.total ?? 0) : result.entries.length} 次执行，涉及 {executionCount} 个任务</div>
         </div>
         <div className="job-timeline-controls">
+          <Switch aria-label="按任务分组" checked={groupEnabled} disabled={groupError} onChange={setGroupEnabled} checkedChildren="按任务分组" unCheckedChildren="按任务分组" />
+          <Select aria-label="任务排序" value={sort} onChange={setSort} options={[{ value: 'id', label: '默认顺序' }, { value: 'name', label: '任务名称' }, { value: 'next', label: '下次触发（预计）' }, { value: 'frequency', label: '执行频率' }]} style={{ width: 110 }} />
           <Switch aria-label="折叠高频任务" checked={collapseHigh} onChange={setCollapseHigh} checkedChildren="折叠高频任务" unCheckedChildren="折叠高频任务" />
           <span style={{ color: token.colorTextSecondary }}>时间范围</span>
           <Segmented aria-label="时间范围" value={hours} options={[{ label: '全天', value: 24 }, { label: '6 小时', value: 6 }, { label: '1 小时', value: 1 }]}
