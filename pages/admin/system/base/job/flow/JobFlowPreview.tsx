@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { CronModal, FaHref, FaResizeHorizontal, ThemeLayoutContext, useApiLoading } from '@fa/ui';
+import { CronModal, FaHref, FaResizeHorizontal, FaUtils, ThemeLayoutContext, useApiLoading } from '@fa/ui';
 import { createPortal } from 'react-dom';
 import { Alert, Button, Collapse, Form, Input, InputNumber, Popconfirm, Select, Space, Switch, Tag, Tooltip, Typography, message, theme } from 'antd';
 import {
@@ -437,7 +437,7 @@ function JobFlowEditor({ demo, record, fetchFinish }: { demo: boolean; record?: 
                 const origin = flowInstance.current?.screenToFlowPosition({ x: (editorRef.current?.getBoundingClientRect().left ?? 0) + 180, y: (editorRef.current?.getBoundingClientRect().top ?? 0) + 180 }) ?? { x: 100, y: 100 };
                 let position = origin;
                 while (current.some(node => Math.abs(node.position.x - position.x) < 40 && Math.abs(node.position.y - position.y) < 40)) position = { x: position.x + 40, y: position.y + 60 };
-                return [...current, { id: `node-${crypto.randomUUID()}`, position, data: { label: task.name, clazzPath: task.clazzPath } }];
+                return [...current, { id: `node-${FaUtils.uuid()}`, position, data: { label: task.name, clazzPath: task.clazzPath } }];
               })}
             />}
             {showRun && persistedId && (

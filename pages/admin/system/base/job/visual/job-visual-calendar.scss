@@ -1,14 +1,16 @@
 .job-visual-page {
   --fa-islands-sidebar-width: 300px;
-  overflow: auto;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
 }
 
 .job-visual-sidebar {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  align-self: start;
+  min-height: 0;
   gap: 12px;
+  overflow-y: auto;
 }
 
 .job-visual-page .job-visual-sidebar .ant-card {
@@ -71,6 +73,9 @@
 }
 
 .job-visual-chart {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   overflow: hidden;
 }
 
@@ -154,8 +159,13 @@
 @media (max-width: 720px) {
   .job-visual-page {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
     height: auto;
     min-height: 100%;
+  }
+
+  .job-visual-sidebar {
+    overflow: visible;
   }
 
   .job-visual-chart {

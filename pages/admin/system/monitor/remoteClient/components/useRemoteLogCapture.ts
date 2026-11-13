@@ -1,3 +1,4 @@
+import { FaUtils } from '@fa/ui';
 import { sendMessage, useWsStore } from '@features/fa-admin-pages/layout/websocket';
 import type { RemoteClient } from '@features/fa-admin-pages/types';
 import { ReadyState } from 'ahooks/lib/useWebSocket';
@@ -6,7 +7,7 @@ import useBus from 'use-bus';
 import { canResumeCapture, type ConnectionSample, type ConnectionSnapshot, getConnectionState } from './connectionStatus';
 
 type Phase = 'idle' | 'waiting' | 'starting' | 'active';
-const createRequestId = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) => value.toString(16)).join('-');
+const createRequestId = () => FaUtils.uuid();
 const terminalReasons: Record<string, string> = {
   timeout: '采集已超时，请手动重新开启',
   ack_timeout: '客户端未确认开启采集，请检查连接并更新 App',
