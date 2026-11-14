@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import type { Admin } from '@/types';
 import { jobApi } from '@features/fa-admin-pages/services';
 import JobModal from './modal/JobModal';
+import JobImportModal from './modal/JobImportModal';
 import JobFlowPreview from './flow/JobFlowPreview';
 import JobLogList from "./jobLog/JobLogList";
 import JobExecutionStatus from './JobExecutionStatus';
@@ -205,6 +206,7 @@ export default function JobList() {
               <Button onClick={() => navigate('/admin/system/base/job/visual')}>可视化视图</Button>
               <JobFlowPreview fetchFinish={fetchPageList} />
               <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
+              <JobImportModal fetchFinish={fetchPageList} />
               <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
                 导出
               </Button>

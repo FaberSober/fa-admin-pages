@@ -5,7 +5,14 @@ import type { Admin } from '@/types';
 /** ------------------------------------------ xx 操作接口 ------------------------------------------ */
 const serviceModule = 'job';
 
+export interface JobImportPreview {
+  totalCount: number; validCount: number; errorCount: number;
+  errors: { rowNumber: number; jobName: string; message: string }[];
+}
 class Job extends BaseApi<Admin.Job, number> {
+  downloadImportTemplate = (): Promise<undefined> => this.download('exportTplExcel', {});
+  previewImport = (fileId: string): Promise<Fa.Ret<JobImportPreview>> => this.post('import/preview', { fileId });
+  commitImport = (fileId: string): Promise<Fa.Ret<number>> => this.post('import/commit', { fileId });
   visualTimeline = (date: string, filter: import('@features/fa-admin-pages/pages/admin/system/base/job/visual/timeline').TimelineFilter & import('@features/fa-admin-pages/pages/admin/system/base/job/visual/timeline').TimelineWindowParams, signal?: AbortSignal): Promise<Fa.Ret<import('@features/fa-admin-pages/pages/admin/system/base/job/visual/timeline').TimelineResult>> =>
     this.get('visual/timeline', { date, ...filter }, { signal });
   visualGroups = (signal?: AbortSignal): Promise<Fa.Ret<import('@features/fa-admin-pages/pages/admin/system/base/job/visual/timeline').TimelineGroupInfo[]>> => this.get('visual/groups', {}, { signal });
