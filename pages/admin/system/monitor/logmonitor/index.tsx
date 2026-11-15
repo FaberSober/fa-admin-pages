@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Card, Tree, Empty, Spin, Button, Space } from 'antd';
+import { Card, Tree, Empty, Spin, Button, Space, Form, DatePicker, Select } from 'antd';
 import useBus from 'use-bus';
 import { logMonitorApi } from '@/services';
-import { Fa } from '@fa/ui';
+import { DragModal, Fa, useApiLoading } from '@fa/ui';
 import { sendMessage } from '@features/fa-admin-pages/layout/websocket';
 import './index.scss'
 
@@ -17,6 +17,9 @@ export default function LogMonitor() {
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
   const [isTail, setIsTail] = useState(true);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [downloadForm] = Form.useForm();
+  const downloading = useApiLoading([logMonitorApi.getUrl('downloadLogZip')]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastScrollTopRef = useRef<number>(0);
@@ -117,6 +120,15 @@ export default function LogMonitor() {
     }
   };
 
+  const handleBatchDownload = async (values: any) => {
+    try {
+      await logMonitorApi.downloadLogZip(values.type, values.dates[0].format('YYYY-MM-DD'), values.dates[1].format('YYYY-MM-DD'));
+      setDownloadOpen(false);
+    } catch {
+      // 请求层统一提示下载错误。
+    }
+  };
+
   const handleViewAll = async () => {
     if (selectedFile) {
       setIsTail(true);
@@ -138,6 +150,7 @@ export default function LogMonitor() {
         className="fa-content fa-flex-column fa-spin-full"
         style={{ width: 350 }}
         title="日志文件"
+        extra={<Button size="small" onClick={() => setDownloadOpen(true)}>批量下载</Button>}
         styles={{ body: { padding: 0, overflow: 'hidden', flex: 1, display: 'flex', flexDirection: 'column' } }}
       >
         <Spin spinning={loading} wrapperClassName="fa-flex-1 fa-flex-column fa-overflow-hidden fa-full fa-relative" style={{ height: '100%' }}>
@@ -163,6 +176,17 @@ export default function LogMonitor() {
           </div>
         </Spin>
       </Card>
+
+      <DragModal title="批量下载日志" open={downloadOpen} onOk={() => downloadForm.submit()} confirmLoading={downloading} onCancel={() => setDownloadOpen(false)}>
+        <Form form={downloadForm} layout="vertical" initialValues={{ type: 'error' }} onFinish={handleBatchDownload}>
+          <Form.Item name="type" label="日志类型" rules={[{ required: true, message: '请选择日志类型' }]}>
+            <Select options={[{ value: 'error', label: 'ERROR 日志' }, { value: 'total', label: '全部日志' }]} />
+          </Form.Item>
+          <Form.Item name="dates" label="日期范围（包含起止日期）" rules={[{ required: true, message: '请选择日期范围' }]}>
+            <DatePicker.RangePicker />
+          </Form.Item>
+        </Form>
+      </DragModal>
 
       {/* 右侧展示选中的日志文件 */}
       <Card

@@ -22,6 +22,9 @@ class LogMonitorApi extends BaseApi<any, string> {
    * @param filePath Relative path
    */
   downloadLogFile = (filePath: string) => this.download('downloadLogFile', { filePath });
+
+  downloadLogZip = (type: string, startDate: string, endDate: string) =>
+    this.download('downloadLogZip', { type, startDate, endDate });
 }
 
 export default new LogMonitorApi(GATE_APP.admin, 'logApi');
