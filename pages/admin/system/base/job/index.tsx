@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { DownloadOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { Badge, Button, Form, Input, Popconfirm, Select, Space, Tag, Tooltip } from 'antd';
+import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip } from 'antd';
 import {
   AuthDelBtn,
   BaseBizTable,
@@ -16,6 +17,8 @@ import { useNavigate } from 'react-router-dom';
 import type { Admin } from '@/types';
 import { jobApi } from '@features/fa-admin-pages/services';
 import JobModal from './modal/JobModal';
+import { CategoryTree, categoryApi, type CategoryNode } from '@features/fa-admin-pages/components';
+import JobCategoryAssign from './JobCategoryAssign';
 import JobImportModal from './modal/JobImportModal';
 import JobFlowPreview from './flow/JobFlowPreview';
 import JobLogList from "./jobLog/JobLogList";
@@ -28,8 +31,12 @@ const biz = 'base_job';
 export default function JobList() {
   const [form] = Form.useForm();
   const navigate = useNavigate();
+  const [category, setCategory] = useState('all');
+  const [categories, setCategories] = useState<CategoryNode[]>([]);
+  const reloadCategories = () => { categoryApi.tree('JOB').then(res => setCategories(res.data)); };
+  useEffect(() => { reloadCategories(); }, []);
 
-  const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, paginationProps } =
+  const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, setExtraParams, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.Job>(jobApi.page, { sorter: { field: 'id', order: 'descend' } }, serviceName);
 
   const [exporting, fetchExportExcel] = useExport(jobApi.exportExcel, queryParams);
@@ -70,6 +77,22 @@ export default function JobList() {
               <JobLogList jobId={record.id} />
             </BaseDrawer>
           ),
+      },
+      {
+        title: '所属分类',
+        dataIndex: 'categoryId',
+        width: 140,
+        render: (id: number | null) => {
+          const findName = (nodes: CategoryNode[]): string | undefined => {
+            for (const node of nodes) {
+              if (node.id === id) return node.name;
+              const name = findName(node.children || []);
+              if (name) return name;
+            }
+            return undefined;
+          };
+          return id == null ? '未分类' : findName(categories) ?? '—';
+        },
       },
       {
         title: '任务类型',
@@ -136,7 +159,8 @@ export default function JobList() {
         render: (_: string, record: Admin.Job) =>
           record.jobType === 1 ? (
             <Space>
-              <JobFlowPreview record={record} fetchFinish={fetchPageList} />
+              <JobCategoryAssign record={record} nodes={categories} onFinish={fetchPageList} />
+              <JobFlowPreview record={record} fetchFinish={fetchPageList} categories={categories} />
               <Popconfirm title={record.status ? '暂停定时调度？' : '按已保存的 Cron 启用调度？'}
                 description={record.status ? '仅停止未来触发，当前运行继续完成。' : '将真实执行流程；已有执行中或未确认运行时跳过触发。'}
                 onConfirm={() => handleJobStatus(record)}>
@@ -146,6 +170,7 @@ export default function JobList() {
             </Space>
           ) : (
             <Space>
+              <JobCategoryAssign record={record} nodes={categories} onFinish={fetchPageList} />
               <Popconfirm title="确定立即执行一次该任务" onConfirm={() => handleRunOneTime(record.id)}>
                 <a>
                   <ThunderboltOutlined />
@@ -165,7 +190,7 @@ export default function JobList() {
                   </a>
                 )}
               </Popconfirm>
-              {!record.status && <JobModal editBtn title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList} />}
+              {!record.status && <JobModal editBtn title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList} categories={categories} />}
               <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
             </Space>
           ),
@@ -178,56 +203,55 @@ export default function JobList() {
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8">
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="jobName" label="任务名称">
-              <Input placeholder="请输入任务名称" />
-            </Form.Item>
-
-            <Form.Item name="jobType" label="任务类型">
-              <Select
-                allowClear
-                placeholder="全部"
-                style={{ width: 110 }}
-                options={[
-                  { value: 0, label: '普通任务' },
-                  { value: 1, label: '流程任务' },
-                ]}
-              />
-            </Form.Item>
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-              <Button onClick={() => navigate('/admin/system/base/job/visual')}>可视化视图</Button>
-              <JobFlowPreview fetchFinish={fetchPageList} />
-              <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-              <JobImportModal fetchFinish={fetchPageList} />
-              <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-                导出
-              </Button>
-            </Space>
-          </Form>
-        </div>
-      </div>
-
-      <BaseBizTable
-        biz={biz}
-        columns={genColumns()}
-        pagination={paginationProps}
-        loading={loading}
-        dataSource={list}
-        rowKey={(item) => item.id}
-        onChange={handleTableChange}
-        refreshList={() => fetchPageList()}
-        batchDelete={(ids) => jobApi.removeBatchByIds(ids)}
-        onSceneChange={(v) => setSceneId(v)}
-        onConditionChange={(cL) => setConditionList(cL)}
-      />
+    <div className="fa-full-content-p12">
+      <Splitter className="fa-islands-layout">
+        <Splitter.Panel defaultSize={260} min={240} max="50%" collapsible>
+          <aside className="fa-islands-sidebar" aria-label="任务分类导航">
+            <CategoryTree module="JOB" selected={category} nodes={categories} reload={reloadCategories} onSelect={(key) => {
+              setCategory(key); setExtraParams(key === 'all' ? {} : { jobCategory: key });
+            }} />
+          </aside>
+        </Splitter.Panel>
+        <Splitter.Panel>
+          <div className="fa-flex-column fa-full fa-islands-main">
+            <div className="fa-flex-column fa-full fa-islands-panel">
+            <div className="fa-flex-row-center fa-p8">
+              <div className="fa-h3">{serviceName}</div>
+              <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
+                <Form form={form} layout="inline" onFinish={setFormValues}>
+                  <Form.Item name="jobName" label="任务名称"><Input placeholder="请输入任务名称" /></Form.Item>
+                  <Form.Item name="jobType" label="任务类型">
+                    <Select allowClear placeholder="全部" style={{ width: 110 }} options={[{ value: 0, label: '普通任务' }, { value: 1, label: '流程任务' }]} />
+                  </Form.Item>
+                  <Space>
+                    <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
+                    <Button onClick={() => clearForm(form)}>重置</Button>
+                    <Button onClick={() => navigate('/admin/system/base/job/visual')}>可视化视图</Button>
+                    <JobFlowPreview fetchFinish={fetchPageList} categories={categories} />
+                    <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} categories={categories} />
+                    <JobImportModal fetchFinish={fetchPageList} />
+                    <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>导出</Button>
+                  </Space>
+                </Form>
+              </div>
+            </div>
+            <BaseBizTable
+              biz={biz}
+              columns={genColumns()}
+              pagination={paginationProps}
+              loading={loading}
+              dataSource={list}
+              rowKey={(item) => item.id}
+              onChange={handleTableChange}
+              refreshList={() => fetchPageList()}
+              batchDelete={(ids) => jobApi.removeBatchByIds(ids)}
+              onSceneChange={(v) => setSceneId(v)}
+              onConditionChange={(cL) => setConditionList(cL)}
+            />
+            </div>
+          </div>
+        </Splitter.Panel>
+      </Splitter>
     </div>
   );
 }

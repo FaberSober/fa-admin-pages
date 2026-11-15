@@ -10,6 +10,7 @@ export interface JobImportPreview {
   errors: { rowNumber: number; jobName: string; message: string }[];
 }
 class Job extends BaseApi<Admin.Job, number> {
+  changeCategory = (id: number, categoryId: number | null): Promise<Fa.Ret<boolean>> => this.post(`category/${id}`, { categoryId });
   downloadImportTemplate = (): Promise<undefined> => this.download('exportTplExcel', {});
   previewImport = (fileId: string): Promise<Fa.Ret<JobImportPreview>> => this.post('import/preview', { fileId });
   commitImport = (fileId: string): Promise<Fa.Ret<number>> => this.post('import/commit', { fileId });

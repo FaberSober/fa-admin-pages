@@ -531,6 +531,7 @@ namespace Admin {
   }
 
   export interface Job extends Fa.BaseDelEntity {
+    categoryId?: number | null;
     jobType?: number;
     flowDefinition?: string;
     /** 服务端维护的当前流程定义版本 */

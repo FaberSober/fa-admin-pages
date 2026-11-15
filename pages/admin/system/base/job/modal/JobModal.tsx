@@ -2,7 +2,8 @@ import type { Admin } from '@/types';
 import { EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { type CommonModalProps, CronModal, DragModal, FaHref, FaUtils, useApiLoading } from '@fa/ui';
 import { jobApi as api } from '@features/fa-admin-pages/services';
-import { Button, Form, Input, Select, Switch } from 'antd';
+import { Button, Form, Input, Select, Switch, TreeSelect } from 'antd';
+import { categoryOptions, type CategoryNode } from '@features/fa-admin-pages/components';
 import { find, get } from 'lodash';
 import { useState } from 'react';
 
@@ -11,7 +12,7 @@ const serviceName = '';
 /**
  * 系统定时任务实体新增、编辑弹框
  */
-export default function JobModal({ children, title, record, fetchFinish, addBtn, editBtn, ...props }: CommonModalProps<Admin.Job>) {
+export default function JobModal({ children, title, record, fetchFinish, addBtn, editBtn, categories = [], ...props }: CommonModalProps<Admin.Job> & { categories?: CategoryNode[] }) {
   const [form] = Form.useForm();
 
   const [open, setOpen] = useState(false);
@@ -39,6 +40,7 @@ export default function JobModal({ children, title, record, fetchFinish, addBtn,
   function onFinish(fieldsValue: any) {
     const values = {
       ...fieldsValue,
+      categoryId: fieldsValue.categoryId ?? null,
     };
     if (record) {
       // 仅提交可编辑配置，避免回传打开弹窗时的执行统计快照。
@@ -51,6 +53,7 @@ export default function JobModal({ children, title, record, fetchFinish, addBtn,
   function getInitialValues() {
     return {
       jobName: get(record, 'jobName'),
+      categoryId: get(record, 'categoryId'),
       cron: get(record, 'cron', '0 * * * * ?'),
       clazzPath: get(record, 'clazzPath'),
       jobDesc: get(record, 'jobDesc'),
@@ -98,6 +101,9 @@ export default function JobModal({ children, title, record, fetchFinish, addBtn,
                 (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
               }
             />
+          </Form.Item>
+          <Form.Item name="categoryId" label="所属分类" {...FaUtils.formItemFullLayout}>
+            <TreeSelect allowClear placeholder="未分类" treeData={categoryOptions(categories)} treeDefaultExpandAll />
           </Form.Item>
           <Form.Item name="jobName" label="任务名称" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
             <Input />

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { CronModal, FaHref, FaResizeHorizontal, FaUtils, ThemeLayoutContext, useApiLoading } from '@fa/ui';
 import { createPortal } from 'react-dom';
-import { Alert, Button, Collapse, Form, Input, InputNumber, Popconfirm, Select, Space, Switch, Tag, Tooltip, Typography, message, theme } from 'antd';
+import { Alert, Button, Collapse, Form, Input, InputNumber, Popconfirm, Select, Space, Switch, Tag, Tooltip, TreeSelect, Typography, message, theme } from 'antd';
 import {
   Background,
   Controls,
@@ -35,6 +35,7 @@ import {
 } from '@ant-design/icons';
 import './job-flow-preview.scss';
 import type { Admin } from '@/types';
+import { categoryOptions, type CategoryNode } from '@features/fa-admin-pages/components';
 import { jobApi } from '@features/fa-admin-pages/services';
 import { getFlowTaskOptions } from './jobFlowTasks';
 import JobFlowTaskLibrary from './JobFlowTaskLibrary';
@@ -67,17 +68,17 @@ const initialEdges = [
 ];
 
 /** 独立的页面原型，不提交配置或触发真实任务。 */
-export default function JobFlowPreview({ record, fetchFinish }: { record?: Admin.Job; fetchFinish?: () => void }) {
+export default function JobFlowPreview({ record, fetchFinish, categories = [] }: { record?: Admin.Job; fetchFinish?: () => void; categories?: CategoryNode[] }) {
   return (
     <Space>
       <ReactFlowProvider>
-        <JobFlowEditor demo={false} record={record} fetchFinish={fetchFinish} />
+        <JobFlowEditor demo={false} record={record} fetchFinish={fetchFinish} categories={categories} />
       </ReactFlowProvider>
     </Space>
   );
 }
 
-function JobFlowEditor({ demo, record, fetchFinish }: { demo: boolean; record?: Admin.Job; fetchFinish?: () => void }) {
+function JobFlowEditor({ demo, record, fetchFinish, categories }: { demo: boolean; record?: Admin.Job; fetchFinish?: () => void; categories: CategoryNode[] }) {
   const { themeDark } = useContext(ThemeLayoutContext);
   const { token } = theme.useToken();
   const editorRef = useRef<HTMLDivElement>(null);
@@ -105,6 +106,7 @@ function JobFlowEditor({ demo, record, fetchFinish }: { demo: boolean; record?: 
   const saving = useApiLoading([jobApi.getUrl('save'), jobApi.getUrl('update')]);
   const [name, setName] = useState(demo ? '示例串行任务流' : '新建任务流');
   const [cron, setCron] = useState(record?.cron ?? '0 * * * * ?');
+  const [categoryId, setCategoryId] = useState<number | undefined>(record?.categoryId ?? undefined);
   const [scheduleEnabled, setScheduleEnabled] = useState(record?.status ?? false);
   const [detailLogEnabled, setDetailLogEnabled] = useState(record?.detailLogEnabled ?? false);
   const [concurrency, setConcurrency] = useState(2);
@@ -141,6 +143,7 @@ function JobFlowEditor({ demo, record, fetchFinish }: { demo: boolean; record?: 
             options.map((job) => job.value),
           );
           setName(detail.data.jobName);
+          setCategoryId(detail.data.categoryId ?? undefined);
           setCron(detail.data.cron ?? '0 * * * * ?');
           setDetailLogEnabled(detail.data.detailLogEnabled ?? false);
           setConcurrency(definition.maxConcurrency);
@@ -195,7 +198,7 @@ function JobFlowEditor({ demo, record, fetchFinish }: { demo: boolean; record?: 
     const source = definition();
     if (!source) return;
     if (!cron.trim()) { feedback.warning('请输入 Cron 表达式'); setShowConfig(true); return; }
-    const values = { detailLogEnabled, jobName: name.trim(), jobType: 1, flowDefinition: source, cron: cron.trim(), clazzPath: '' };
+    const values = { detailLogEnabled, categoryId: categoryId ?? null, jobName: name.trim(), jobType: 1, flowDefinition: source, cron: cron.trim(), clazzPath: '' };
     if (persistedId) await jobApi.update(persistedId, { id: persistedId, ...values });
     else {
       const res = await jobApi.save({ ...values, status: false });
@@ -528,6 +531,11 @@ function JobFlowEditor({ demo, record, fetchFinish }: { demo: boolean; record?: 
                         placeholder="请输入流程名称"
                       />
                     </Form.Item>
+                    {!demo && <Form.Item label="所属分类" htmlFor={`${configPanelId}-category`}>
+                      <TreeSelect id={`${configPanelId}-category`} aria-label="所属分类" style={{ width: '100%' }}
+                        allowClear placeholder="未分类" treeData={categoryOptions(categories)} treeDefaultExpandAll
+                        value={categoryId} onChange={setCategoryId} />
+                    </Form.Item>}
                     <Form.Item label="并发上限" htmlFor={`${configPanelId}-concurrency`}>
                       <InputNumber
                         id={`${configPanelId}-concurrency`}
