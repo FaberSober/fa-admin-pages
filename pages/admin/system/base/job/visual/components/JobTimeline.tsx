@@ -146,7 +146,11 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
     };
     const executionShape = (rect: any, api: any, anomalous: boolean) => {
       if (!rect) return null;
-      const children: any[] = [{ type: 'rect', shape: rect, style: api.style() }];
+      const hitRect = echarts.graphic.clipRectByRect({ x: rect.x - Math.max(0, 12 - rect.width) / 2, y: rect.y, width: Math.max(12, rect.width), height: rect.height }, { x: 240, y: rect.y, width: chart.getWidth() - 240, height: rect.height });
+      const children: any[] = [
+        { type: 'rect', shape: hitRect, style: { fill: 'transparent' } },
+        { type: 'rect', shape: rect, style: api.style() },
+      ];
       if (anomalous) {
         const x = Math.max(240, Math.min(rect.x + rect.width - 7, chart.getWidth() - 7));
         children.push({ type: 'polygon', silent: true, shape: { points: [[x, rect.y], [x + 7, rect.y], [x + 3.5, rect.y + 7]] }, style: { fill: token.colorWarning, stroke: token.colorBgContainer, lineWidth: 1 } });
@@ -198,7 +202,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);
           const height = Math.min(20, api.size([0, 1])[1] * 0.6);
           const rect = echarts.graphic.clipRectByRect({ x: start[0], y: start[1] - height / 2, width: Math.max(2, end[0] - start[0]), height }, { x: params.coordSys.x, y: params.coordSys.y, width: params.coordSys.width, height: params.coordSys.height });
-          return rect ? { type: 'rect', shape: rect, style: api.style() } : null;
+          return executionShape(rect, api, false);
         }, data: nodeRows.map(({ row, begin, end, node }) => ({ value: [row, begin, end], itemStyle: { color: node.status === 40 ? token.colorSuccess : node.status === 50 ? token.colorError : node.status === 20 || node.status === 30 ? token.colorPrimary : token.colorTextTertiary } })) },
         { name: '高频密度', type: 'custom', renderItem: (params: any, api: any) => {
           const row = api.value(0); const start = api.coord([api.value(1), row]); const end = api.coord([api.value(2), row]);

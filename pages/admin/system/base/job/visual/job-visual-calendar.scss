@@ -37,6 +37,12 @@
   padding: 12px;
 }
 
+.job-visual-options .ant-checkbox-wrapper {
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .job-visual-trend-card .ant-card-head {
   min-height: 36px;
   padding: 0 12px;
@@ -62,6 +68,13 @@
   padding: 8px;
   background: var(--fa-bg-grey);
   border-radius: 6px;
+}
+
+.job-visual-stat-value {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .job-visual-timeline {

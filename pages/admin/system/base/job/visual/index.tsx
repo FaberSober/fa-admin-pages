@@ -1,6 +1,6 @@
-import { LeftOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons';
+import { ExpandOutlined, LeftOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons';
 import { PageLoading, useQs } from '@fa/ui';
-import { Alert, Button, Calendar, Card, Flex, Input, Segmented, Select, Spin, Switch, Typography, theme } from 'antd';
+import { Alert, Button, Calendar, Card, Checkbox, Flex, Input, Segmented, Select, Spin, Typography, theme } from 'antd';
 import dayjs from 'dayjs';
 import { useContext, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -22,6 +22,7 @@ export default function JobVisual() {
   const location = useLocation();
   const query = useQs();
   const [selected, setSelected] = useState(dayjs());
+  const [trendOpen, setTrendOpen] = useState(false);
   const [highlightJobId, setHighlightJobId] = useState<number>();
   const [autoRefresh, setAutoRefresh] = useState(false);
   const month = selected.format('YYYY-MM');
@@ -154,9 +155,8 @@ export default function JobVisual() {
   return (
     <div className="fa-islands-grid job-visual-page">
         <div className="job-visual-sidebar">
-        <Card className="fa-islands-panel job-visual-calendar-card" title="定时任务可视化">
+        <Card className="fa-islands-panel job-visual-calendar-card" title="定时任务可视化" extra={<Segmented size="small" aria-label="日历热力图模式" value={heatMode} onChange={(value) => setHeatMode(value as CalendarHeatMode)} options={[{ label: '执行量', value: 'volume' }, { label: '失败率', value: 'failure' }]} />}>
           {error && <Alert type="error" title="日历数据加载失败" showIcon action={<Button size="small" onClick={() => setRefreshKey((key) => key + 1)}>重试</Button>} />}
-          <Segmented block size="small" aria-label="日历热力图模式" value={heatMode} onChange={(value) => setHeatMode(value as CalendarHeatMode)} options={[{ label: '执行量', value: 'volume' }, { label: '失败率', value: 'failure' }]} />
           <Calendar className={`job-visual-calendar${needsSixRows ? '' : ' job-visual-calendar-five-rows'}`} fullscreen={false} value={selected} onSelect={setSelected} onPanelChange={setSelected}
             headerRender={({ value, onChange }) => (
               <Flex align="center" justify="space-between" style={{ marginBottom: 4 }}>
@@ -204,10 +204,11 @@ export default function JobVisual() {
         <Card className="fa-islands-panel job-visual-filter-card" aria-label="查询条件">
           {groupError && <Alert type="warning" title="任务分组加载失败，请刷新重试" showIcon />}
           <Flex vertical gap={12}>
-            <Flex justify="space-between" align="center"><span>显示全部任务</span><Switch aria-label="显示全部任务" checked={!!filter.showAll} onChange={(showAll) => setFilter((value) => ({ ...value, showAll }))} /></Flex>
-            <Flex justify="space-between" align="center"><span>显示计划</span><Switch aria-label="显示计划" checked={showPlan} onChange={setShowPlan} /></Flex>
-            <Flex justify="space-between" align="center"><span>自动刷新（30 秒）</span><Switch aria-label="自动刷新" checked={autoRefresh && isToday} disabled={!isToday} onChange={setAutoRefresh} /></Flex>
-            {showPlan && filter.status != null && <Typography.Text type="secondary">按执行结果筛选时隐藏计划</Typography.Text>}
+            <Flex justify="space-between" align="center" gap={4} className="job-visual-options">
+              <Checkbox checked={!!filter.showAll} onChange={(event) => setFilter((value) => ({ ...value, showAll: event.target.checked }))}>全部任务</Checkbox>
+              <Checkbox checked={showPlan} onChange={(event) => setShowPlan(event.target.checked)}>计划</Checkbox>
+              <Checkbox title="每 30 秒刷新，仅今天可用" checked={autoRefresh && isToday} disabled={!isToday} onChange={(event) => setAutoRefresh(event.target.checked)}>自动刷新</Checkbox>
+            </Flex>
             {(planError || planCalendarError) && planVisible && <Alert type="error" showIcon title="计划预览加载失败" action={<Button size="small" onClick={() => setRefreshKey((key) => key + 1)}>重试</Button>} />}
             <Select aria-label="任务类型" placeholder="任务类型" allowClear options={timelineTypeOptions} value={filter.type}
               onChange={(type) => setFilter((value) => ({ ...value, type }))} />
@@ -225,15 +226,14 @@ export default function JobVisual() {
             {(isFuture ? planStatCards(planStats) : timelineStatCards((timeline ?? (displayedData?.scope === scope ? displayedData.result : null))?.stats)).map(({ label, value }) => (
               <div className="job-visual-stat" key={label}>
                 <Typography.Text type="secondary">{label}</Typography.Text>
-                <Typography.Text strong>{value}</Typography.Text>
+                <Typography.Text strong className="job-visual-stat-value" title={value}>{/耗时|预计平均|预计最长/.test(label) ? value.replace(/(分\s*\d+)\.\d+(?=\s*秒)/, '$1').replace(/\s+/g, '') : value}</Typography.Text>
               </div>
             ))}
           </div>
         </Card>
-        <Card className="fa-islands-panel job-visual-trend-card" title="月度执行趋势" extra={<Typography.Text type="secondary">{month}</Typography.Text>}>
-          {calendarLoading ? <div className="job-visual-trend-placeholder"><Spin size="small" /></div> : error
-            ? <div className="job-visual-trend-placeholder">月度数据加载失败</div>
-            : <JobCalendarTrend month={month} days={days} refreshKey={refreshKey} onSelect={(value) => setSelected(dayjs(value))} />}
+        <Card className="fa-islands-panel job-visual-trend-card" title="月度执行趋势" extra={<Flex align="center" gap={4}><Typography.Text type="secondary">{month}</Typography.Text><Button type="text" size="small" icon={<ExpandOutlined />} aria-label="展开月度执行趋势" onClick={() => setTrendOpen(true)} /></Flex>}>
+          {calendarLoading ? <div className="job-visual-trend-placeholder"><Spin size="small" /></div> : error && <div className="job-visual-trend-placeholder">月度数据加载失败</div>}
+          <JobCalendarTrend month={month} days={days} refreshKey={refreshKey} open={trendOpen} loading={calendarLoading} error={error} onClose={() => setTrendOpen(false)} onSelect={(value) => setSelected(dayjs(value))} />
         </Card>
         </div>
         <div className="job-visual-timeline">

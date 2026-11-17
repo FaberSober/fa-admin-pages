@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { calendarDaySummary, calendarHeatLevel, calendarNeedsSixRows, calendarStatus, calendarTrend } from './calendar';
+import { calendarDaySummary, calendarHeatLevel, calendarNeedsSixRows, calendarPlanHeight, calendarStatus, calendarTrend } from './calendar';
+
+it('计划背景柱使用今日执行与剩余计划之和，未来日期只使用计划数', () => {
+  expect(calendarPlanHeight('2024-02-02', '2024-02-02', 833, 337)).toBe(1170);
+  expect(calendarPlanHeight('2024-02-03', '2024-02-02', null, 1200)).toBe(1200);
+  expect(calendarPlanHeight('2024-02-01', '2024-02-02', 100, 50)).toBeNull();
+  expect(calendarPlanHeight('2024-02-02', '2024-02-02', 833, undefined)).toBeNull();
+});
 
 describe('日历执行状态', () => {
   it('仅全部成功时显示绿色，有失败显示红色，其余不显示角标', () => {
@@ -32,9 +39,9 @@ it('月度趋势补齐成功、失败次数，未来无记录日期不显示零�
     '2024-01-31': { date: '2024-01-31', total: 9, success: 9, failed: 0 },
   }, '2024-02-02');
   expect(points).toHaveLength(29);
-  expect(points[0]).toEqual({ date: '2024-02-01', success: 3, failed: 1, rate: 60 });
-  expect(points[1]).toEqual({ date: '2024-02-02', success: 0, failed: 0, rate: null });
-  expect(points[2]).toEqual({ date: '2024-02-03', success: null, failed: null, rate: null });
+  expect(points[0]).toEqual({ date: '2024-02-01', total: 6, success: 3, failed: 1, other: 2, rate: 60 });
+  expect(points[1]).toEqual({ date: '2024-02-02', total: 0, success: 0, failed: 0, other: 0, rate: null });
+  expect(points[2]).toEqual({ date: '2024-02-03', total: null, success: null, failed: null, other: null, rate: null });
 });
 
 it('根据本地一周起始日仅在需要时保留第六周', () => {
