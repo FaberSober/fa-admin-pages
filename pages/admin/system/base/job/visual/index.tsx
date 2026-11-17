@@ -221,16 +221,14 @@ export default function JobVisual() {
             </Flex>
           </Flex>
         </Card>
-        <Card className="fa-islands-panel job-visual-stats-card" aria-label="当日统计">
-          <div className="job-visual-stats">
+        <section className="job-visual-stats" aria-label="当日统计">
             {(isFuture ? planStatCards(planStats) : timelineStatCards((timeline ?? (displayedData?.scope === scope ? displayedData.result : null))?.stats)).map(({ label, value }) => (
-              <div className="job-visual-stat" key={label}>
+              <div className="job-visual-stat" key={label} style={{ background: token.colorFillSecondary }}>
                 <Typography.Text type="secondary">{label}</Typography.Text>
                 <Typography.Text strong className="job-visual-stat-value" title={value}>{/耗时|预计平均|预计最长/.test(label) ? value.replace(/(分\s*\d+)\.\d+(?=\s*秒)/, '$1').replace(/\s+/g, '') : value}</Typography.Text>
               </div>
             ))}
-          </div>
-        </Card>
+        </section>
         <Card className="fa-islands-panel job-visual-trend-card" title="月度执行趋势" extra={<Flex align="center" gap={4}><Typography.Text type="secondary">{month}</Typography.Text><Button type="text" size="small" icon={<ExpandOutlined />} aria-label="展开月度执行趋势" onClick={() => setTrendOpen(true)} /></Flex>}>
           {calendarLoading ? <div className="job-visual-trend-placeholder"><Spin size="small" /></div> : error && <div className="job-visual-trend-placeholder">月度数据加载失败</div>}
           <JobCalendarTrend month={month} days={days} refreshKey={refreshKey} open={trendOpen} loading={calendarLoading} error={error} onClose={() => setTrendOpen(false)} onSelect={(value) => setSelected(dayjs(value))} />
