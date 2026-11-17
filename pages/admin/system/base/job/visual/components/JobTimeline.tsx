@@ -303,7 +303,7 @@ export default function JobTimeline({ planStats, planVisible, planActivity, grou
   return (
     <div className="job-timeline-content">
       <div className="job-timeline-header" style={{ borderColor: token.colorSplit }}>
-        <div>
+        <div className="job-timeline-summary">
           <div className="job-timeline-date">{dayjs(selectedDate).format('YYYY年M月D日')} 星期{['日', '一', '二', '三', '四', '五', '六'][dayjs(selectedDate).day()]} {loading && <Spin size="small" aria-label="时间轴加载中" />}</div>
           <div style={{ color: token.colorTextSecondary }}>{dayjs(selectedDate).isAfter(dayjs(), 'day')
             ? planVisible ? `计划 ${planStats?.total ?? '—'} 次，涉及 ${planStats?.tasks ?? '—'} 个任务（尚未执行）` : '计划已隐藏'
