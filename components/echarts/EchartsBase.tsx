@@ -9,13 +9,14 @@ export interface EchartsBaseProps {
   option?: EChartsOption;
   style?: CSSProperties;
   dark?: boolean; // 是否暗色主题
+  onPointClick?: (index: number) => void;
 }
 
 /**
  * @author xu.pengfei
  * @date 2023/2/2 09:52
  */
-export default function EchartsBase({ option, style, dark }: EchartsBaseProps) {
+export default function EchartsBase({ option, style, dark, onPointClick }: EchartsBaseProps) {
   const { themeDark } = useContext(ThemeLayoutContext);
 
   const chartRef = useRef<ECharts>();
@@ -47,6 +48,16 @@ export default function EchartsBase({ option, style, dark }: EchartsBaseProps) {
     chartRef.current.setOption({ backgroundColor: 'transparent', ...option });
     setReady(true);
   }, [themeDark]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !onPointClick) return;
+    const click = (event: { dataIndex?: number }) => {
+      if (typeof event.dataIndex === 'number') onPointClick(event.dataIndex);
+    };
+    chart.on('click', 'series', click);
+    return () => { chart.off('click', click); };
+  }, [onPointClick, themeDark]);
 
   useEffect(() => {
     return () => {
