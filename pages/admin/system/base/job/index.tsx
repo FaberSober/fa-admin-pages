@@ -150,7 +150,10 @@ export default function JobList() {
         ),
       },
       BaseTableUtils.genSimpleSorterColumn('任务执行方法', 'clazzPath', 400, sorter),
-      BaseTableUtils.genSimpleSorterColumn('任务描述', 'jobDesc', undefined, sorter),
+      {
+        ...BaseTableUtils.genSimpleSorterColumn('任务描述', 'jobDesc', undefined, sorter),
+        ellipsis: true,
+      },
       ...BaseTableUtils.genCtrColumns(sorter),
       ...BaseTableUtils.genUpdateColumns(sorter),
       {
@@ -194,7 +197,8 @@ export default function JobList() {
               <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
             </Space>
           ),
-        width: 230,
+        width: 260,
+        onCell: () => ({ style: { whiteSpace: 'nowrap' } }),
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
