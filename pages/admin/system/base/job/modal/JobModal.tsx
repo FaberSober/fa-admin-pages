@@ -4,8 +4,12 @@ import { type CommonModalProps, CronModal, DragModal, FaHref, FaUtils, useApiLoa
 import { jobApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Select, Switch, TreeSelect } from 'antd';
 import { categoryOptions, type CategoryNode } from '@features/fa-admin-pages/components';
-import { find, get } from 'lodash';
+import { get } from 'lodash';
 import { useState } from 'react';
+import { catalogGroup } from '../flow/jobCatalog';
+
+type JobOption = { value: string; label: string; searchText: string };
+type JobGroup = { label: string; options: JobOption[] };
 
 const serviceName = '';
 
@@ -16,7 +20,8 @@ export default function JobModal({ children, title, record, fetchFinish, addBtn,
   const [form] = Form.useForm();
 
   const [open, setOpen] = useState(false);
-  const [jobs, setJobs] = useState<any[]>([]);
+  const [jobGroups, setJobGroups] = useState<JobGroup[]>([]);
+  const jobsLoading = useApiLoading([api.getUrl('getIdleJobs'), api.getUrl('getRegisteredJobs')]);
 
   /** 新增Item */
   function invokeInsertTask(params: any) {
@@ -63,7 +68,35 @@ export default function JobModal({ children, title, record, fetchFinish, addBtn,
 
   function showModal() {
     setOpen(true);
-    api.getIdleJobs().then((res) => setJobs(res.data.map((i) => ({ ...i, name: i.label, label: `${i.label}_${i.value}` }))));
+    setJobGroups([]);
+    Promise.all([api.getIdleJobs(), api.getRegisteredJobs()]).then(([idle, catalog]) => {
+      const idleJobs: { value: string; label: string }[] = idle.data;
+      const available = new Set(idleJobs.map((job) => job.value));
+      if (record?.clazzPath) available.add(record.clazzPath);
+
+      const groups = new Map<string, JobOption[]>();
+      function addOption(group: string, option: JobOption) {
+        const options = groups.get(group) ?? [];
+        options.push(option);
+        groups.set(group, options);
+      }
+
+      for (const job of catalog.data) {
+        if (!available.delete(job.clazzPath)) continue;
+        const group = catalogGroup(job);
+        addOption(group, {
+          value: job.clazzPath,
+          label: job.name,
+          searchText: [group, job.name, job.clazzPath, ...job.tags].join(' '),
+        });
+      }
+      // 已保存的任务在类移除后仍可回显。
+      for (const value of available) {
+        const label = idleJobs.find((job) => job.value === value)?.label || value;
+        addOption('未分组', { value, label, searchText: `未分组 ${label} ${value}` });
+      }
+      setJobGroups(Array.from(groups, ([label, options]) => ({ label, options })));
+    });
     form.setFieldsValue(getInitialValues());
   }
 
@@ -83,23 +116,22 @@ export default function JobModal({ children, title, record, fetchFinish, addBtn,
         <Form
           form={form}
           onFinish={onFinish}
-          onValuesChange={(v) => {
-            // 同步设置任务名称
-            if (v.clazzPath) {
-              const job = find(jobs, (i) => i.value === v.clazzPath);
-              if (job) {
-                form.setFieldValue('jobName', job.name);
-              }
-            }
+          onValuesChange={({ clazzPath }) => {
+            if (!clazzPath) return;
+            const job = jobGroups.flatMap((group) => group.options).find((option) => option.value === clazzPath);
+            if (job) form.setFieldValue('jobName', job.label);
           }}
+
         >
           <Form.Item name="clazzPath" label="任务执行方法" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
-            <Select
-              options={jobs}
-              showSearch
-              filterOption={(input, option) =>
-                (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
-              }
+            <Select<string, JobOption | JobGroup>
+              options={jobGroups}
+              loading={jobsLoading}
+              placeholder="选择或搜索任务"
+              showSearch={{
+                filterOption: (input, option) =>
+                  !!option && 'searchText' in option && option.searchText.toLowerCase().includes(input.trim().toLowerCase()),
+              }}
             />
           </Form.Item>
           <Form.Item name="categoryId" label="所属分类" {...FaUtils.formItemFullLayout}>
