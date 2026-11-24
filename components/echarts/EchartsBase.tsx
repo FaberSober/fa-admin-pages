@@ -9,6 +9,7 @@ export interface EchartsBaseProps {
   option?: EChartsOption;
   style?: CSSProperties;
   dark?: boolean; // 是否暗色主题
+  replaceSeries?: boolean;
   onPointClick?: (index: number) => void;
 }
 
@@ -16,7 +17,7 @@ export interface EchartsBaseProps {
  * @author xu.pengfei
  * @date 2023/2/2 09:52
  */
-export default function EchartsBase({ option, style, dark, onPointClick }: EchartsBaseProps) {
+export default function EchartsBase({ option, style, dark, onPointClick, replaceSeries }: EchartsBaseProps) {
   const { themeDark } = useContext(ThemeLayoutContext);
 
   const chartRef = useRef<ECharts>();
@@ -69,8 +70,10 @@ export default function EchartsBase({ option, style, dark, onPointClick }: Echar
     if (!ready) return;
     if (option === undefined) return;
 
-    chartRef.current!.setOption({ backgroundColor: 'transparent', ...option });
-  }, [option]);
+    chartRef.current!.setOption({ backgroundColor: 'transparent', ...option }, {
+      replaceMerge: replaceSeries ? ['series'] : undefined,
+    });
+  }, [option, replaceSeries]);
 
   return (
     <div ref={domRef} style={{ position: 'relative', height: '100%', width: '100%', ...style }}>
