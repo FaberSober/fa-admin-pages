@@ -1,5 +1,6 @@
+import { CopyOutlined, ReloadOutlined } from '@ant-design/icons';
 import { telemetry } from '@features/fa-admin-pages/telemetry';
-import { Button, Result } from 'antd';
+import { Alert, Button, Collapse, message, Result, Space, Typography } from 'antd';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 interface TabErrorBoundaryProps {
@@ -10,6 +11,7 @@ interface TabErrorBoundaryProps {
 
 interface TabErrorBoundaryState {
   error: Error | null;
+  componentStack?: string;
 }
 
 /**
@@ -25,34 +27,149 @@ interface TabErrorBoundaryState {
 export default class TabErrorBoundary extends Component<TabErrorBoundaryProps, TabErrorBoundaryState> {
   state: TabErrorBoundaryState = {
     error: null,
+    componentStack: undefined,
   };
 
-  static getDerivedStateFromError(error: Error): TabErrorBoundaryState {
+  static getDerivedStateFromError(error: Error): Partial<TabErrorBoundaryState> {
     return { error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     telemetry.captureException(error, { react: { componentStack: info.componentStack } });
     if (import.meta.env.DEV) {
+      this.setState({ componentStack: info.componentStack || undefined });
       console.error('[TabErrorBoundary] 页面渲染异常', error, info);
     }
   }
 
+  private handleCopyError = () => {
+    const { error, componentStack } = this.state;
+    if (!error) return;
+    const detail = [
+      `[${error.name}] ${error.message}`,
+      error.stack ? `\n--- Error Stack ---\n${error.stack}` : '',
+      componentStack ? `\n--- Component Stack ---\n${componentStack.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(detail).then(
+        () => message.success('已复制报错信息'),
+        () => message.error('复制失败，请手动复制'),
+      );
+    }
+  };
+
   render() {
-    if (!this.state.error) return this.props.children;
+    const { error, componentStack } = this.state;
+    if (!error) return this.props.children;
+
+    const isDev = import.meta.env.DEV;
 
     return (
-      <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div
+        style={{
+          height: '100%',
+          overflow: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: isDev ? 'flex-start' : 'center',
+          padding: isDev ? '32px 24px' : 24,
+        }}
+      >
         <Result
           status="error"
           title="页面渲染异常"
           subTitle="当前页面发生未处理异常，请重新加载后重试。"
           extra={
-            <Button type="primary" onClick={this.props.onReload}>
-              重新加载当前页
-            </Button>
+            <Space>
+              <Button type="primary" icon={<ReloadOutlined />} onClick={this.props.onReload}>
+                重新加载当前页
+              </Button>
+              {isDev && (
+                <Button icon={<CopyOutlined />} onClick={this.handleCopyError}>
+                  复制报错信息
+                </Button>
+              )}
+            </Space>
           }
         />
+
+        {isDev && (
+          <div style={{ width: '100%', maxWidth: 880, marginTop: 8 }}>
+            <Alert
+              type="error"
+              showIcon
+              message={
+                <Typography.Text strong>
+                  {error.name}: {error.message || 'Unknown error'}
+                </Typography.Text>
+              }
+              description={
+                <Collapse
+                  ghost
+                  size="small"
+                  defaultActiveKey={['stack']}
+                  items={[
+                    ...(error.stack
+                      ? [
+                          {
+                            key: 'stack',
+                            label: 'Error Stack（开发模式可见）',
+                            children: (
+                              <pre
+                                style={{
+                                  margin: 0,
+                                  padding: 12,
+                                  borderRadius: 6,
+                                  maxHeight: 280,
+                                  overflow: 'auto',
+                                  fontSize: 12,
+                                  lineHeight: 1.55,
+                                  whiteSpace: 'pre-wrap',
+                                  wordBreak: 'break-word',
+                                  background: 'rgba(0, 0, 0, 0.25)',
+                                }}
+                              >
+                                {error.stack}
+                              </pre>
+                            ),
+                          },
+                        ]
+                      : []),
+                    ...(componentStack
+                      ? [
+                          {
+                            key: 'componentStack',
+                            label: 'React Component Stack',
+                            children: (
+                              <pre
+                                style={{
+                                  margin: 0,
+                                  padding: 12,
+                                  borderRadius: 6,
+                                  maxHeight: 240,
+                                  overflow: 'auto',
+                                  fontSize: 12,
+                                  lineHeight: 1.55,
+                                  whiteSpace: 'pre-wrap',
+                                  wordBreak: 'break-word',
+                                  background: 'rgba(0, 0, 0, 0.25)',
+                                }}
+                              >
+                                {componentStack.trim()}
+                              </pre>
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              }
+            />
+          </div>
+        )}
       </div>
     );
   }
