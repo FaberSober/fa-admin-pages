@@ -18,7 +18,7 @@ export default function ConfigLog() {
       setConfigSys(res.data);
       form.setFieldsValue({
         ...res.data.data,
-        logArchiveEnabled: res.data.data.logArchiveEnabled ?? false,
+        logArchiveEnabled: res.data.data.logArchiveEnabled ?? true,
         logArchiveRetentionPolicy: res.data.data.logArchiveRetentionPolicy ?? 'FOREVER',
         logArchiveRetentionMonths: res.data.data.logArchiveRetentionMonths ?? 12,
         telemetryErrorEventRetentionDays: res.data.data.telemetryErrorEventRetentionDays ?? 180,

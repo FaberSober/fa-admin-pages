@@ -19,6 +19,7 @@ export default function ConfigStorageBase() {
       setConfigSys(res.data);
       form.setFieldsValue({
         ...res.data.data,
+        storeActive: res.data.data.storeActive ?? 'local-plus',
       });
     });
   }, []);
@@ -37,6 +38,7 @@ export default function ConfigStorageBase() {
     if (configSys === undefined) return;
     form.setFieldsValue({
       ...configSys.data,
+      storeActive: configSys.data.storeActive ?? 'local-plus',
     });
   }
 
