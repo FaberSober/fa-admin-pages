@@ -1,10 +1,7 @@
-import {
-  ArrowLeftOutlined, ClockCircleOutlined, CloudServerOutlined, CompassOutlined,
-  DisconnectOutlined, HomeOutlined, HourglassOutlined, LockOutlined, LoginOutlined,
-  ReloadOutlined, StopOutlined, ToolOutlined, WarningOutlined, WifiOutlined,
-} from '@ant-design/icons';
+import { ArrowLeftOutlined, HomeOutlined, LoginOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, theme } from 'antd';
 import type { CSSProperties, ReactNode } from 'react';
+import ExceptionIllustration from './ExceptionIllustration';
 import { pageExceptionPresets, type PageExceptionStatus } from './pageExceptionPresets';
 import './PageException.css';
 
@@ -18,25 +15,10 @@ export interface PageExceptionProps {
   onSecondary?: () => void;
 }
 
-const statusIcons = {
-  '401': LockOutlined,
-  '403': StopOutlined,
-  '404': CompassOutlined,
-  '429': HourglassOutlined,
-  '500': CloudServerOutlined,
-  '502': DisconnectOutlined,
-  '503': ToolOutlined,
-  '504': ClockCircleOutlined,
-  network: WifiOutlined,
-  timeout: ClockCircleOutlined,
-  'render-error': WarningOutlined,
-};
-
 /** 仅展示异常状态，操作由调用方提供，不内置请求或路由副作用。 */
 export default function PageException({ status, title, description, primaryText, secondaryText, onPrimary, onSecondary }: PageExceptionProps) {
   const { token } = theme.useToken();
   const preset = pageExceptionPresets.find((item) => item.status === status)!;
-  const StatusIcon = statusIcons[status];
   const PrimaryIcon = status === '401' ? LoginOutlined : status === '403' || status === '404' ? HomeOutlined : ReloadOutlined;
   const SecondaryIcon = status === '403' || status === '404' ? ArrowLeftOutlined : HomeOutlined;
 
@@ -47,21 +29,11 @@ export default function PageException({ status, title, description, primaryText,
       style={{
         '--page-exception-text': token.colorText,
         '--page-exception-muted': token.colorTextSecondary,
-        '--page-exception-code': token.colorTextQuaternary,
-        '--page-exception-primary': token.colorPrimary,
-        '--page-exception-primary-bg': token.colorPrimaryBg,
-        '--page-exception-primary-border': token.colorPrimaryBorder,
       } as CSSProperties}
     >
       <div className="fa-page-exception-content">
-        <div className="fa-page-exception-visual" aria-hidden="true">
-          {preset.group === 'http' && <span className="fa-page-exception-digit">{preset.code[0]}</span>}
-          {status === '429' ? (
-            <span className="fa-page-exception-digit fa-page-exception-accent">2</span>
-          ) : (
-            <span className={`fa-page-exception-symbol${status === '404' ? ' fa-page-exception-compass' : ''}`}><StatusIcon /></span>
-          )}
-          {preset.group === 'http' && <span className="fa-page-exception-digit">{preset.code[2]}</span>}
+        <div className="fa-page-exception-visual">
+          <ExceptionIllustration status={status} />
         </div>
         <div className="fa-page-exception-caption">{preset.group === 'http' ? `${preset.code} / ${preset.caption}` : preset.caption}</div>
         <h1 className="fa-page-exception-title">{title ?? preset.title}</h1>
