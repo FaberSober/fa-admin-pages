@@ -5,10 +5,19 @@ import { FaGridLayout } from '@features/fa-admin-pages/components/grid/FaGridLay
 import { FaGridLayoutUtils } from '@features/fa-admin-pages/components/utils';
 import { Alert, Button, FloatButton } from 'antd';
 import { useState } from 'react';
+import type { LayoutItem } from 'react-grid-layout';
 import * as cubes from '@/cubes/monitorcubes';
 
 const biz = 'MONITOR_LAYOUT';
 const type = 'LAYOUT';
+const defaultLayout: LayoutItem[] = [
+  { i: 'LoginArea', x: 0, y: 0, w: 6, h: 12, moved: false, static: false },
+  { i: 'LoginLine', x: 6, y: 0, w: 18, h: 12, moved: false, static: false },
+  { i: 'ApiCount', x: 0, y: 12, w: 6, h: 12, moved: false, static: false },
+  { i: 'SystemCpu', x: 6, y: 12, w: 6, h: 12, moved: false, static: false },
+  { i: 'SystemMemory', x: 12, y: 12, w: 6, h: 12, moved: false, static: false },
+  { i: 'SystemDisk', x: 18, y: 12, w: 6, h: 12, moved: false, static: false },
+];
 
 /**
  * 监控页
@@ -27,7 +36,7 @@ export default function Monitor() {
     handleClearLayout,
     handleSaveCurAsDefault,
     handleClearAllUserConfig,
-  } = FaGridLayoutUtils.useGridLayoutConfig(cubes, biz, type, []);
+  } = FaGridLayoutUtils.useGridLayoutConfig(cubes, biz, type, defaultLayout);
 
   const { allLayout } = FaGridLayoutUtils.useAllLayout(cubes as any);
   const [editing, setEditing] = useState(false);
