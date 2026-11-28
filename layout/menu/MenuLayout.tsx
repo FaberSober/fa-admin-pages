@@ -136,25 +136,46 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
       setMenuFullTree(treeRes.data);
       const menuArr = flatTreeList(treeRes.data);
       setMenuList(menuArr);
-      setPermissionMenuList(menuRes.data || []);
+      const permissionMenus = menuRes.data || [];
+      setPermissionMenuList(permissionMenus);
+      const navigableMenuArr = menuArr.filter(
+        (i) => i.level !== FaEnums.RbacMenuLevelEnum.APP && i.level !== FaEnums.RbacMenuLevelEnum.BUTTON,
+      );
+      const navigablePermissionMenus = permissionMenus.filter(
+        (i) => i.level !== FaEnums.RbacMenuLevelEnum.APP && i.level !== FaEnums.RbacMenuLevelEnum.BUTTON,
+      );
 
       // 刷新或直接进入自定义页面时，选中当前会话中与地址匹配的 Tab。
       // 仅匹配 sessionStorage 内已打开的标签，不恢复旧 localStorage 中的历史标签。
       const currentPathTab = find(openTabs || [], (item) => item.path === location.pathname);
       if (currentPathTab) {
-        const nearestMenu = FaRouteUtils.matchNearestPathMenu(location.pathname, menuArr) as Rbac.RbacMenu | undefined;
-        syncOpenMenuById(currentPathTab.linkMenuId || nearestMenu?.id, treeRes.data, { navigate: false, openTab: false });
+        const nearestMenu = (
+          FaRouteUtils.matchNearestPathMenu(location.pathname, navigableMenuArr) ||
+          FaRouteUtils.matchNearestPathMenu(location.pathname, menuArr)
+        ) as Rbac.RbacMenu | undefined;
+        const linkedMenu = currentPathTab.linkMenuId ? find(menuArr, (i) => i.id === currentPathTab.linkMenuId) : undefined;
+        const resolvedMenuId =
+          linkedMenu && linkedMenu.level === FaEnums.RbacMenuLevelEnum.APP && nearestMenu
+            ? nearestMenu.id
+            : currentPathTab.linkMenuId || nearestMenu?.id;
+        syncOpenMenuById(resolvedMenuId, treeRes.data, { navigate: false, openTab: false });
         setCurTab(currentPathTab);
         return;
       }
 
-      // 初始化选中的菜单
-      const menu = find(menuRes.data || [], (i) => i.linkUrl === location.pathname) as Rbac.RbacMenu;
+      // 初始化选中的菜单（优先匹配非顶部模块的菜单节点）
+      const menu = (
+        find(navigablePermissionMenus, (i) => i.linkUrl === location.pathname) ||
+        find(permissionMenus, (i) => i.linkUrl === location.pathname)
+      ) as Rbac.RbacMenu | undefined;
       if (menu) {
         // 找到菜单
         syncOpenMenuById(menu.id, treeRes.data, { navigate: !embedMode });
       } else {
-        const nearestMenu = FaRouteUtils.matchNearestPathMenu(location.pathname, menuArr) as Rbac.RbacMenu | undefined;
+        const nearestMenu = (
+          FaRouteUtils.matchNearestPathMenu(location.pathname, navigableMenuArr) ||
+          FaRouteUtils.matchNearestPathMenu(location.pathname, menuArr)
+        ) as Rbac.RbacMenu | undefined;
         // 未找到精确菜单时，仅同步至所属菜单。自定义 Tab 不再从 localStorage 自动恢复，
         // 避免旧项目页、标注页在新会话中被重新打开。
         syncOpenMenuById(nearestMenu?.id, treeRes.data, { navigate: false, openTab: false });
