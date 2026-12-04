@@ -1,4 +1,4 @@
-import React, { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import useBus from 'use-bus';
 import { FaUtils } from '@fa/ui';
 import { isNil } from 'lodash';
@@ -7,13 +7,14 @@ export interface WebSocketPlainTextCubeProps {
   style?: CSSProperties;
   className?: string;
   channel?: string;
+  timeOnly?: boolean;
 }
 
 /**
  * @author xu.pengfei
  * @date 2024/11/22 11:13
  */
-export default function WebSocketPlainTextCube({ style, className, channel }: WebSocketPlainTextCubeProps) {
+export default function WebSocketPlainTextCube({ style, className, channel, timeOnly = false }: WebSocketPlainTextCubeProps) {
   const [array, setArray] = useState<{ data: string, timestamp: number }[]>([]);
 
   useBus(
@@ -36,7 +37,9 @@ export default function WebSocketPlainTextCube({ style, className, channel }: We
     <div id="WebSocketPlainTextCube" style={{ maxHeight: 400, width: '100%', overflowY: 'auto', fontSize: '12px', ...style }} className={className}>
       {array.map((item, i) => (
         <div key={`${item.timestamp}-${i}`} className="fa-flex-row fa-mb4 fa-text-same-width-only">
-          <div style={{width: 150}}>{FaUtils.getDateFullStr(Number(item.timestamp))}</div>
+          <div style={{ width: timeOnly ? 70 : 150, flexShrink: 0 }}>
+            {FaUtils.getDateStr(Number(item.timestamp), timeOnly ? 'HH:mm:ss' : 'YYYY-MM-DD HH:mm:ss')}
+          </div>
           <div className="fa-flex-1 fa-flex-wrap">{item.data}</div>
         </div>
       ))}
