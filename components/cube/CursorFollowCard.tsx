@@ -23,34 +23,63 @@ export function useCursorFollowCard<T>(scopeKey = '') {
   const [state, setState] = useState<{ value: T; scope: string }>();
   const cursor = useRef({ x: 0, y: 0 });
   const cardRef = useRef<HTMLDivElement>(null);
+  const positioned = useRef<HTMLDivElement | null>(null);
+  const trigger = useRef<{ element: HTMLButtonElement; source: 'pointer' | 'keyboard' }>();
   const active = state?.scope === scopeKey ? state.value : undefined;
 
   useLayoutEffect(() => {
-    if (cardRef.current) positionCard(cardRef.current, cursor.current.x, cursor.current.y);
+    const card = cardRef.current;
+    if (active === undefined || !card || card.hidden) {
+      positioned.current = null;
+      if (active === undefined) trigger.current = undefined;
+      return;
+    }
+    if (positioned.current !== card) {
+      card.style.transition = 'none';
+      positionCard(card, cursor.current.x, cursor.current.y);
+      // Commit the starting position before enabling animation on the next mouse move.
+      card.getBoundingClientRect();
+      positioned.current = card;
+    } else {
+      positionCard(card, cursor.current.x, cursor.current.y);
+    }
   });
 
-  const hide = () => setState(undefined);
+  const hide = () => {
+    trigger.current = undefined;
+    setState(undefined);
+  };
 
   function bindTrigger(value: T): CursorFollowTriggerProps {
     return {
       onPointerEnter: (event) => {
         if (event.pointerType === 'touch') return;
+        trigger.current = { element: event.currentTarget, source: 'pointer' };
         cursor.current = { x: event.clientX, y: event.clientY };
         setState({ value, scope: scopeKey });
       },
       onPointerMove: (event) => {
-        if (event.pointerType === 'touch' || !cardRef.current) return;
+        const card = cardRef.current;
+        if (event.pointerType === 'touch' || trigger.current?.element !== event.currentTarget) return;
         cursor.current = { x: event.clientX, y: event.clientY };
-        positionCard(cardRef.current, event.clientX, event.clientY);
+        if (card && positioned.current === card) {
+          card.style.removeProperty('transition');
+          positionCard(card, event.clientX, event.clientY);
+        }
       },
-      onPointerLeave: hide,
+      onPointerLeave: (event) => {
+        if (trigger.current?.element === event.currentTarget && trigger.current.source === 'pointer') hide();
+      },
       onFocus: (event) => {
-        if (!event.currentTarget.matches(':focus-visible')) return;
+        if (trigger.current?.source === 'pointer' || !event.currentTarget.matches(':focus-visible')) return;
+        trigger.current = { element: event.currentTarget, source: 'keyboard' };
         const rect = event.currentTarget.getBoundingClientRect();
         cursor.current = { x: rect.right, y: rect.bottom };
         setState({ value, scope: scopeKey });
       },
-      onBlur: hide,
+      onBlur: (event) => {
+        if (trigger.current?.element === event.currentTarget && trigger.current.source === 'keyboard') hide();
+      },
       onKeyDown: (event) => {
         if (event.key === 'Escape') hide();
       },
@@ -66,20 +95,24 @@ export function CursorFollowCard({
   badge,
   subtitle,
   children,
+  visible = true,
 }: {
   cardRef: RefObject<HTMLDivElement>;
   title?: ReactNode;
   badge?: ReactNode;
   subtitle?: ReactNode;
   children?: ReactNode;
+  visible?: boolean;
 }) {
   const { token } = theme.useToken();
+  if (typeof document === 'undefined') return null;
 
   return createPortal(
     <div
       ref={cardRef}
       className={styles.popover}
       role="tooltip"
+      hidden={!visible}
       style={{
         background: token.colorBgElevated,
         color: token.colorText,
@@ -96,5 +129,5 @@ export function CursorFollowCard({
       {children}
     </div>,
     document.body,
-  );
+  ) as ReactNode;
 }
