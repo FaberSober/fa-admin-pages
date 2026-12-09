@@ -9,6 +9,7 @@ export * from './echarts';
 export * from './excel';
 export * from './exception';
 export * from './file';
+export * from './folder-tree';
 export * from './form';
 export * from './grid';
 export * from './helper';
