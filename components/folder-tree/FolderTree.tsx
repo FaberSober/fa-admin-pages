@@ -2,7 +2,7 @@ import { DeleteOutlined, FolderAddOutlined, FolderOutlined, SettingOutlined } fr
 import { Button, Popconfirm, Tooltip, Tree, message } from 'antd';
 import { useEffect, useMemo, useRef, useState, type Key, type ReactNode } from 'react';
 import { folderDropChanges, type FolderTreeNode } from './folderTreeDrop';
-import type { TreeData, TreeDataController } from './useTreeData';
+import type { TreeDataController } from './useTreeData';
 import './FolderTree.scss';
 
 export interface FolderTreePinnedItem {
@@ -12,10 +12,16 @@ export interface FolderTreePinnedItem {
   icon?: ReactNode;
 }
 
+export interface FolderTreeEntry<T> extends FolderTreeNode {
+  sourceData: T;
+  children?: FolderTreeEntry<T>[];
+}
+
+type FolderTreeApi<T> = Pick<TreeDataController<T>['api'], 'remove'> & Partial<Pick<TreeDataController<T>['api'], 'changePos'>>;
+
 export interface FolderTreeProps<T> {
   title?: ReactNode;
-  /** useTreeData(api) 的返回值，节点加载、删除、拖拽排序均基于其中的 BaseTreeApi */
-  tree: TreeDataController<T>;
+  tree: { nodes: FolderTreeEntry<T>[]; api: FolderTreeApi<T>; reload: () => Promise<void> };
   /** 当前选中的节点 id；与 pinned 项的 value 比较 */
   value?: number;
   onChange: (value: number | undefined) => void;
@@ -23,11 +29,13 @@ export interface FolderTreeProps<T> {
   pinned?: FolderTreePinnedItem[];
   /** 节点右侧计数 */
   countOf?: (node: T) => number | undefined;
+  renderNodeMeta?: (node: T) => ReactNode;
   onCreate?: (parentId: number) => void;
   onEdit?: (node: T) => void;
   /** 删除成功后回调 */
-  onRemoved?: (id: number) => void;
-  /** 是否允许拖拽排序/移动，默认允许 */
+  onRemoved?: (id: number) => void | Promise<void>;
+  onMoved?: () => void | Promise<void>;
+  /** 是否允许拖拽排序/移动，API 提供 changePos 时默认允许 */
   draggable?: boolean;
 }
 
@@ -43,9 +51,11 @@ export default function FolderTree<T>({
   onChange,
   pinned = [],
   countOf,
+  renderNodeMeta,
   onCreate,
   onEdit,
   onRemoved,
+  onMoved,
   draggable = true,
 }: FolderTreeProps<T>) {
   const { nodes, api, reload } = tree;
@@ -63,7 +73,7 @@ export default function FolderTree<T>({
   const isPinnedValue = pinned.some((item) => item.value === value);
 
   const treeData = useMemo(() => {
-    const build = (items: TreeData<T>): any[] =>
+    const build = (items: FolderTreeEntry<T>[]): any[] =>
       items.map((node) => ({
         key: String(node.id),
         children: build(node.children || []),
@@ -71,7 +81,8 @@ export default function FolderTree<T>({
           <div className="fa-folder-tree-node">
             <span className="fa-folder-tree-title" title={node.name}>
               <FolderOutlined className="fa-folder-tree-icon" />
-              <span>{node.name}</span>
+              <span className="fa-folder-tree-name">{node.name}</span>
+              {renderNodeMeta?.(node.sourceData)}
             </span>
             <span
               role="toolbar"
@@ -98,16 +109,17 @@ export default function FolderTree<T>({
         ),
       }));
     return build(nodes);
-  }, [nodes, countOf, onCreate, onEdit]);
+  }, [nodes, countOf, renderNodeMeta, onCreate, onEdit, onRemoved, api, reload]);
 
   async function handleRemove(id: number) {
     await api.remove(id);
     message.success('目录已删除');
     await reload();
-    onRemoved?.(id);
+    await onRemoved?.(id);
   }
 
   async function handleDrop(info: any) {
+    if (!draggable || moving || !api.changePos) return;
     const parts = String(info.node.pos).split('-');
     const position = info.dropPosition - Number(parts[parts.length - 1]);
     const changes = folderDropChanges(
@@ -123,9 +135,10 @@ export default function FolderTree<T>({
     try {
       await api.changePos(changes);
       if (!info.dropToGap) setExpandedKeys((keys) => [...new Set([...keys, info.node.key])]);
+      await reload();
+      await onMoved?.();
     } finally {
       setMoving(false);
-      await reload();
     }
   }
 
@@ -160,7 +173,7 @@ export default function FolderTree<T>({
             onExpand={setExpandedKeys}
             selectedKeys={!isPinnedValue && value !== undefined ? [String(value)] : []}
             onSelect={(keys) => keys.length > 0 && onChange(Number(keys[0]))}
-            draggable={draggable ? { icon: false, nodeDraggable: () => !moving } : false}
+            draggable={draggable && api.changePos ? { icon: false, nodeDraggable: () => !moving } : false}
             allowDrop={() => !moving}
             onDrop={handleDrop}
             treeData={treeData}

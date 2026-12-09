@@ -32,7 +32,7 @@ function walk(items: FolderTreeNode[], pid: number, visit: (item: FolderTreeNode
 }
 
 /**
- * 根据 antd Tree 的 onDrop 信息计算位置变更，仅返回父节点或序号发生变化的节点。
+ * 根据 antd Tree 的 onDrop 信息计算位置变更，重新编号顺序发生变化的同级节点。
  * @param position 相对放置节点的位置：-1 前，0 内，1 后
  */
 export function folderDropChanges<T extends FolderTreeNode>(
@@ -67,10 +67,15 @@ export function folderDropChanges<T extends FolderTreeNode>(
     target.siblings.splice(target.index + (position < 0 ? 0 : 1), 0, moving);
   }
 
-  const changes: FolderTreePosChange[] = [];
+  const reorderedParents = new Set<number>();
   walk(tree, 0, (item, pid, index) => {
     const old = before.get(item.id);
-    if (!old || old.pid !== pid || old.index !== index) changes.push({ key: String(item.id), pid: String(pid), index });
+    if (!old || old.pid !== pid || old.index !== index) reorderedParents.add(pid);
+  });
+  // 旧排序号可能不连续，保存受影响的一组兄弟节点才能保证重新读取后的顺序。
+  const changes: FolderTreePosChange[] = [];
+  walk(tree, 0, (item, pid, index) => {
+    if (reorderedParents.has(pid)) changes.push({ key: String(item.id), pid: String(pid), index });
   });
   return changes;
 }

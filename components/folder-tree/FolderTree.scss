@@ -78,7 +78,13 @@
 }
 
 .fa-folder-tree-icon {
+  flex-shrink: 0;
   color: var(--primary-color, #1677ff);
+}
+
+.fa-folder-tree-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .fa-folder-tree-actions {
