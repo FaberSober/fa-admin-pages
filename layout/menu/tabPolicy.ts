@@ -33,10 +33,21 @@ export function getTabCloseKeys(tabs: OpenTabsItem[], targetKey: string, scope: 
   );
 }
 
-export function reorderOpenTabs(tabs: OpenTabsItem[], activeKey: string, overKey: string): OpenTabsItem[] {
+export function setOpenTabPinned(tabs: OpenTabsItem[], key: string, pinned: boolean, homeTabKey?: string): OpenTabsItem[] {
+  const tab = tabs.find((item) => item.key === key);
+  if (!tab || key === homeTabKey || Boolean(tab.pinned) === pinned) return tabs;
+
+  const remaining = tabs.filter((item) => item.key !== key);
+  const firstUnpinned = remaining.findIndex((item) => !item.pinned);
+  remaining.splice(firstUnpinned < 0 ? remaining.length : firstUnpinned, 0, { ...tab, pinned });
+  return remaining;
+}
+
+export function reorderOpenTabs(tabs: OpenTabsItem[], activeKey: string, overKey: string, homeTabKey?: string): OpenTabsItem[] {
   const from = tabs.findIndex((tab) => tab.key === activeKey);
   const to = tabs.findIndex((tab) => tab.key === overKey);
-  if (from < 0 || to < 0 || from === to || tabs[from].pinned || tabs[to].pinned) return tabs;
+  if (from < 0 || to < 0 || from === to || activeKey === homeTabKey || overKey === homeTabKey) return tabs;
+  if (Boolean(tabs[from].pinned) !== Boolean(tabs[to].pinned)) return tabs;
   const next = [...tabs];
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved);

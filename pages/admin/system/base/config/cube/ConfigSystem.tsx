@@ -41,7 +41,7 @@ export default function ConfigSystem() {
 
   const loading = useApiLoading([configSysApi.getUrl('update')]);
   return (
-    <div className="fa-p12">
+    <div>
       <Form form={form} onFinish={onFinish} layout="vertical">
         <Row gutter={12}>
           <Col md={8}>

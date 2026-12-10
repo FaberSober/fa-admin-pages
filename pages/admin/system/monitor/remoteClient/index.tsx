@@ -3,11 +3,12 @@ import { BaseBizTable, BaseTableUtils, type Fa, type FaberTable, useTableQueryPa
 import useAutoRefresh from '@features/fa-admin-pages/hooks/useAutoRefresh';
 import { remoteClientApi } from '@features/fa-admin-pages/services';
 import type { RemoteClient } from '@features/fa-admin-pages/types';
-import { Alert, Button, Tag } from 'antd';
+import { Button, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
 import RemoteLogViewer from './components/RemoteLogViewer';
 import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
+import CompactSystemListHelp from '../../base/CompactSystemListHelp';
 
 const formatTime = (value: number | string | null | undefined) => {
   if (value == null || value === '') return '-';
@@ -57,7 +58,11 @@ export default function RemoteClientList() {
     <CompactSystemList
       title="在线调试"
       query={null}
-      summary={<Alert type="info" showIcon title="仅显示已登录且仍有 WebSocket 心跳的客户端；App 进入后台或断开连接后会离线。页面每 5 秒自动刷新一次。" />}
+      titleExtra={
+        <CompactSystemListHelp title="在线调试说明">
+          <div>仅显示已登录且仍有 WebSocket 心跳的客户端；App 进入后台或断开连接后会离线。页面每 5 秒自动刷新一次。</div>
+        </CompactSystemListHelp>
+      }
     >
       <BaseBizTable<RemoteClient.Client>
         className="fa-system-list-table"

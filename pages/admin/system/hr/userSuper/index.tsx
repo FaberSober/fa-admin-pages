@@ -1,4 +1,3 @@
-import React from 'react';
 import UserList from '../user/cube/UserList';
 
 /**
@@ -9,9 +8,5 @@ import UserList from '../user/cube/UserList';
  * @date 2026-04-28 15:24:17
  */
 export default function UserSuperManage() {
-  return (
-    <div className="fa-full-content-p12">
-      <UserList superMode />
-    </div>
-  );
+  return <UserList superMode />;
 }

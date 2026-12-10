@@ -14,7 +14,7 @@
   }
 
   .ant-picker-range {
-    width: 440px;
+    width: 368px;
     max-width: 100%;
   }
 
@@ -41,7 +41,11 @@
 
   .fa-auth-del-btn.ant-btn {
     --fa-del-padding-inline: 4px;
-    gap: 2px;
+
+    // 删除中由按钮文字提示，避免加载图标挤占操作列宽度。
+    .ant-btn-loading-icon {
+      display: none;
+    }
   }
 
   .fa-log-api-view {

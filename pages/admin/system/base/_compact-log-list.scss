@@ -1,6 +1,6 @@
 @mixin compact-log-list($root) {
   #{$root} {
-    --fa-compact-log-selection-inset: 12px;
+    --fa-compact-log-inline-inset: 12px;
     --fa-condition-query-button-padding: 10px;
     --fa-biz-table-total-font-size: var(--fa-control-font-size);
     --fa-compact-log-table-header: color-mix(in srgb, var(--fa-bg-color) 94%, var(--fa-text-color));
@@ -23,7 +23,8 @@
     flex: none;
     justify-content: space-between;
     min-height: var(--fa-query-area-height);
-    padding: 4px var(--fa-control-padding-inline);
+    padding-block: 4px;
+    padding-inline: var(--fa-compact-log-inline-inset) var(--fa-control-padding-inline);
     border-bottom: 1px solid var(--fa-border-color);
     background: color-mix(in srgb, var(--fa-bg-color) 97%, var(--fa-text-color));
 
@@ -44,8 +45,21 @@
   }
 
   #{$root} > div > .fa-full-content > .fa-biz-table-toolbar {
-    padding: 0 12px 0 var(--fa-compact-log-selection-inset);
+    padding-block: 0;
+    padding-inline: var(--fa-compact-log-inline-inset) 12px;
     border-bottom: 1px solid var(--fa-border-color);
+
+    > .fa-biz-table-query:first-child {
+      padding-inline-start: 0;
+
+      .fa-condition-query-scene.ant-btn {
+        border-color: var(--fa-border-color);
+
+        &:not(:hover, :active) {
+          background-color: var(--fa-compact-log-table-header);
+        }
+      }
+    }
   }
 
   #{$root} .fa-biz-table-total-value {
@@ -71,9 +85,8 @@
       font-weight: 600;
     }
 
-    .ant-table-thead > tr > th.ant-table-selection-column,
-    .ant-table-tbody > tr > td.ant-table-selection-column {
-      padding-inline-start: var(--fa-compact-log-selection-inset);
+    .ant-table .ant-table-container :is(.ant-table-thead, .ant-table-tbody) > tr > .ant-table-selection-column {
+      padding-inline-start: var(--fa-compact-log-inline-inset);
       text-align: start;
     }
 
@@ -97,14 +110,16 @@
       border-top: 1px solid var(--fa-border-color);
       background: color-mix(in srgb, var(--fa-bg-color) 97%, var(--fa-text-color));
     }
+  }
 
+  :is(#{$root}-table, #{$root}-footer) {
     .ant-pagination-total-text {
       font-size: var(--fa-biz-table-total-font-size);
-    }
 
-    .ant-pagination-total-text a {
-      margin-inline: 4px;
-      color: inherit;
+      a {
+        margin-inline: 4px;
+        color: inherit;
+      }
     }
 
     .ant-pagination-item-active a {

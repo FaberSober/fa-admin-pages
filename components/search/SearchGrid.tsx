@@ -25,34 +25,27 @@ export default function SearchGrid({ children, btns, defaultCount = 3, minItemWi
 
   // 控制显示数量
   const visibleChildren = expand ? childArray : childArray.slice(0, defaultCount);
+  const hasAdvanced = childArray.length > defaultCount;
+  const actions = (
+    <Space>
+      {btns}
+      {hasAdvanced && (
+        <Button
+          type="link"
+          aria-expanded={expand}
+          onClick={() => setExpand((value) => !value)}
+        >
+          <span>{expand ? <>收起 <UpOutlined /></> : <>展开 <DownOutlined /></>}</span>
+        </Button>
+      )}
+    </Space>
+  );
 
   return (
     <Form className={`fa-search-grid fa-form-m0 ${className || ''}`} style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${minItemWidth}px, 1fr))`, ...style }} labelCol={{ span: 8 }} {...props}>
       {visibleChildren}
 
-      <div
-        style={{
-          // gridColumn: `${grid} / span 1`,
-          // justifySelf: 'end', // 让按钮区域靠右
-        }}
-      >
-        <Space>
-          {btns}
-          {childArray.length > defaultCount && (
-            <Button type="link" onClick={() => setExpand(!expand)}>
-              {expand ? (
-                <span>
-                  收起 <UpOutlined />
-                </span>
-              ) : (
-                <span>
-                  展开 <DownOutlined />
-                </span>
-              )}
-            </Button>
-          )}
-        </Space>
-      </div>
+      <div>{actions}</div>
     </Form>
   );
 }

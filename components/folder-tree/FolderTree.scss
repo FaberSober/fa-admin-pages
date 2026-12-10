@@ -5,7 +5,8 @@
 }
 
 .fa-folder-tree-header {
-  padding: 12px 12px 10px;
+  min-height: var(--fa-query-area-height);
+  padding: 4px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -15,11 +16,19 @@
 }
 
 .fa-folder-tree-body {
+  --fa-folder-tree-switcher-width: 20px;
+  --fa-folder-tree-node-inset: 4px;
+
   flex: 1;
   min-width: 0;
   overflow-x: hidden;
   overflow-y: auto;
   padding: 8px 6px;
+
+  &.is-flat {
+    --fa-folder-tree-switcher-width: 0px;
+    --fa-folder-tree-node-inset: 10px;
+  }
 }
 
 .fa-folder-tree-pinned {
@@ -33,6 +42,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 10px;
+  padding-inline-start: calc(var(--fa-folder-tree-switcher-width) + var(--fa-folder-tree-node-inset));
   border-radius: 6px;
   cursor: pointer;
   font-size: 13px;
@@ -51,6 +61,25 @@
 }
 
 .fa-folder-tree-items {
+  &.ant-tree {
+    .ant-tree-indent-unit {
+      width: 14px;
+    }
+
+    .ant-tree-switcher {
+      width: var(--fa-folder-tree-switcher-width);
+      margin-inline-end: 0;
+
+      &::before {
+        width: 100%;
+      }
+    }
+
+    .ant-tree-node-content-wrapper {
+      padding-inline-start: var(--fa-folder-tree-node-inset);
+    }
+  }
+
   .ant-tree-treenode,
   .ant-tree-node-content-wrapper {
     min-width: 0;

@@ -6,14 +6,20 @@ describe('管理端页面密度', () => {
     expect(resolvePageDensity(value)).toBe('compact');
   });
 
+  it('仅在紧凑档缩小表格单元格的横向内边距', () => {
+    expect(getPageDensityCssVariables('compact')['--fa-table-cell-padding-inline']).toBe('8px');
+    expect(getPageDensityCssVariables('standard')['--fa-table-cell-padding-inline']).toBe('var(--fa-control-padding-inline)');
+    expect(getPageDensityCssVariables('spacious')['--fa-table-cell-padding-inline']).toBe('var(--fa-control-padding-inline)');
+  });
+
   it.each([
-    ['compact', 24, 28, 36, 12, 13, 32],
-    ['standard', 28, 32, 40, 13, 14, 36],
-    ['spacious', 32, 36, 44, 14, 15, 40],
-  ] as const)('为 %s 同步控件和表格字号，并保留既有高度', (value, controlHeightSM, controlHeight, controlHeightLG, fontSizeSM, fontSize, rowHeight) => {
+    ['compact', 24, 28, 36, 12, 13, 32, 12],
+    ['standard', 28, 32, 40, 13, 14, 36, 24],
+    ['spacious', 32, 36, 44, 14, 15, 40, 24],
+  ] as const)('为 %s 应用控件尺寸、表格密度和表单间距', (value, controlHeightSM, controlHeight, controlHeightLG, fontSizeSM, fontSize, rowHeight, formItemMarginBottom) => {
     const density = resolvePageDensity(value);
     expect(density).toBe(value);
-    expect(pageDensityTokens[density]).toMatchObject({ controlHeightSM, controlHeight, controlHeightLG, fontSizeSM, fontSize });
+    expect(pageDensityTokens[density]).toMatchObject({ controlHeightSM, controlHeight, controlHeightLG, fontSizeSM, fontSize, formItemMarginBottom });
     expect(getPageDensityCssVariables(density)).toMatchObject({
       '--fa-control-height': `${controlHeight}px`,
       '--fa-control-font-size': `${fontSize}px`,

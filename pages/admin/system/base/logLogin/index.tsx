@@ -103,6 +103,7 @@ export default function LogLoginList() {
         <BaseBizTable
           biz={biz}
           className="fa-log-login-table"
+          scrollbarPosition="bottom"
           columnConfigInToolbar
           topBtns={
             <Button className="fa-log-login-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>

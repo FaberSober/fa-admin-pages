@@ -1,8 +1,7 @@
-import React, { useContext } from 'react';
+import { useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { SITE_INFO } from '@/configs';
 import { ConfigLayoutContext } from '../../config/context/ConfigLayoutContext';
-import MenuLayoutContext from '../context/MenuLayoutContext';
 import SystemLogo from '@features/fa-admin-pages/components/icons/SystemLogo';
 
 /**
@@ -11,18 +10,14 @@ import SystemLogo from '@features/fa-admin-pages/components/icons/SystemLogo';
  */
 export default function Logo() {
   const { systemConfig } = useContext(ConfigLayoutContext);
-  const { collapse } = useContext(MenuLayoutContext)
   return (
-    <Link 
-      to={SITE_INFO.HOME_LINK} 
+    <Link
+      to={SITE_INFO.HOME_LINK}
       className="fa-menu-logo"
-      style={{ 
-        // width: collapse ? 44 : undefined,
-        // minWidth: collapse ? 44 : 200,
-      }}
+      aria-label={`${systemConfig.title} 首页`}
     >
-      <SystemLogo fileId={systemConfig.logo} alt="logo" className="fa-menu-logo-img" />
-      {!collapse && <span className="fa-menu-logo-title">{systemConfig.title}</span>}
+      <SystemLogo fileId={systemConfig.logo} alt="" className="fa-menu-logo-img" />
+      <span className="fa-menu-logo-title" title={systemConfig.title}>{systemConfig.title}</span>
     </Link>
   );
 }

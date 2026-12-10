@@ -1,4 +1,5 @@
 import {
+  DownOutlined,
   IdcardOutlined,
   LogoutOutlined,
   MailOutlined,
@@ -156,7 +157,7 @@ export default function UserAvatar() {
   return (
     <>
       <Popover
-        placement="bottom"
+        placement="bottomRight"
         trigger="click"
         open={popoverOpen}
         onOpenChange={setPopoverOpen}
@@ -168,13 +169,12 @@ export default function UserAvatar() {
           },
         }}
       >
-        <div className="fa-user-avatar">
-          <Avatar size={32} src={user.img ? fileSaveApi.genLocalGetFilePreview(user.img) : undefined} alt={displayName}>
+        <button type="button" className="fa-user-avatar" aria-label={`${displayName}，账户菜单`} aria-expanded={popoverOpen}>
+          <Avatar size={28} src={user.img ? fileSaveApi.genLocalGetFilePreview(user.img) : undefined} alt="">
             {displayName.slice(0, 1)}
           </Avatar>
-          <div className="fa-user-online-badge" />
-          {/* <span style={{ marginLeft: 12 }}>{user?.name}</span> */}
-        </div>
+          <DownOutlined className="fa-user-avatar-arrow" aria-hidden="true" />
+        </button>
       </Popover>
       <UserAppearanceSettings open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </>

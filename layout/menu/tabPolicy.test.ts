@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OpenTabsItem } from './context/MenuLayoutContext';
-import { getCloseableTabKeys, getTabCloseKeys, normalizeOpenTabs, reorderOpenTabs } from './tabPolicy';
+import { getCloseableTabKeys, getTabCloseKeys, normalizeOpenTabs, reorderOpenTabs, setOpenTabPinned } from './tabPolicy';
 import { createTabLeaveGuards } from './tabLeaveGuards';
 
 const home: OpenTabsItem = { key: 'home', path: '/admin/home/desktop', name: '工作台', pinned: true, closeable: false };
@@ -93,5 +93,29 @@ describe('固定入口与拖动排序', () => {
   it('业务标签可以正常交换顺序，工作台保持首位', () => {
     expect(reorderOpenTabs(tabs, 'editor', 'monitor')).toEqual([home, editor, monitor]);
     expect(tabs).toEqual([home, monitor, editor]);
+  });
+
+  it('固定标签追加到固定区末尾，取消固定后回到普通区首位', () => {
+    const pinnedMonitor = { ...monitor, pinned: true };
+    const pinnedEditor = { ...editor, pinned: true };
+    const ordinary = { ...editor, key: 'ordinary' };
+    const initial = [home, pinnedMonitor, ordinary, editor];
+    const afterPin = setOpenTabPinned(initial, editor.key, true, home.key);
+    expect(afterPin).toEqual([home, pinnedMonitor, pinnedEditor, ordinary]);
+    expect(setOpenTabPinned(afterPin, monitor.key, false, home.key)).toEqual([home, pinnedEditor, { ...monitor, pinned: false }, ordinary]);
+    expect(setOpenTabPinned(afterPin, home.key, false, home.key)).toBe(afterPin);
+  });
+
+  it('固定区可以单独排序，刷新后保留顺序和固定状态', () => {
+    const pinnedMonitor = { ...monitor, pinned: true };
+    const pinnedEditor = { ...editor, pinned: true };
+    const ordinary = { ...editor, key: 'ordinary' };
+    const current = [home, pinnedMonitor, pinnedEditor, ordinary];
+    const reordered = reorderOpenTabs(current, editor.key, monitor.key, home.key);
+    const restored = normalizeOpenTabs(JSON.parse(JSON.stringify(reordered)), home);
+    expect(restored).toEqual([home, pinnedEditor, pinnedMonitor, ordinary]);
+    expect(reorderOpenTabs(current, editor.key, home.key, home.key)).toBe(current);
+    expect(reorderOpenTabs(current, editor.key, ordinary.key, home.key)).toBe(current);
+    expect(getCloseableTabKeys(restored, restored.map((tab) => tab.key))).toEqual([ordinary.key]);
   });
 });

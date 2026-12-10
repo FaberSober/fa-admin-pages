@@ -8,7 +8,7 @@ export interface OpenTabsItem {
   name: string; // 名称
   type?: 'iframe' | 'inner'; // 打开页面类型，默认为inner
   closeable?: boolean; // 是否可以关闭
-  pinned?: boolean; // 固定在标签栏左侧，不参与关闭和拖动排序
+  pinned?: boolean; // 固定在标签栏左侧，不参与关闭
   icon?: string | ReactNode; // 图标标识
   linkMenuId?: string; // 对应需要打开的菜单ID
   linkCurrentMenu?: boolean; // TODO 打开tab时是否关联当前菜单，默认设置为true，功能需要开发
@@ -33,9 +33,10 @@ export interface MenuLayoutContextProps {
   menuContentFull?: boolean; // 是否网页内全屏
   setMenuContentFull: (v: boolean) => void;
   openTabs: OpenTabsItem[]; // 打开的菜单历史记录
+  homeTabKey?: string; // 工作台是固定区内不可移动的入口
   curTab: OpenTabsItem | undefined; // 当前选中的tab
   setCurTab: (v: OpenTabsItem | undefined) => void;
-  setOpenTabs: (v: OpenTabsItem[]) => void;
+  setOpenTabs: (v: React.SetStateAction<OpenTabsItem[]>) => void;
   addTab: (tab: OpenTabsItem) => void; // 添加新的tab
   closeTabs?: (keys: string[]) => void;
   registerTabLeaveGuard?: (key: string, guard: () => Promise<boolean>) => () => void;

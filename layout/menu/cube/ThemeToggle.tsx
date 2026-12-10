@@ -13,12 +13,13 @@ import './ThemeToggle.scss'
 export default function ThemeToggle() {
   const { themeDark, setThemeDark } = useContext(ThemeLayoutContext);
 
-  function handleToggle(e: React.MouseEvent<HTMLAnchorElement>) {
+  function handleToggle(e: React.MouseEvent<HTMLButtonElement>) {
     const nextDark = !themeDark;
 
     // 1. 获取点击坐标
-    const x = e.clientX;
-    const y = e.clientY;
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const x = e.detail ? e.clientX : bounds.left + bounds.width / 2;
+    const y = e.detail ? e.clientY : bounds.top + bounds.height / 2;
 
     // 2. 计算扩散半径（点击点到屏幕最远角的距离）
     const endRadius = Math.hypot(
@@ -56,9 +57,9 @@ export default function ThemeToggle() {
   return (
     <div className="fa-flex-center">
       <Tooltip title={themeDark ? '切换亮色' : '切换暗色'} placement="bottomRight">
-        <a className="fa-menu-anim-button" onClick={handleToggle}>
+        <button type="button" className="fa-menu-anim-button" aria-label={themeDark ? '切换亮色' : '切换暗色'} onClick={handleToggle}>
           {themeDark ? <FaIconPro icon="mdi:weather-sunny" /> : <FaIconPro icon="mdi:weather-night" />}
-        </a>
+        </button>
       </Tooltip>
     </div>
   );

@@ -2,6 +2,9 @@
   --fa-department-table-columns: minmax(196px, 2fr) 68px 96px 44px minmax(80px, 0.75fr) 146px 146px 166px;
   --fa-department-table-min-width: 1050px;
   --fa-department-indent-size: 28px;
+  --fa-department-leading-inset: 12px;
+  --fa-department-switcher-size: 20px;
+  --fa-department-tree-inset: calc(var(--fa-department-leading-inset) - (var(--fa-department-indent-size) - var(--fa-department-switcher-size)) / 2);
   --fa-department-panel: color-mix(in srgb, var(--fa-bg-color) 96%, var(--fa-text-color));
   --fa-department-divider: color-mix(in srgb, var(--fa-border-color) 80%, var(--fa-bg-color));
   --fa-department-link: var(--fa-bg-color-highlight);
@@ -32,7 +35,8 @@
     flex: none;
     gap: 8px 12px;
     min-height: 52px;
-    padding: 8px 16px;
+    padding-block: 8px;
+    padding-inline: var(--fa-department-leading-inset) 16px;
     border-bottom: 1px solid var(--fa-department-divider);
   }
 
@@ -123,7 +127,7 @@
     column-gap: 8px;
     min-width: var(--fa-department-table-min-width);
     min-height: var(--fa-table-row-height);
-    padding: 0 16px 0 36px;
+    padding-inline: calc(var(--fa-department-tree-inset) + var(--fa-department-indent-size) + 8px) 16px;
     border-bottom: 1px solid var(--fa-department-divider);
     color: var(--fa-subtitle-color);
     font-size: var(--fa-font-size-sm);
@@ -201,8 +205,9 @@
   .ant-tree-switcher > .fa-department-switcher-icon {
     display: grid;
     place-items: center;
-    width: 20px;
-    height: 20px;
+    box-sizing: border-box;
+    width: var(--fa-department-switcher-size);
+    height: var(--fa-department-switcher-size);
     border: 1px solid var(--fa-border-color);
     border-radius: 6px;
     color: var(--fa-subtitle-color);
@@ -228,6 +233,7 @@
     min-height: var(--fa-table-row-height);
     border-bottom: 1px solid var(--fa-department-divider);
     padding: 0;
+    padding-inline-start: var(--fa-department-tree-inset);
     margin-bottom: 0;
   }
 

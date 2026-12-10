@@ -3,22 +3,21 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
-  width: 44px;
-  border-radius: 50%;
-  overflow: hidden;
-  position: relative;
+  gap: 4px;
+  height: 36px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fa-text-color);
 
-  img {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    object-fit: cover;
+  .ant-avatar {
+    background-color: var(--primary-color);
+    color: #fff;
   }
 
-  .fa-user-online-badge {
-    right: 6px;
-    bottom: 6px;
+  .fa-user-avatar-arrow {
+    font-size: 10px;
   }
 }
 

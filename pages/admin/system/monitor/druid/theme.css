@@ -1,0 +1,51 @@
+html[data-fa-druid-dark] {
+  color-scheme: dark;
+  background: var(--fa-bg-color);
+
+  body {
+    background: var(--fa-bg-color);
+    color: var(--fa-text-color);
+  }
+
+  .container > .content,
+  .well,
+  .modal,
+  .popover,
+  .dropdown-menu {
+    background: var(--fa-bg-color1);
+    color: var(--fa-text-color);
+    border-color: var(--fa-border-color);
+  }
+
+  legend,
+  .table th,
+  .table td,
+  .table-bordered,
+  .table-bordered th,
+  .table-bordered td {
+    color: var(--fa-text-color);
+    border-color: var(--fa-border-color);
+  }
+
+  .table-striped tbody tr:nth-child(odd) > td,
+  .table-striped tbody tr:nth-child(odd) > th,
+  .table tbody tr:hover > td,
+  .table tbody tr:hover > th {
+    background: var(--fa-bg-color2);
+  }
+
+  a,
+  .dropdown-menu a {
+    color: var(--fa-text-color-selected);
+  }
+
+  input,
+  select,
+  textarea,
+  .btn:not(.btn-primary) {
+    background: var(--fa-bg-color2);
+    color: var(--fa-text-color);
+    border-color: var(--fa-border-color);
+    text-shadow: none;
+  }
+}

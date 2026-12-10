@@ -3,6 +3,7 @@
   --fa-menu-table-min-width: 1000px;
   --fa-menu-indent-size: 24px;
   --fa-menu-checkbox-column: 34px;
+  --fa-menu-leading-inset: calc((var(--fa-menu-checkbox-column) - var(--ant-control-interactive-size, 16px)) / 2);
   --fa-menu-panel: color-mix(in srgb, var(--fa-bg-color) 96%, var(--fa-text-color));
   --fa-menu-divider: color-mix(in srgb, var(--fa-border-color) 80%, var(--fa-bg-color));
   --fa-menu-action-color: var(--fa-bg-color-highlight);
@@ -33,7 +34,8 @@
     flex-wrap: wrap;
     gap: 8px 12px;
     min-height: 48px;
-    padding: 8px 16px;
+    padding-block: 8px;
+    padding-inline: var(--fa-menu-leading-inset) 16px;
     border-bottom: 1px solid var(--fa-menu-divider);
   }
 
@@ -152,7 +154,7 @@
   .fa-menu-table-head__checkbox,
   .fa-menu-tree .ant-tree-treenode > .ant-tree-checkbox {
     position: absolute;
-    inset-inline-start: calc((var(--fa-menu-checkbox-column) - var(--ant-control-interactive-size, 16px)) / 2);
+    inset-inline-start: var(--fa-menu-leading-inset);
     inset-block-start: 50%;
     transform: translateY(-50%);
     margin: 0;

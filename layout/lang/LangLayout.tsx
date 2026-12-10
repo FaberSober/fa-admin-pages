@@ -63,7 +63,7 @@ const customizeRenderEmpty = () => (
 export default function LangLayout({ children }: Fa.BaseChildProps) {
   const { colorPrimary, themeDark } = useContext(ThemeLayoutContext);
   const { pageDensity } = useContext(PageDensityContext);
-  const densityTokens = pageDensityTokens[pageDensity];
+  const { formItemMarginBottom, ...densityTokens } = pageDensityTokens[pageDensity];
   const [locale, setLocale] = useState('zh_CN');
 
   return (
@@ -91,6 +91,9 @@ export default function LangLayout({ children }: Fa.BaseChildProps) {
             colorBgContainer: themeDark ? 'var(--fa-bg-color)' : '#FFF',
           },
           components: {
+            Form: {
+              itemMarginBottom: formItemMarginBottom,
+            },
             Button: {
               fontWeight: 500,
               paddingInlineSM: 8,

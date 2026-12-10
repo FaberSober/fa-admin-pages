@@ -14,6 +14,7 @@ import './MenuSearch.scss';
 export default function MenuSearch() {
   const { menuList, setMenuSelPath } = useContext(MenuLayoutContext);
   const { colorPrimary } = useContext(ThemeLayoutContext);
+  const shortcut = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl+K';
 
   const [open, setOpen] = useState(false);
   const [keyword, setKeyword] = useState('');
@@ -99,19 +100,24 @@ export default function MenuSearch() {
   return (
     <>
       {/* 顶部工具栏搜索按钮 */}
-      <div className="menu-search-trigger" onClick={handleOpen} title="搜索菜单 (⌘K)">
-        <SearchOutlined className="menu-search-trigger__icon" />
-        <span className="menu-search-trigger__text">搜索</span>
-        <span className="menu-search-trigger__shortcut">
-          <kbd>⌘</kbd>
-          <kbd>K</kbd>
-        </span>
-      </div>
+      <button
+        type="button"
+        className="menu-search-trigger"
+        aria-label="搜索菜单 / 功能"
+        aria-keyshortcuts="Control+K Meta+K"
+        title={`搜索菜单 (${shortcut})`}
+        onClick={handleOpen}
+      >
+        <SearchOutlined className="menu-search-trigger__icon" aria-hidden="true" />
+        <span className="menu-search-trigger__text">搜索菜单 / 功能</span>
+        <kbd className="menu-search-trigger__shortcut">{shortcut}</kbd>
+      </button>
 
       {/* 搜索弹窗遮罩 - Portal 挂载到 body，脱离父级 stacking context */}
       {open && createPortal(
-        <div className="menu-search-mask" onClick={handleClose}>
-          <div className="menu-search-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="menu-search-mask">
+          <button type="button" className="menu-search-mask__dismiss" tabIndex={-1} aria-label="关闭搜索" onClick={handleClose} />
+          <div className="menu-search-modal">
             {/* 搜索框 */}
             <div className="menu-search-modal__header">
               <SearchOutlined className="menu-search-modal__search-icon" />

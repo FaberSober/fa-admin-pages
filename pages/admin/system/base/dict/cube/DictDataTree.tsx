@@ -31,7 +31,7 @@ export default function DictDataTree({ dictId }: DictDataTreeProps) {
 
   const loadingTree = useApiLoading([dictDataApi.getUrl('allTree')]);
   return (
-    <div className="fa-full-content fa-flex-column fa-menu-div">
+    <div className="fa-full-content fa-flex-column fa-dict-data-tree">
       <Space className="fa-mb12">
         <Button onClick={refreshData} loading={loadingTree}>
           刷新
@@ -91,7 +91,7 @@ export default function DictDataTree({ dictId }: DictDataTreeProps) {
           showTopBtn={false}
           // @ts-ignore
           titleRender={(item: Fa.TreeNode<Admin.DictData, number> & { updating: boolean }) => (
-            <div className="fa-menu-item" style={{marginRight: -8}}>
+            <div className="fa-dict-data-tree-row" style={{marginRight: -8}}>
               <div style={{flex: 1}}>{item.sourceData.label}</div>
               <div style={{width: 200}}>
                 {item.sourceData.value}

@@ -156,7 +156,7 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
         </Button>
       )}
       {editBtn && (
-        <Button className="fa-user-row-action" type="text" size="small" loading={rolesLoading}>
+        <Button className="fa-table-row-action" type="text" size="small" loading={rolesLoading}>
           {rolesLoading ? '加载中' : '编辑'}
         </Button>
       )}

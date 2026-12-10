@@ -82,6 +82,7 @@ export default function FolderTree<T, Id extends string | number = number>({
   }, [nodes]);
 
   const isPinnedValue = pinned.some((item) => item.value === value);
+  const hasBranches = nodes.some((node) => Boolean(node.children?.length));
 
   type DataNode = Omit<TreeDataNode, 'key' | 'children'> & { key: Id; children: DataNode[] };
   const treeData = useMemo(() => {
@@ -187,7 +188,7 @@ export default function FolderTree<T, Id extends string | number = number>({
           </Space>
         </div>
       )}
-      <div className="fa-folder-tree-body">
+      <div className={hasBranches ? 'fa-folder-tree-body' : 'fa-folder-tree-body is-flat'}>
         {pinned.map((item) => (
           <button
             key={String(item.value)}

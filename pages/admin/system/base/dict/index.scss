@@ -1,4 +1,4 @@
-.fa-menu-div {
+.fa-dict-data-tree {
   .ant-tree-switcher {
     display: flex;
     align-items: center;
@@ -18,7 +18,7 @@
   }
 }
 
-.fa-menu-item {
+.fa-dict-data-tree-row {
   height: 38px;
   display: flex;
   flex-direction: row;
@@ -49,6 +49,9 @@
   height: 100%;
   min-width: 0;
   overflow: hidden;
+}
+
+.fa-dict-main-detail {
   padding: 16px;
 }
 
@@ -70,25 +73,10 @@
   overflow: hidden;
 }
 
-.fa-dict-toolbar,
-.fa-dict-query {
+.fa-dict-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
   min-width: 0;
-}
-
-.fa-dict-toolbar > .fa-dict-query {
-  flex: 1 1 32rem;
-}
-
-.fa-dict-query > .fa-dict-search {
-  flex: 0 1 220px;
-  min-width: min(100%, 160px);
-  margin: 0;
-}
-
-.fa-dict-transfer {
-  margin-inline-start: auto;
 }

@@ -3,6 +3,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Select, Space } from 'antd';
 import { BaseBizTable, BaseDrawer, BaseTableUtils, type FaberTable, FaHref, useTableQueryParams } from '@fa/ui';
 import type { Admin } from '@/types';
+import { SearchGrid } from '@features/fa-admin-pages/components';
 import { telemetryErrorEventApi as api } from '@features/fa-admin-pages/services';
 import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import ErrorEventView from './cube/ErrorEventView';
@@ -20,7 +21,11 @@ function TelemetryErrorEventListContent() {
   const { sorter } = queryParams;
   const columns: FaberTable.ColumnsProp<Admin.ClientErrorEvent>[] = [
     BaseTableUtils.genIdColumn('ID', 'id', 70, sorter),
-    { ...BaseTableUtils.genSimpleSorterColumn('应用', 'appId', 200, sorter), render: (_, record) => <TelemetryAppName appId={record.appId} /> },
+    {
+      ...BaseTableUtils.genSimpleSorterColumn('应用', 'appId', 200, sorter),
+      ellipsis: { showTitle: false },
+      render: (_, record) => <TelemetryAppName appId={record.appId} />,
+    },
     { ...BaseTableUtils.genSimpleSorterColumn('客户端', 'clientType', 110, sorter), render: (_, record) => telemetryLabel(clientTypes, record.clientType) },
     BaseTableUtils.genSimpleSorterColumn('Issue ID', 'issueId', 90, sorter),
     BaseTableUtils.genSimpleSorterColumn('异常类型', 'errorType', 140, sorter),
@@ -50,20 +55,27 @@ function TelemetryErrorEventListContent() {
     <CompactSystemList
       title={serviceName}
       query={
-        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
-          <Form.Item name="issueId" label="Issue ID"><Input allowClear style={{ width: 160 }} /></Form.Item>
-          <Form.Item name="appId" label="应用"><TelemetryAppSelect /></Form.Item>
-          <Form.Item name="clientType" label="客户端"><Select allowClear style={{ width: 120 }} options={clientTypes} /></Form.Item>
-          <Form.Item name="environment" label="环境"><Select allowClear placeholder="全部环境" style={{ width: 140 }} options={environments} /></Form.Item>
-          <Form.Item name="release" label="版本"><Input allowClear style={{ width: 160 }} /></Form.Item>
-          <Form.Item name="errorType" label="异常类型"><Input allowClear style={{ width: 160 }} /></Form.Item>
-          <Form.Item name="userId" label="用户"><Input allowClear style={{ width: 160 }} /></Form.Item>
-          <Form.Item name="sessionId" label="会话"><Input allowClear style={{ width: 160 }} /></Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
-            <Button onClick={() => { form.resetFields(); setFormValues({}); }}>重置</Button>
-          </Space>
-        </Form>
+        <SearchGrid
+          form={form}
+          layout="inline"
+          colon={false}
+          labelCol={{}}
+          className="fa-system-list-query"
+          style={{ display: 'flex', flex: '1 1 0', flexWrap: 'nowrap', justifyContent: 'safe flex-end', minHeight: 0, overflowX: 'auto' }}
+          onFinish={() => setFormValues(form.getFieldsValue(true))}
+          btns={
+            <>
+              <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
+              <Button onClick={() => { form.resetFields(); setFormValues({}); }}>重置</Button>
+            </>
+          }
+        >
+          <Form.Item name="appId" label="应用"><TelemetryAppSelect style={{ width: 200 }} /></Form.Item>
+          <Form.Item name="errorType" label="异常类型"><Input allowClear placeholder="如 TypeError" /></Form.Item>
+          <Form.Item name="clientType" label="客户端"><Select allowClear placeholder="全部客户端" options={clientTypes} /></Form.Item>
+          <Form.Item name="environment" label="环境"><Select allowClear placeholder="全部环境" options={environments} /></Form.Item>
+          <Form.Item name="release" label="版本"><Input allowClear placeholder="如 1.0.0" /></Form.Item>
+        </SearchGrid>
       }
     >
       <BaseBizTable

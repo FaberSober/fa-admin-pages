@@ -13,9 +13,9 @@ export default function FullScreenToggle() {
   return (
     <div className="fa-flex-center">
       <Tooltip title={isFullscreen ? '退出全屏' : '全屏'} placement="bottomRight">
-        <a className="fa-menu-anim-button" onClick={toggleFullscreen}>
+        <button type="button" className="fa-menu-anim-button" aria-label={isFullscreen ? '退出全屏' : '全屏'} onClick={toggleFullscreen}>
           {isFullscreen ? <FaIconPro icon="mdi:fullscreen-exit" /> : <FaIconPro icon="mdi:fullscreen" />}
-        </a>
+        </button>
       </Tooltip>
     </div>
   );

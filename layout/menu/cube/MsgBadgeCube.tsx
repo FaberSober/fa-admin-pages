@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import { useContext } from 'react';
 import { Badge, notification, Tooltip } from 'antd';
 import { BellOutlined } from '@ant-design/icons';
 import UserLayoutContext from '../../user/context/UserLayoutContext';
@@ -39,10 +39,10 @@ export default function MsgBadgeCube() {
         title="系统消息"
         triggerDom={(
           <Tooltip title="系统消息">
-            <div className="msg-badge-cube">
+            <button type="button" className="msg-badge-cube" aria-label={unreadCount ? `系统消息，${unreadCount} 条未读` : '系统消息'}>
               <BellOutlined />
-              <Badge size="small" count={unreadCount} />
-            </div>
+              {unreadCount > 0 && <Badge dot />}
+            </button>
           </Tooltip>
         )}
       >

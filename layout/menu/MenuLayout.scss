@@ -1,39 +1,170 @@
+.fa-menu-layout {
+  --fa-side-nav-collapsed-size: 36px;
+  --fa-side-nav-collapsed-inset: 4px;
+  --fa-side-nav-width: var(--fa-side-nav-drag-width, var(--fa-side-nav-expanded-width));
+
+  &[data-sidebar-resizing] {
+    cursor: col-resize;
+    user-select: none;
+
+    :is(.fa-menu-logo, .fa-side-nav) {
+      transition: none;
+    }
+  }
+
+  &[data-sidebar-collapsed='true'] {
+    --fa-side-nav-width: calc(var(--fa-side-nav-collapsed-size) + 2 * var(--fa-side-nav-collapsed-inset) + 1px);
+
+    .fa-menu-logo {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    .fa-menu-logo-title {
+      display: none;
+    }
+  }
+}
+
+.fa-menu-sidebar {
+  position: relative;
+  flex: none;
+  height: 100%;
+}
+
+.fa-menu-sidebar-resizer {
+  position: absolute;
+  // Ant Design increases sticky table layering based on the column count.
+  z-index: 100;
+  inset-block: 0;
+  inset-inline-end: -3px;
+  width: 6px;
+  margin: 0;
+  border: 0;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+
+  &:is(:hover, :focus-visible),
+  .fa-menu-layout[data-sidebar-resizing] & {
+    background: color-mix(in srgb, var(--primary-color) 45%, transparent);
+  }
+}
+
 .fa-menu-logo {
-  height: 46px;
-  padding: 0 12px;
-  display: flex;
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
-  // min-width: 200px;
+  gap: 8px;
+  height: 32px;
+  inline-size: var(--fa-side-nav-width);
+  padding-inline: 12px;
+  border-radius: 6px;
+  color: var(--fa-text-color);
   text-decoration: none;
-  transition: var(--fa-transition);
+  transition: inline-size 200ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .fa-menu-logo-img {
-  // width: 24px;
+  flex: 0 0 24px;
+  width: 24px;
   height: 24px;
+  object-fit: contain;
 }
 
 .fa-menu-logo-title {
-  color: var(--fa-text-color);
-  margin-left: 12px;
-  font-size: 20px;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .fa-menu-header {
-  z-index: 2;
-  height: 46px !important;
-  line-height: 46px !important;
-  padding: 0 !important;
+  --fa-menu-header-gap: 12px;
+
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  flex: 0 0 48px;
+  box-sizing: border-box;
+  height: 48px;
+  padding-inline-end: 12px;
   display: flex;
-  flex-direction: row;
   align-items: center;
+  color: var(--fa-text-color);
   background-color: var(--fa-bg-color);
 
-  .ant-menu-horizontal {
-    border-bottom: none;
+  &[hidden] {
+    display: none;
+  }
+
+  :is(a, button):focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  .fa-menu-top-item:focus-visible {
+    outline-offset: -2px;
+  }
+
+  > :is(.menu-search-trigger, .fa-menu-system-tools) {
+    margin-inline-start: var(--fa-menu-header-gap);
+  }
+
+  button.fa-menu-anim-button {
+    padding: 0;
+    border: 0;
+    background: transparent;
+
+    &:hover {
+      background: var(--fa-bg-color-hover);
+    }
+  }
+}
+
+[data-theme='dark'] .fa-menu-header {
+  background-color: #0c0e16;
+}
+
+.fa-menu-system-tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding-inline-start: 8px;
+}
+
+@media (max-width: 900px) {
+  .fa-menu-header {
+    --fa-menu-header-gap: 8px;
+  }
+
+  .fa-menu-logo-title {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .fa-menu-header {
+    --fa-menu-header-gap: 4px;
+    padding-inline: 6px;
+  }
+
+  .fa-menu-logo {
+    inline-size: auto;
+    padding-inline: 0;
+  }
+
+  .fa-menu-system-tools {
+    gap: 2px;
+    padding-inline-start: 4px;
   }
 }
 

@@ -1,6 +1,6 @@
 import { ReloadOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
-import React, { useContext } from 'react';
+import { useContext } from 'react';
 import MenuLayoutContext from '../context/MenuLayoutContext';
 
 /**
@@ -18,7 +18,7 @@ export default function MenuRefresh() {
 
   return (
     <div className='fa-flex-center'>
-      <Button type="text" icon={<ReloadOutlined />} onClick={() => reloadCurTab()} />
+      <Button type="text" aria-label="刷新当前页面" title="刷新当前页面" icon={<ReloadOutlined />} onClick={reloadCurTab} />
     </div>
   );
 }

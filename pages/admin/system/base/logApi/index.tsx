@@ -102,9 +102,8 @@ export default function LogApiList() {
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        // 同时容纳「查看」和带加载图标的「删除中」。
-        width: 128,
-        minWidth: 128,
+        width: 100,
+        minWidth: 100,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
@@ -184,6 +183,7 @@ export default function LogApiList() {
         <BaseBizTable
           biz={biz}
           className="fa-log-api-table"
+          scrollbarPosition="bottom"
           columnConfigInToolbar
           topBtns={
             <Button className="fa-log-api-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>

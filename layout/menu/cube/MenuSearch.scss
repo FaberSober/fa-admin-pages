@@ -2,21 +2,23 @@
 // 顶部工具栏触发按钮
 // ─────────────────────────────────────────────
 .menu-search-trigger {
-  display: flex;
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   height: 32px;
-  padding: 0 10px 0 10px;
-  border-radius: 16px;
+  padding-inline: 10px;
+  border-radius: 999px;
   background: var(--fa-bg-color2);
   border: 1px solid var(--fa-border-color);
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
   user-select: none;
   white-space: nowrap;
+  font: inherit;
 
   &:hover {
-    background: var(--fa-bg-color1);
+    background: var(--fa-bg-color-hover);
   }
 
   &__icon {
@@ -26,29 +28,31 @@
 
   &__text {
     font-size: 13px;
-    color: var(--fa-subtitle-color);
+    color: var(--fa-text-color);
   }
 
   &__shortcut {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    margin-left: 2px;
+    padding: 2px 5px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--fa-text-color);
+    background: var(--fa-bg-color-hover);
+    border-radius: 5px;
+  }
+}
 
-    kbd {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1px 5px;
-      min-width: 18px;
-      font-size: 11px;
-      font-family: inherit;
-      color: var(--fa-subtitle-color);
-      background: var(--fa-bg-grey);
-      border: 1px solid var(--fa-border-color);
-      border-radius: 4px;
-      line-height: 1.5;
-    }
+@media (max-width: 900px) {
+  .menu-search-trigger {
+    width: 32px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .menu-search-trigger__text,
+  .menu-search-trigger__shortcut {
+    display: none;
   }
 }
 
@@ -66,6 +70,14 @@
   padding-top: 80px;
   backdrop-filter: blur(2px);
   animation: ms-mask-in 0.15s ease;
+
+  &__dismiss {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
 }
 
 @keyframes ms-mask-in {
@@ -77,6 +89,7 @@
 // 弹窗
 // ─────────────────────────────────────────────
 .menu-search-modal {
+  position: relative;
   width: 580px;
   max-width: calc(100vw - 32px);
   border-radius: 10px;

@@ -82,5 +82,6 @@ export function TelemetryAppSelect(props: SelectProps<number>) {
 export function TelemetryAppName({ appId }: { appId: number }) {
   const { apps } = useApps();
   const app = apps.find(item => item.id === appId);
-  return <span title={`应用 ID：${appId}`}>{app ? `${app.appName}（${app.appCode}）` : `应用 #${appId}`}</span>;
+  const label = app ? `${app.appName}（${app.appCode}）` : `应用 #${appId}`;
+  return <span title={`${label}\n应用 ID：${appId}`}>{label}</span>;
 }

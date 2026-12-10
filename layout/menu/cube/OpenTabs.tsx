@@ -1,238 +1,271 @@
-import React, { useContext, useEffect, useRef } from 'react';
+import { CloseOutlined, DesktopOutlined, DownOutlined, FileOutlined, FullscreenExitOutlined, FullscreenOutlined, LeftOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons';
+import { closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
+import { Popover } from 'antd';
+import { type MouseEvent, useContext, useEffect, useRef, useState } from 'react';
 import { Menu, useContextMenu } from 'react-contexify';
 import 'react-contexify/ReactContexify.css';
 import MenuLayoutContext, { type OpenTabsItem } from '../context/MenuLayoutContext';
-import './OpenTabs.scss';
-import { AppstoreOutlined, CloseOutlined, FullscreenExitOutlined, FullscreenOutlined, HomeOutlined, ReloadOutlined } from '@ant-design/icons';
-import OpenTabsMenu, { useTabOperations } from './OpenTabsMenu';
-import { Popover } from 'antd';
-import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { reorderOpenTabs } from '../tabPolicy';
+import OpenTabsMenu from './OpenTabsMenu';
+import './OpenTabs.scss';
 
 type MenuTab = OpenTabsItem & { iconSvg?: string | null };
 
-/**
- * 可排序的Tab项组件
- */
-function SortableTabItem({ item, isActive, onClick, onClose, onContextMenu }: {
+function TabIcon({ item, home = false }: { item: MenuTab; home?: boolean }) {
+  const icon = typeof item.icon === 'string' ? item.icon : undefined;
+  return (
+    <span className="fa-tab-menu-item-icon" aria-hidden="true">
+      {icon || item.iconSvg
+        ? <FaIconPro icon={icon} iconSvg={item.iconSvg} fontSize={14} />
+        : item.icon ?? (home ? <DesktopOutlined /> : <FileOutlined />)}
+    </span>
+  );
+}
+
+function SortableTabItem({ item, isActive, onSelect, onClose, onContextMenu }: {
   item: MenuTab;
   isActive: boolean;
-  onClick: () => void;
-  onClose: (e: React.MouseEvent) => void;
-  onContextMenu: (e: React.MouseEvent) => void;
+  onSelect: () => void;
+  onClose: () => void;
+  onContextMenu: (event: MouseEvent) => void;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.key });
-
-  // 只保留水平轴的变换，将垂直轴设置为0
-  const horizontalTransform = transform
-    ? {
-        ...transform,
-        y: 0,
-      }
-    : null;
-
-  const style = {
-    transform: CSS.Transform.toString(horizontalTransform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
-
-  const handleClick = (e: React.MouseEvent) => {
-    // 避免点击在关闭按钮上时执行切换
-    if ((e.target as HTMLElement).closest('.fa-tab-menu-item-close') === null) {
-      onClick();
-    }
-  };
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.key });
+  const closeable = !item.pinned && item.closeable !== false;
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
-      className={isActive ? 'fa-tab-menu-item active' : 'fa-tab-menu-item'}
-      onClick={handleClick}
-      {...attributes}
-      {...listeners}
+      className={`fa-tab-menu-item${isActive ? ' active' : ''}`}
+      style={{
+        transform: CSS.Translate.toString(transform && { ...transform, y: 0 }),
+        transition,
+        opacity: isDragging ? 0.55 : undefined,
+      }}
     >
-      <div className='fa-tab-menu-item-bg'>
-        {/* 圆弧向主体内重叠 2px，避免缩放时出现像素接缝。 */}
-        <svg className='fa-tab-menu-item-left-cornor' width="9" height="7" viewBox="0 0 9 7" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0 7A7 7 0 0 0 7 0H9V7Z" fill="var(--fa-tab-active-bg-color)"></path>
-        </svg>
-        <svg className='fa-tab-menu-item-right-cornor' width="9" height="7" viewBox="0 0 9 7" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M2 0A7 7 0 0 0 9 7H0V0Z" fill="var(--fa-tab-active-bg-color)"></path>
-        </svg>
-      </div>
-      <div className="fa-tab-menu-item-main" onContextMenu={(e) => {
-        e.stopPropagation();
-        onContextMenu(e);
-      }}>
-        {(item.icon || item.iconSvg) && (
-          <FaIconPro className='fa-tab-menu-item-icon' icon={item.icon as string} iconSvg={item.iconSvg} fontSize={16} />
-        )}
-        <span>{item.name}</span>
-        {item.closeable !== false && !item.pinned && <div className='fa-tab-menu-item-close' onClick={(e) => {
-          e.stopPropagation();
-          onClose(e);
-        }}>
-          <CloseOutlined style={{ fontSize: '.775rem' }} />
-        </div>}
-      </div>
+      <button
+        {...attributes}
+        {...listeners}
+        ref={setActivatorNodeRef}
+        type="button"
+        className="fa-tab-menu-item-main"
+        aria-current={isActive ? 'page' : undefined}
+        title={item.pinned ? `${item.name}（固定）` : item.name}
+        onClick={onSelect}
+        onContextMenu={onContextMenu}
+        onMouseDown={(event) => { if (event.button === 1 && closeable) event.preventDefault(); }}
+        onAuxClick={(event) => {
+          if (event.button !== 1 || !closeable) return;
+          event.preventDefault();
+          onClose();
+        }}
+      >
+        <TabIcon item={item} />
+        <span className="fa-tab-menu-item-label">{item.name}</span>
+      </button>
+      {closeable && (
+        <button type="button" className="fa-tab-menu-item-close" aria-label={`关闭${item.name}`} onClick={onClose} onContextMenu={onContextMenu}>
+          <CloseOutlined />
+        </button>
+      )}
     </div>
   );
 }
 
-/**
- * @author xu.pengfei
- * @date 2022/9/23
- */
+function handleTabWheel(event: WheelEvent) {
+  const scroll = event.currentTarget;
+  if (!(scroll instanceof HTMLElement) || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+  const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? scroll.clientWidth : 1;
+  const maxOffset = scroll.scrollWidth - scroll.clientWidth;
+  const nextOffset = Math.max(0, Math.min(maxOffset, scroll.scrollLeft + event.deltaY * step));
+  if (Math.abs(scroll.scrollLeft - nextOffset) < 1) return;
+  event.preventDefault();
+  scroll.scrollLeft = nextOffset;
+}
+
 export default function OpenTabs() {
-  const { openTabs, menuList, curTab, selTab, reloadTab, menuContentFull, setMenuContentFull, setOpenTabs } = useContext(MenuLayoutContext);
-  const tabsRef = useRef<HTMLDivElement>(null);
-  const [contextTabKey, setContextTabKey] = React.useState<string>('');
-  const { remove } = useTabOperations();
+  const { openTabs, homeTabKey, menuList, curTab, selTab, reloadTab, menuContentFull, setMenuContentFull, setOpenTabs, closeTabs } = useContext(MenuLayoutContext);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pinnedScrollRef = useRef<HTMLDivElement>(null);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const [scrollEdges, setScrollEdges] = useState({ left: false, right: false });
+  const [contextTabKey, setContextTabKey] = useState('');
+  const [batchMenuOpen, setBatchMenuOpen] = useState(false);
+  const { show, hideAll } = useContextMenu({ id: 'menu_context_tab_item' });
+  const activeKey = curTab?.key;
   const tabs: MenuTab[] = openTabs.map((item) => {
-    const menu = menuList.find((menu) => menu.id === item.key);
-    return menu ? { ...item, icon: menu.icon, iconSvg: menu.iconSvg } : item;
+    const menu = menuList.find((entry) => entry.id === item.key);
+    return menu ? { ...item, icon: menu.icon || item.icon, iconSvg: menu.iconSvg } : item;
   });
-  const pinnedTabs = tabs.filter((item) => item.pinned);
+  const homeTab = tabs.find((item) => item.key === homeTabKey);
+  const pinnedTabs = tabs.filter((item) => item.pinned && item.key !== homeTabKey);
   const sortableTabs = tabs.filter((item) => !item.pinned);
+  const hasPinnedTabs = pinnedTabs.length > 0;
+  const activeIsPinned = pinnedTabs.some((item) => item.key === activeKey);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8, // 需要拖拽至少8像素才能触发拖拽
-      },
-    }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-    })
+      keyboardCodes: { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter', 'Tab'] },
+    }),
   );
 
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-
-    if (over && active.id !== over.id) {
-      const next = reorderOpenTabs(openTabs, String(active.id), String(over.id));
-      if (next !== openTabs) setOpenTabs(next);
-    }
-  }
-
-  // 切换 tab 时，丝滑滚动使当前激活的标签进入视野
   useEffect(() => {
-    if (!curTab?.key || !tabsRef.current) return;
-    const activeEl = tabsRef.current.querySelector<HTMLDivElement>('.fa-tab-menu-item.active');
-    if (activeEl) {
-      activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-    }
-  }, [curTab?.key]);
+    const scroll = scrollRef.current;
+    const list = tabListRef.current;
+    if (!scroll || !list) return;
 
-  function reloadCurTab() {
-    if (curTab?.key) {
-      reloadTab(curTab.key);
+    function updateScrollEdges() {
+      if (!scroll) return;
+      const left = scroll.scrollLeft > 1;
+      const right = scroll.scrollLeft + scroll.clientWidth < scroll.scrollWidth - 1;
+      setScrollEdges((current) => current.left === left && current.right === right ? current : { left, right });
     }
+
+    const observer = new ResizeObserver(updateScrollEdges);
+    observer.observe(scroll);
+    observer.observe(list);
+    updateScrollEdges();
+    scroll.addEventListener('scroll', updateScrollEdges, { passive: true });
+    scroll.addEventListener('wheel', handleTabWheel, { passive: false });
+    return () => {
+      observer.disconnect();
+      scroll.removeEventListener('scroll', updateScrollEdges);
+      scroll.removeEventListener('wheel', handleTabWheel);
+    };
+  }, []);
+
+  useEffect(() => {
+    const pinnedScroll = pinnedScrollRef.current;
+    if (!hasPinnedTabs || !pinnedScroll) return;
+    pinnedScroll.addEventListener('wheel', handleTabWheel, { passive: false });
+    return () => pinnedScroll.removeEventListener('wheel', handleTabWheel);
+  }, [hasPinnedTabs]);
+
+  useEffect(() => {
+    const scroll = activeIsPinned ? pinnedScrollRef.current : scrollRef.current;
+    const activeTab = scroll?.querySelector('.fa-tab-menu-item.active');
+    if (!scroll || !activeTab) return;
+    const viewport = scroll.getBoundingClientRect();
+    const tab = activeTab.getBoundingClientRect();
+    const padding = getComputedStyle(scroll);
+    const left = viewport.left + (parseFloat(padding.scrollPaddingLeft) || 0);
+    const right = viewport.right - (parseFloat(padding.scrollPaddingRight) || 0);
+    if (tab.left < left) scroll.scrollBy({ left: tab.left - left });
+    else if (tab.right > right) scroll.scrollBy({ left: tab.right - right });
+  }, [activeKey, activeIsPinned]);
+
+  function scrollTabs(direction: -1 | 1) {
+    const scroll = scrollRef.current;
+    if (!scroll) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scroll.scrollBy({ left: direction * scroll.clientWidth * 0.8, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
-  function handleWheel(e: React.WheelEvent<HTMLDivElement>) {
-    if (tabsRef.current) {
-      e.preventDefault();
-      tabsRef.current.scrollLeft += e.deltaY;
-    }
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (!over) return;
+    setOpenTabs((current) => reorderOpenTabs(current, String(active.id), String(over.id), homeTabKey));
   }
 
-  // ------------------------------- context menu -------------------------------
-  const { show } = useContextMenu({
-    id: 'menu_context_tab_item',
-  });
-
-  function handleContextMenu(event: any, props: OpenTabsItem) {
-    setContextTabKey(props.key);
-    show({ event, props });
+  function handleContextMenu(event: MouseEvent, tab: OpenTabsItem) {
+    event.stopPropagation();
+    setContextTabKey(tab.key);
+    show({ event, props: tab });
   }
 
-  // console.log('openTabs', openTabs, 'curTab', curTab)
+  function renderSortableTabs(items: MenuTab[], listRef?: typeof tabListRef) {
+    return (
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+        <SortableContext items={items.map((item) => item.key)} strategy={horizontalListSortingStrategy}>
+          <div ref={listRef} className="fa-tab-menu-item-container">
+            {items.map((item) => (
+              <SortableTabItem
+                key={item.key}
+                item={item}
+                isActive={item.key === activeKey}
+                onSelect={() => selTab(item.key)}
+                onClose={() => closeTabs?.([item.key])}
+                onContextMenu={(event) => handleContextMenu(event, item)}
+              />
+            ))}
+          </div>
+        </SortableContext>
+      </DndContext>
+    );
+  }
+
   return (
-    <div className="fa-menu-open-tabs fa-border-b">
-      {pinnedTabs.length > 0 && (
+    <nav className="fa-menu-open-tabs" aria-label="工作区页签">
+      {(homeTab || hasPinnedTabs) && (
         <div className="fa-menu-pinned-tabs">
-          {pinnedTabs.map((item) => (
+          {homeTab && (
             <button
-              key={item.key}
               type="button"
-              className={`fa-tab-menu-item${item.key === curTab?.key ? ' active' : ''}`}
-              aria-current={item.key === curTab?.key ? 'page' : undefined}
-              title={`${item.name}（固定）`}
-              onClick={() => selTab(item.key)}
-              onContextMenu={(event) => { event.stopPropagation(); handleContextMenu(event, item); }}
+              className={`fa-tab-menu-item fa-tab-menu-item-main${homeTab.key === activeKey ? ' active' : ''}`}
+              aria-current={homeTab.key === activeKey ? 'page' : undefined}
+              title={`${homeTab.name}（固定）`}
+              onClick={() => selTab(homeTab.key)}
+              onContextMenu={(event) => handleContextMenu(event, homeTab)}
             >
-              {item.icon || item.iconSvg
-                ? <FaIconPro className="fa-tab-menu-item-icon" icon={item.icon as string} iconSvg={item.iconSvg} fontSize={16} />
-                : <HomeOutlined className="fa-tab-menu-item-icon" />}
-              <span>{item.name}</span>
+              <TabIcon item={homeTab} home />
+              <span className="fa-tab-menu-item-label">{homeTab.name}</span>
             </button>
-          ))}
-        </div>
-      )}
-      <div ref={tabsRef} className='fa-flex-1 fa-full-h fa-menu-top' onWheel={handleWheel}>
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext items={sortableTabs.map(item => item.key)} strategy={horizontalListSortingStrategy}>
-            <div className='fa-tab-menu-item-container'>
-              {sortableTabs.map((item) => {
-                const isActive = item.key === curTab?.key;
-                return (
-                  <SortableTabItem
-                    key={item.key}
-                    item={item}
-                    isActive={isActive}
-                    onClick={() => selTab(item.key)}
-                    onClose={(e) => {
-                      e.stopPropagation();
-                      remove(item.key);
-                    }}
-                    onContextMenu={(e) => handleContextMenu(e, item)}
-                  />
-                );
-              })}
+          )}
+          {hasPinnedTabs && (
+            <div ref={pinnedScrollRef} className="fa-menu-tab-scroll fa-menu-pinned-tab-scroll">
+              {renderSortableTabs(pinnedTabs)}
             </div>
-          </SortableContext>
-        </DndContext>
-      </div>
-
-      <Popover
-        content={<OpenTabsMenu targetTabKey={curTab?.key || ''} />}
-        trigger="click"
-        styles={{
-          container: {padding: 4, width: 180},
-        }}
-      >
-        <div className='fa-menu-tab-right-btn'>
-          <AppstoreOutlined />
-        </div>
-      </Popover>
-      <div className='fa-menu-tab-right-btn' onClick={reloadCurTab}>
-        <ReloadOutlined />
-      </div>
-      {/* 需要修改为网页内全屏，即隐藏header、menu */}
-      {menuContentFull ? (
-        <div className='fa-menu-tab-right-btn' onClick={() => setMenuContentFull(false)}>
-          <FullscreenExitOutlined />
-        </div>
-      ) : (
-        <div className='fa-menu-tab-right-btn' onClick={() => setMenuContentFull(true)}>
-          <FullscreenOutlined />
+          )}
         </div>
       )}
 
-      <Menu id="menu_context_tab_item" className="fa-border fa-tabs-context-menu" style={{minWidth: 180, zIndex: 9999}}>
-        <OpenTabsMenu targetTabKey={contextTabKey} />
+      <div ref={scrollRef} className="fa-menu-tab-scroll">
+        {renderSortableTabs(sortableTabs, tabListRef)}
+      </div>
+
+      <div className="fa-menu-tab-navigation">
+        <button type="button" className="fa-menu-tab-control" aria-label="向左滚动页签" title="向左滚动页签" disabled={!scrollEdges.left} onClick={() => scrollTabs(-1)}>
+          <LeftOutlined />
+        </button>
+        <button type="button" className="fa-menu-tab-control" aria-label="向右滚动页签" title="向右滚动页签" disabled={!scrollEdges.right} onClick={() => scrollTabs(1)}>
+          <RightOutlined />
+        </button>
+        <Popover
+          content={<OpenTabsMenu targetTabKey={activeKey ?? ''} batch onAction={() => setBatchMenuOpen(false)} />}
+          trigger="click"
+          placement="bottomRight"
+          open={batchMenuOpen}
+          onOpenChange={setBatchMenuOpen}
+          styles={{ container: { padding: 4, minWidth: 144 } }}
+        >
+          <button type="button" className="fa-menu-tab-control" aria-label="批量管理页签" aria-expanded={batchMenuOpen} title="批量管理页签">
+            <DownOutlined />
+          </button>
+        </Popover>
+      </div>
+
+      <div className="fa-menu-tab-tools">
+        <button type="button" className="fa-menu-tab-control" aria-label="刷新当前页签" title="刷新当前页签" disabled={!activeKey} onClick={() => { if (activeKey) reloadTab(activeKey); }}>
+          <ReloadOutlined />
+        </button>
+        <button
+          type="button"
+          className="fa-menu-tab-control"
+          aria-label={menuContentFull ? '退出工作区最大化' : '最大化工作区'}
+          aria-pressed={Boolean(menuContentFull)}
+          title={menuContentFull ? '退出工作区最大化' : '最大化工作区'}
+          onClick={() => setMenuContentFull(!menuContentFull)}
+        >
+          {menuContentFull ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
+        </button>
+      </div>
+
+      <Menu id="menu_context_tab_item" className="fa-border fa-tabs-context-menu" style={{ minWidth: 180, zIndex: 9999 }}>
+        <OpenTabsMenu targetTabKey={contextTabKey} onAction={hideAll} />
       </Menu>
-    </div>
+    </nav>
   );
 }

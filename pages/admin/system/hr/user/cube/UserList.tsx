@@ -1,4 +1,4 @@
-import { DownloadOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
+import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
   AuthDelBtn,
   BaseBizTable,
@@ -13,11 +13,11 @@ import {
 } from '@fa/ui';
 import DepartmentCascade from '@features/fa-admin-pages/components/helper/DepartmentCascade';
 import { fileSaveApi, userApi } from '@features/fa-admin-pages/services';
-import { Avatar, Badge, Button, Form, Input, Space, Tag, Typography } from 'antd';
+import { Avatar, Badge, Button, Form, Input, Space, Typography } from 'antd';
 import { get } from 'lodash';
 import { useEffect } from 'react';
-import { SearchGrid } from '@/components';
 import { type Admin, FaEnums } from '@/types';
+import CompactSystemList, { compactSystemColumns } from '../../../base/CompactSystemList';
 import UserImportModal from '../modal/UserImportModal';
 import UserModal from '../modal/UserModal';
 import UserAdminAccessCol from './cube/UserAdminAccessCol';
@@ -31,23 +31,16 @@ import './UserList.css';
 const serviceName = '';
 const biz = 'UserList-v3';
 
-function UserIdentityCell({ record, showAccountDetails }: { record: Admin.UserWeb; showAccountDetails: boolean }) {
-  const accountInfo = [record.username, record.tel].filter(Boolean).join(' · ');
-
+function UserIdentityCell({ record }: { record: Admin.UserWeb }) {
   return (
     <Space size={8} align="center">
-      <Avatar size={showAccountDetails ? 32 : 24} src={record.img ? fileSaveApi.genLocalGetFilePreview(record.img) : undefined}>
+      <Avatar size={24} src={record.img ? fileSaveApi.genLocalGetFilePreview(record.img) : undefined}>
         {record.name?.slice(0, 1)}
       </Avatar>
       <div style={{ minWidth: 0 }}>
         <Typography.Text strong ellipsis style={{ display: 'block' }}>
           {record.name || '-'}
         </Typography.Text>
-        {showAccountDetails && (
-          <Typography.Text type="secondary" ellipsis style={{ display: 'block' }}>
-            {accountInfo || '-'}
-          </Typography.Text>
-        )}
       </div>
     </Space>
   );
@@ -56,7 +49,7 @@ function UserIdentityCell({ record, showAccountDetails }: { record: Admin.UserWe
 function UserDetailModal({ record }: { record: Admin.UserWeb }) {
   return (
     <FaFullContentModal title="查看用户详情" triggerDom={
-        <Button className="fa-user-row-action" type="text" size="small">
+        <Button className="fa-table-row-action" type="text" size="small">
           查看
         </Button>
       } showOk={false} showCancel={false}>
@@ -107,11 +100,11 @@ export default function UserList({ departmentId, departmentName, superMode = fal
     return [
       BaseTableUtils.genSimpleSorterColumn('ID', 'id', 340, sorter, false),
       {
-        ...BaseTableUtils.genSimpleSorterColumn('人员', 'name', superMode ? 220 : 160, sorter),
-        render: (_, record) => <UserIdentityCell record={record} showAccountDetails={superMode} />,
+        ...BaseTableUtils.genSimpleSorterColumn('人员', 'name', 160, sorter),
+        render: (_, record) => <UserIdentityCell record={record} />,
       },
-      BaseTableUtils.genEllipsisSorterColumn('账户', 'username', 130, sorter, !superMode),
-      BaseTableUtils.genEllipsisSorterColumn('手机号', 'tel', 130, sorter, !superMode),
+      BaseTableUtils.genEllipsisSorterColumn('账户', 'username', 130, sorter),
+      BaseTableUtils.genEllipsisSorterColumn('手机号', 'tel', 130, sorter),
       {
         ...BaseTableUtils.genSimpleSorterColumn('部门', 'departmentId', 180, sorter),
         render: (_, record) => record.departmentName,
@@ -158,7 +151,7 @@ export default function UserList({ departmentId, departmentName, superMode = fal
         ),
       },
       BaseTableUtils.genEnumSorterColumn('性别', 'sex', 100, sorter, dicts, false),
-      BaseTableUtils.genTimeSorterColumn('最后在线时间', 'lastOnlineTime', 165, sorter),
+      BaseTableUtils.genTimeSorterColumn('最后在线时间', 'lastOnlineTime', 184, sorter),
       BaseTableUtils.genSimpleSorterColumn('邮箱', 'email', 150, sorter, false),
       BaseTableUtils.genSimpleSorterColumn('地址', 'address', 200, sorter, false),
       BaseTableUtils.genSimpleSorterColumn('描述', 'description', undefined, sorter, false),
@@ -185,45 +178,12 @@ export default function UserList({ departmentId, departmentName, superMode = fal
   }
 
   return (
-    <div className={`fa-full fa-flex-column ${superMode ? 'fa-islands-content' : 'fa-user-list-content'}`}>
-      <header className={superMode ? 'fa-islands-toolbar' : 'fa-user-list-toolbar'}>
-        {superMode ? (
-          <div className="fa-islands-heading">
-            <span className="fa-islands-heading-icon">
-              <TeamOutlined />
-            </span>
-            <div className="fa-islands-heading-text">
-              <Typography.Title level={4} style={{ margin: 0 }}>
-                用户管理
-              </Typography.Title>
-              <Typography.Text type="secondary">当前范围：{scopeDescription} · 不受当前部门和租户范围限制</Typography.Text>
-            </div>
-            <Tag color="gold">超级用户</Tag>
-          </div>
-        ) : (
-          <Typography.Title className="fa-user-list-scope" level={5} style={{ margin: 0 }} ellipsis={{ tooltip: scopeDescription }}>
-            {scopeDescription}
-          </Typography.Title>
-        )}
-
-        <SearchGrid
-          form={form}
-          onFinish={setFormValues}
-          btns={
-            <>
-              <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-            </>
-          }
-          defaultCount={4}
-          className={superMode ? undefined : 'fa-user-list-search'}
-          {...(!superMode && { labelCol: {} })}
-          style={{
-            gridTemplateColumns: superMode ? 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' : 'var(--fa-user-search-columns)',
-          }}
-        >
+    <CompactSystemList
+      title={superMode ? '超级用户管理' : scopeDescription}
+      titleExtra={superMode ? <Typography.Text type="secondary">{scopeDescription}</Typography.Text> : undefined}
+      embedded={!superMode}
+      query={
+        <Form form={form} layout="inline" colon={false} onFinish={setFormValues} className="fa-system-list-query">
           <Form.Item name="username" label="账户">
             <Input placeholder="请输入账户" allowClear />
           </Form.Item>
@@ -236,43 +196,49 @@ export default function UserList({ departmentId, departmentName, superMode = fal
           <Form.Item name="workStatus" label="工作状态">
             <DictEnumApiSelector enumName="UserWorkStatusEnum" />
           </Form.Item>
-        </SearchGrid>
-      </header>
-
-      <section className={`fa-user-list-table ${superMode ? 'fa-islands-table' : 'fa-user-list-table-flat'}`} aria-label="用户列表">
-        <BaseBizTable
-          biz={biz}
-          columns={genColumns()}
-          pagination={paginationProps}
-          loading={loading}
-          dataSource={list}
-          rowKey={(item) => item.id}
-          onChange={handleTableChange}
-          refreshList={() => fetchPageList()}
-          batchDelete={(ids) => userApi.removeBatchByIds(ids)}
-          showComplexQuery
-          showTableColConfigBtn
-          showBatchDelBtn={false}
-          onSceneChange={(v) => setSceneId(v)}
-          onConditionChange={(cL) => setConditionList(cL)}
-          renderCheckBtns={(rowKeys) => (
-            <Space>
-              <UsersChangeDeptModal userIds={rowKeys} fetchFinish={fetchPageList} />
-              <UsersChangeRoleModal userIds={rowKeys} fetchFinish={fetchPageList} />
-              <UsersChangePwdModal userIds={rowKeys} fetchFinish={fetchPageList} />
-            </Space>
-          )}
-          topBtns={
-            <Space>
-              <UserModal addBtn title="新增用户" defaultDepartmentId={departmentId} fetchFinish={fetchPageList} />
-              <UserImportModal departmentId={departmentId} superMode={superMode} scopeDescription={scopeDescription} fetchFinish={fetchPageList} />
-              <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-                导出
-              </Button>
-            </Space>
-          }
-        />
-      </section>
-    </div>
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
+            </Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
+      <BaseBizTable
+        biz={biz}
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        columns={compactSystemColumns(genColumns(), ['tel', 'lastOnlineTime'])}
+        pagination={paginationProps}
+        loading={loading}
+        dataSource={list}
+        rowKey={(item) => item.id}
+        onChange={handleTableChange}
+        refreshList={() => fetchPageList()}
+        batchDelete={(ids) => userApi.removeBatchByIds(ids)}
+        showComplexQuery
+        showTableColConfigBtn
+        showBatchDelBtn={false}
+        onSceneChange={(v) => setSceneId(v)}
+        onConditionChange={(cL) => setConditionList(cL)}
+        renderCheckBtns={(rowKeys) => (
+          <Space>
+            <UsersChangeDeptModal userIds={rowKeys} fetchFinish={fetchPageList} />
+            <UsersChangeRoleModal userIds={rowKeys} fetchFinish={fetchPageList} />
+            <UsersChangePwdModal userIds={rowKeys} fetchFinish={fetchPageList} />
+          </Space>
+        )}
+        topBtns={
+          <Space className="fa-system-list-top-actions" wrap>
+            <UserModal addBtn title="新增用户" defaultDepartmentId={departmentId} fetchFinish={fetchPageList} />
+            <UserImportModal departmentId={departmentId} superMode={superMode} scopeDescription={scopeDescription} fetchFinish={fetchPageList} />
+            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+              导出
+            </Button>
+          </Space>
+        }
+      />
+    </CompactSystemList>
   );
 }

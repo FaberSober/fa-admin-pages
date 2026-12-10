@@ -1,6 +1,6 @@
-import React, { type SetStateAction, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { type CSSProperties, type SetStateAction, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Empty } from 'antd';
-import { find, isNil } from 'lodash';
+import { clamp, find, isNil } from 'lodash';
 import { useBlocker, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useLocalStorage, useSessionStorage } from 'react-use';
@@ -19,8 +19,6 @@ import { ConfigLayoutContext } from '../config/context/ConfigLayoutContext';
 import UserLayoutContext from '../user/context/UserLayoutContext';
 import './MenuLayout.scss';
 import { SITE_INFO } from '@/configs';
-import MenuCollapse from './cube/MenuCollapse';
-import MenuRefresh from './cube/MenuRefresh';
 import MenuSearch from './cube/MenuSearch';
 import FullScreenToggle from './cube/FullScreenToggle';
 import ThemeToggle from './cube/ThemeToggle';
@@ -32,6 +30,10 @@ export interface MenuLayoutProps {
   renderHeaderExtra?: () => React.ReactNode;
   renderContentExtra?: () => React.ReactNode;
 }
+
+const DEFAULT_SIDEBAR_WIDTH = 192;
+const MIN_SIDEBAR_WIDTH = 160;
+const MAX_SIDEBAR_WIDTH = 360;
 
 /**
  * 厂字形菜单布局
@@ -67,6 +69,33 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
   const [collapse, setCollapse] = useLocalStorage<boolean>('MenuLayout.collapse', false); // 是否折叠左侧菜单
   const [showTabs, setShowTabs] = useLocalStorage<boolean>('MenuLayout.showTabs', SITE_INFO.SHOW_TABS ?? true); // 是否展示标签栏
   const [menuContentFull, setMenuContentFull] = useLocalStorage<boolean>('MenuLayout.menuContentFull', false); // 是否网页内全屏
+  const [savedSidebarWidth, setSidebarWidth] = useLocalStorage<number>('MenuLayout.sidebarWidth', DEFAULT_SIDEBAR_WIDTH);
+  const sidebarWidth = clamp(
+    typeof savedSidebarWidth === 'number' && Number.isFinite(savedSidebarWidth) ? savedSidebarWidth : DEFAULT_SIDEBAR_WIDTH,
+    MIN_SIDEBAR_WIDTH,
+    MAX_SIDEBAR_WIDTH,
+  );
+  const sidebarId = useId();
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const sidebarDrag = useRef<{ pointerId: number; startX: number; startWidth: number; direction: number }>();
+  const showFrame = !embedMode && !menuContentFull;
+
+  const clearSidebarDrag = useCallback(() => {
+    sidebarDrag.current = undefined;
+    layoutRef.current?.style.removeProperty('--fa-side-nav-drag-width');
+    layoutRef.current?.removeAttribute('data-sidebar-resizing');
+  }, []);
+
+  useEffect(() => {
+    if (collapse || !showFrame) clearSidebarDrag();
+  }, [collapse, showFrame, clearSidebarDrag]);
+
+  function getDraggedSidebarWidth(event: React.PointerEvent<HTMLHRElement>) {
+    const drag = sidebarDrag.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    return clamp(Math.round(drag.startWidth + (event.clientX - drag.startX) * drag.direction), MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH);
+  }
+
   const [openSideMenuKeys, setOpenSideMenuKeys] = useState<string[]>([]); // 受控-左侧菜单打开的menu id数组
   const [sessionTabs, setSessionTabs] = useSessionStorage<OpenTabsItem[]>(openTabsCacheKey, []); // 当前浏览器会话的标签页数组
   const openTabs = useMemo(() => normalizeOpenTabs(sessionTabs || [], homeTab), [homeTab, sessionTabs]);
@@ -244,7 +273,7 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
     setMenuSelPath(menuIds);
     setBreadcrumbs(menuPath.map(m=>({title:m.name})))
 
-    setOpenSideMenuKeys(collapse ? [] : menuIds);
+    setOpenSideMenuKeys(menuIds);
 
     if (options.openTab !== false) {
       // 加入已经打开的tabs
@@ -318,7 +347,9 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
     menuContentFull,
     setMenuContentFull,
     openTabs: openTabs || [],
-    curTab,
+    homeTabKey: homeTab?.key ?? openTabs.find((tab) => tab.pinned && tab.type !== 'iframe' && tab.path === SITE_INFO.HOME_LINK)?.key,
+    // 路由切换时直接更新页签高亮，避免等同步 effect 后才更新。
+    curTab: locationTab ?? curTab,
     setCurTab: (tab: OpenTabsItem | undefined) => {
       // console.log('setCurTab')
       syncOpenMenuById(tab?.key, menuFullTree);
@@ -361,28 +392,24 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
     permissions: permissionMenuList.map((m) => m.linkUrl),
   };
 
-  const showFrame = !embedMode && !menuContentFull;
-  const width = collapse ? 'calc(100% - 44px)' : 'calc(100% - 200px)';
   return (
     <MenuLayoutContext.Provider value={contextValue}>
       <FaUiContext.Provider value={faUiContextValue}>
-        <div style={{ height: '100vh', width: '100vw' }} className="fa-full fa-flex-column">
+        <div
+          ref={layoutRef}
+          style={{ height: '100vh', width: '100vw', '--fa-side-nav-expanded-width': `${sidebarWidth}px` } as CSSProperties}
+          className="fa-menu-layout fa-full fa-flex-column"
+          data-sidebar-collapsed={!!collapse}
+        >
           <Helmet title={`${curTab ? curTab.name + ' | ' : ''}${systemConfig.title}`} />
 
-          <div className="fa-menu-header fa-border-b" style={{ display: showFrame ? undefined : 'none' }}>
+          <header className="fa-menu-header fa-border-b" hidden={!showFrame}>
             <Logo />
-            <div className='fa-flex-row fa-gap6'>
-              <MenuCollapse />
-              <MenuRefresh />
-            </div>
-            <div style={{ flex: 1, marginLeft: 6 }}>
-              <MenuAppHorizontal />
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <MenuAppHorizontal />
+            <MenuSearch />
+            <div className="fa-menu-system-tools">
               <TenantSelect />
-              <MenuSearch />
               {renderHeaderExtra && renderHeaderExtra()}
-              {/*<LangToggle />*/}
               <WxMiniApp />
               <HelpCube />
               <ThemeToggle />
@@ -390,11 +417,50 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
               <MsgBadgeCube />
               <UserAvatar />
             </div>
-          </div>
+          </header>
 
           <FaFlexRestLayout style={{ display: 'flex', flexDirection: 'row' }}>
-            <div style={{ display: showFrame ? undefined : 'none', height: '100%' }}>
+            <div id={sidebarId} className="fa-menu-sidebar" hidden={!showFrame}>
               <SideMenu />
+              {showFrame && !collapse && (
+                <hr
+                  className="fa-menu-sidebar-resizer"
+                  tabIndex={0}
+                  aria-label="调整侧栏宽度"
+                  aria-orientation="vertical"
+                  aria-controls={sidebarId}
+                  aria-valuemin={MIN_SIDEBAR_WIDTH}
+                  aria-valuemax={MAX_SIDEBAR_WIDTH}
+                  aria-valuenow={sidebarWidth}
+                  onPointerDown={(event) => {
+                    if (event.button !== 0 || sidebarDrag.current) return;
+                    const direction = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
+                    sidebarDrag.current = { pointerId: event.pointerId, startX: event.clientX, startWidth: sidebarWidth, direction };
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    layoutRef.current?.setAttribute('data-sidebar-resizing', '');
+                  }}
+                  onPointerMove={(event) => {
+                    const nextWidth = getDraggedSidebarWidth(event);
+                    if (nextWidth !== undefined) layoutRef.current?.style.setProperty('--fa-side-nav-drag-width', `${nextWidth}px`);
+                  }}
+                  onPointerUp={(event) => {
+                    const nextWidth = getDraggedSidebarWidth(event);
+                    if (nextWidth === undefined) return;
+                    clearSidebarDrag();
+                    setSidebarWidth(nextWidth);
+                  }}
+                  onLostPointerCapture={(event) => {
+                    if (sidebarDrag.current?.pointerId === event.pointerId) clearSidebarDrag();
+                  }}
+                  onKeyDown={(event) => {
+                    if (sidebarDrag.current || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+                    event.preventDefault();
+                    const direction = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
+                    const step = event.key === 'ArrowRight' ? 10 : -10;
+                    setSidebarWidth(clamp(sidebarWidth + step * direction, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH));
+                  }}
+                />
+              )}
             </div>
 
             <FaFlexRestLayout >

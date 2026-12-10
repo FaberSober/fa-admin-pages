@@ -12,10 +12,11 @@ import {
 } from '@fa/ui';
 import { onlineUserApi } from '@features/fa-admin-pages/services';
 import type { OnlineUser } from '@features/fa-admin-pages/types';
-import { Alert, Button, Empty, Form, Input, Modal, Space, Table, type TableColumnsType, Tabs, Tag } from 'antd';
+import { Button, Empty, Form, Input, Modal, Space, Table, type TableColumnsType, Tabs, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useRef, useState } from 'react';
 import OnlineUserSessionList from './components/OnlineUserSessionList';
+import CompactSystemListHelp from '../../base/CompactSystemListHelp';
 import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const formatTime = (value: number | string | null | undefined) => {
@@ -34,7 +35,7 @@ export default function OnlineUserList() {
   const [activeTab, setActiveTab] = useState('devices');
   return (
     <div className="fa-full-content fa-flex-column fa-tabs">
-      <Tabs className="fa-flex-1" activeKey={activeTab} onChange={setActiveTab} items={onlineUserTabs} />
+      <Tabs className="fa-flex-1" activeKey={activeTab} onChange={setActiveTab} items={onlineUserTabs} styles={{ header: { paddingInlineStart: 12 } }} />
     </div>
   );
 }
@@ -205,6 +206,12 @@ function OnlineUserPresenceList() {
   return (
     <CompactSystemList
       title="在线用户"
+      titleExtra={
+        <CompactSystemListHelp title="在线状态说明">
+          <div>在线状态按客户端 WebSocket 心跳统计，同一用户的多平台设备汇总为一行。</div>
+          <div>设备按客户端实例去重；旧客户端在兼容期内可能按连接计数。超过 60 秒未收到心跳或连接关闭后，在线状态会更新。</div>
+        </CompactSystemListHelp>
+      }
       embedded
       query={
         <Form form={form} layout="inline" colon={false} onFinish={(values) => setFormValues(values)} className="fa-system-list-query">
@@ -225,14 +232,6 @@ function OnlineUserPresenceList() {
             </Button>
           </Space>
         </Form>
-      }
-      summary={
-        <Alert
-          type="info"
-          showIcon
-          title="在线状态按客户端 WebSocket 心跳统计，同一用户的多平台设备汇总为一行。"
-          description="设备按客户端实例去重；旧客户端在兼容期内可能按连接计数。超过 60 秒未收到心跳或连接关闭后，在线状态会更新。"
-        />
       }
     >
       <BaseBizTable<OnlineUser.PresenceSummary>

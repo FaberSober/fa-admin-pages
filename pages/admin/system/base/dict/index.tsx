@@ -112,7 +112,7 @@ export default function DictManage() {
         </Splitter.Panel>
 
         <Splitter.Panel style={{ overflow: 'hidden' }}>
-          <main className="fa-dict-main">
+          <main className={dictId === undefined ? 'fa-dict-main' : 'fa-dict-main fa-dict-main-detail'}>
             {viewRecord ? (
               <div className="fa-dict-content" key={viewRecord.id}>
                 <header className="fa-dict-toolbar">

@@ -12,10 +12,11 @@ import {
 } from '@fa/ui';
 import { onlineUserApi } from '@features/fa-admin-pages/services';
 import type { OnlineUser } from '@features/fa-admin-pages/types';
-import { Alert, Button, Empty, Form, Input, Modal, Space, Table, type TableColumnsType, Tag, Tooltip } from 'antd';
+import { Button, Empty, Form, Input, Modal, Space, Table, type TableColumnsType, Tag, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useRef, useState } from 'react';
 import CompactSystemList, { compactSystemColumns } from '../../../base/CompactSystemList';
+import CompactSystemListHelp from '../../../base/CompactSystemListHelp';
 
 const kickPermission = '/admin/system/monitor/onlineUser:kickout';
 
@@ -236,6 +237,12 @@ export default function OnlineUserSessionList() {
   return (
     <CompactSystemList
       title="有效后台登录会话"
+      titleExtra={
+        <CompactSystemListHelp title="后台登录会话说明">
+          <div>此列表按后台 Web 登录会话状态统计，不依赖 WebSocket 心跳；一个账号一行，展开后可按会话查看设备标识并逐个失效。</div>
+          <div>共享 Token 的设备信息按最近一次请求更新，撤销会影响使用该 Token 的所有浏览器。</div>
+        </CompactSystemListHelp>
+      }
       embedded
       query={
         <Form form={form} layout="inline" colon={false} onFinish={(values) => setFormValues(values)} className="fa-system-list-query">
@@ -256,13 +263,6 @@ export default function OnlineUserSessionList() {
             </Button>
           </Space>
         </Form>
-      }
-      summary={
-        <Alert
-          type="info"
-          showIcon
-          title="此列表按后台 Web 登录会话状态统计，不依赖 WebSocket 心跳；一个账号一行，展开后可按会话查看设备标识并逐个失效。共享 Token 的设备信息按最近一次请求更新，撤销会影响使用该 Token 的所有浏览器。"
-        />
       }
     >
       <BaseBizTable<OnlineUser.SessionUserSummary>

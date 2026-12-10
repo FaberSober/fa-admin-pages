@@ -2,9 +2,9 @@ import { createContext, type ReactNode, useLayoutEffect } from 'react';
 import { useLocalStorage } from 'react-use';
 
 export const pageDensityTokens = {
-  compact: { controlHeightSM: 24, controlHeight: 28, controlHeightLG: 36, fontSizeSM: 12, fontSize: 13, fontSizeLG: 14 },
-  standard: { controlHeightSM: 28, controlHeight: 32, controlHeightLG: 40, fontSizeSM: 13, fontSize: 14, fontSizeLG: 16 },
-  spacious: { controlHeightSM: 32, controlHeight: 36, controlHeightLG: 44, fontSizeSM: 14, fontSize: 15, fontSizeLG: 16 },
+  compact: { controlHeightSM: 24, controlHeight: 28, controlHeightLG: 36, fontSizeSM: 12, fontSize: 13, fontSizeLG: 14, formItemMarginBottom: 12 },
+  standard: { controlHeightSM: 28, controlHeight: 32, controlHeightLG: 40, fontSizeSM: 13, fontSize: 14, fontSizeLG: 16, formItemMarginBottom: 24 },
+  spacious: { controlHeightSM: 32, controlHeight: 36, controlHeightLG: 44, fontSizeSM: 14, fontSize: 15, fontSizeLG: 16, formItemMarginBottom: 24 },
 };
 
 export type PageDensity = keyof typeof pageDensityTokens;
@@ -24,6 +24,7 @@ export function getPageDensityCssVariables(density: PageDensity) {
     '--fa-control-font-size-sm': `${fontSizeSM}px`,
     '--fa-table-toolbar-height': `${controlHeight + 12}px`,
     '--fa-query-area-height': `${controlHeight + 16}px`,
+    '--fa-table-cell-padding-inline': density === 'compact' ? '8px' : 'var(--fa-control-padding-inline)',
     '--fa-table-header-height': `${controlHeight + 8}px`,
     '--fa-table-row-height': `${controlHeight + 8}px`,
     '--fa-table-row-height-compact': `${controlHeight + 4}px`,
