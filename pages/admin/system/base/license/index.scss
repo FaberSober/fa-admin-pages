@@ -64,7 +64,7 @@
     margin: 0;
     overflow: hidden;
     border: 1px solid var(--fa-border-dark-color);
-    border-radius: 8px;
+    border-radius: var(--fa-border-radius);
     background: var(--fa-border-dark-color);
 
     > div {
@@ -119,7 +119,7 @@
   .fa-license-dropzone {
     padding: 12px;
     border: 1px dashed var(--fa-border-darker-color);
-    border-radius: 8px;
+    border-radius: var(--fa-border-radius);
     background: var(--fa-bg-color1);
   }
 
@@ -133,7 +133,7 @@
     flex: 0 0 40px;
     height: 40px;
     place-items: center;
-    border-radius: 8px;
+    border-radius: var(--fa-border-radius);
     background: var(--fa-bg-selected);
     font-size: 18px;
   }

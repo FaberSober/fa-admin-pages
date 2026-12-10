@@ -1,12 +1,10 @@
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { AutoComplete, Button, ConfigProvider, Form, Input, Space, Typography, theme } from 'antd';
 import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useExport, useTableQueryParams } from '@fa/ui';
-import type { CSSProperties } from 'react';
 import type { Admin } from '@/types';
 import { logLoginApi } from '@features/fa-admin-pages/services';
 import './index.scss';
 
-const toolbarControlHeight = 28;
 const serviceName = '登录日志';
 const biz = 'base_log_login_v1';
 const commonSystems = ['Windows', 'OSX', 'macOS', 'Linux', 'Android', 'iOS'];
@@ -57,7 +55,6 @@ export default function LogLoginList() {
   return (
     <ConfigProvider
       theme={{
-        token: { borderRadius: 6 },
         components: {
           Table: {
             headerBorderRadius: 0,
@@ -68,8 +65,6 @@ export default function LogLoginList() {
             headerColor: token.colorTextSecondary,
             headerSplitColor: 'transparent',
             borderColor: token.colorBorderSecondary,
-            cellPaddingBlockSM: 9,
-            cellPaddingInlineSM: 12,
           },
           Pagination: {
             itemActiveBg: token.colorPrimary,
@@ -80,34 +75,29 @@ export default function LogLoginList() {
       <section
         className="fa-full-content fa-log-login"
         aria-label={serviceName}
-        style={{
-          '--fa-compact-log-control-height': `${toolbarControlHeight}px`,
-        } as CSSProperties}
       >
         <header className="fa-log-login-header">
           <Typography.Title level={5}>{serviceName}</Typography.Title>
-          <ConfigProvider theme={{ token: { controlHeight: toolbarControlHeight } }}>
-            <Form form={form} layout="inline" onFinish={setFormValues} colon={false} className="fa-log-login-query">
-              <Form.Item name="crtName" label="创建用户">
-                <Input placeholder="请输入创建用户" allowClear />
-              </Form.Item>
-              <Form.Item name="os" label="操作系统">
-                <AutoComplete
-                  aria-label="操作系统"
-                  placeholder="全部"
-                  options={systemOptions}
-                  filterOption={(value, option) => Boolean(option?.value.toLowerCase().includes(value.toLowerCase()))}
-                  allowClear
-                />
-              </Form.Item>
-              <Space>
-                <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                  查询
-                </Button>
-                <Button onClick={() => clearForm(form)}>重置</Button>
-              </Space>
-            </Form>
-          </ConfigProvider>
+          <Form form={form} layout="inline" onFinish={setFormValues} colon={false} className="fa-log-login-query">
+            <Form.Item name="crtName" label="创建用户">
+              <Input placeholder="请输入创建用户" allowClear />
+            </Form.Item>
+            <Form.Item name="os" label="操作系统">
+              <AutoComplete
+                aria-label="操作系统"
+                placeholder="全部"
+                options={systemOptions}
+                filterOption={(value, option) => Boolean(option?.value.toLowerCase().includes(value.toLowerCase()))}
+                allowClear
+              />
+            </Form.Item>
+            <Space>
+              <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+                查询
+              </Button>
+              <Button onClick={() => clearForm(form)}>重置</Button>
+            </Space>
+          </Form>
         </header>
 
         <BaseBizTable
@@ -115,12 +105,12 @@ export default function LogLoginList() {
           className="fa-log-login-table"
           columnConfigInToolbar
           topBtns={
-            <Button className="fa-log-login-export" size="small" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+            <Button className="fa-log-login-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
               导出
             </Button>
           }
           columns={genColumns()}
-          pagination={{ ...paginationProps, size: 'small' }}
+          pagination={paginationProps}
           loading={loading}
           dataSource={list}
           rowKey={(item) => item.id}

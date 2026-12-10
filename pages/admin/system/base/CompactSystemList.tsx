@@ -3,8 +3,6 @@ import { ConfigProvider, theme, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import './compact-system-list.scss';
 
-const controlHeight = 28;
-
 interface CompactSystemListProps {
   title: string;
   query: ReactNode;
@@ -39,7 +37,7 @@ export default function CompactSystemList({ title, query, children, summary, emb
         {summary && <div className="fa-system-list-summary">{summary}</div>}
         <header className="fa-system-list-header">
           <Typography.Title level={5}>{title}</Typography.Title>
-          <ConfigProvider theme={{ token: { controlHeight } }}>{query}</ConfigProvider>
+          {query}
         </header>
         {children}
       </section>

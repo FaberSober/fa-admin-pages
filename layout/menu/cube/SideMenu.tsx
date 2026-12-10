@@ -47,6 +47,7 @@ export default function SideMenu() {
     <SiderLayout collapse={collapse} onCollapse={() => setCollapse(!collapse)}>
       <Menu
         // theme="dark"
+        className="fa-side-menu"
         mode="inline"
         // openKeys={openKeys}
         // onOpenChange={onOpenChange}

@@ -166,7 +166,7 @@ export default function OpenTabs() {
           ))}
         </div>
       )}
-      <div ref={tabsRef} className='fa-flex-1 fa-full-h fa-menu-top' style={{paddingTop: 3}} onWheel={handleWheel}>
+      <div ref={tabsRef} className='fa-flex-1 fa-full-h fa-menu-top' onWheel={handleWheel}>
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}

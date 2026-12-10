@@ -2,12 +2,9 @@
 
 @include layout.compact-log-list('.fa-log-api');
 
-.fa-log-api {
-  --fa-compact-log-control-height: 28px;
-}
-
 .fa-log-api-query.ant-form {
   display: flex;
+  min-height: 0;
   flex: 1 1 640px;
   justify-content: flex-end;
 
@@ -24,10 +21,6 @@
   .fa-log-api-time-range {
     max-width: 100%;
   }
-}
-
-.fa-log-api > div > .fa-full-content > .fa-flex-row-center .ant-btn {
-  height: var(--fa-compact-log-control-height);
 }
 
 .fa-log-api-table .ant-table-thead {

@@ -21,7 +21,6 @@ import { Button, ConfigProvider, DatePicker, Form, Input, Modal, Space, theme, T
 import dayjs from 'dayjs';
 import './index.scss';
 
-const toolbarControlHeight = 28;
 const numericColumns = new Set(['id', 'version', 'versionCode', 'reqSize', 'retSize', 'duration', 'retStatus', 'crtTime']);
 const serviceName = '请求日志';
 const biz = 'base_log_api';
@@ -129,7 +128,6 @@ export default function LogApiList() {
             headerColor: token.colorTextSecondary,
             headerSplitColor: 'transparent',
             borderColor: token.colorBorderSecondary,
-            cellPaddingInlineSM: 12,
           },
           Pagination: { itemActiveBg: token.colorPrimary },
         },
@@ -138,49 +136,47 @@ export default function LogApiList() {
       <section className="fa-full-content fa-log-api" aria-label={serviceName}>
         <header className="fa-log-api-header">
           <Typography.Title level={5}>{serviceName}</Typography.Title>
-          <ConfigProvider theme={{ token: { controlHeight: toolbarControlHeight } }}>
-            <SearchGrid
-              form={form}
-              onFinish={handleSearch}
-              btns={
-                <>
-                  <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                    查询
-                  </Button>
-                  <Button onClick={() => clearForm(form)}>重置</Button>
-                </>
-              }
-              layout="inline"
-              labelCol={{}}
-              colon={false}
-              className="fa-log-api-query"
-            >
-              <Form.Item name="crud" label="类型">
-                <DictEnumApiSelector enumName="LogCrudEnum" />
-              </Form.Item>
-              <Form.Item name="biz" label="模块">
-                <Input placeholder="请输入模块" allowClear />
-              </Form.Item>
-              <Form.Item name="opr" label="操作">
-                <Input placeholder="请输入操作" allowClear />
-              </Form.Item>
-              <Form.Item name="url" label="URL">
-                <Input placeholder="请输入请求URL" allowClear />
-              </Form.Item>
-              <Form.Item name="crtTimeRange" label="请求时间" className="fa-log-api-time-range">
-                <DatePicker.RangePicker
-                  showTime
-                  format="YYYY-MM-DD HH:mm:ss"
-                  presets={[
-                    { label: '今天', value: [dayjs().startOf('day'), dayjs()] },
-                    { label: '最近7天', value: [dayjs().subtract(6, 'day').startOf('day'), dayjs()] },
-                    { label: '本月', value: [dayjs().startOf('month'), dayjs()] },
-                    { label: '上月', value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
-                  ]}
-                />
-              </Form.Item>
-            </SearchGrid>
-          </ConfigProvider>
+          <SearchGrid
+            form={form}
+            onFinish={handleSearch}
+            btns={
+              <>
+                <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+                  查询
+                </Button>
+                <Button onClick={() => clearForm(form)}>重置</Button>
+              </>
+            }
+            layout="inline"
+            labelCol={{}}
+            colon={false}
+            className="fa-log-api-query"
+          >
+            <Form.Item name="crud" label="类型">
+              <DictEnumApiSelector enumName="LogCrudEnum" />
+            </Form.Item>
+            <Form.Item name="biz" label="模块">
+              <Input placeholder="请输入模块" allowClear />
+            </Form.Item>
+            <Form.Item name="opr" label="操作">
+              <Input placeholder="请输入操作" allowClear />
+            </Form.Item>
+            <Form.Item name="url" label="URL">
+              <Input placeholder="请输入请求URL" allowClear />
+            </Form.Item>
+            <Form.Item name="crtTimeRange" label="请求时间" className="fa-log-api-time-range">
+              <DatePicker.RangePicker
+                showTime
+                format="YYYY-MM-DD HH:mm:ss"
+                presets={[
+                  { label: '今天', value: [dayjs().startOf('day'), dayjs()] },
+                  { label: '最近7天', value: [dayjs().subtract(6, 'day').startOf('day'), dayjs()] },
+                  { label: '本月', value: [dayjs().startOf('month'), dayjs()] },
+                  { label: '上月', value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
+                ]}
+              />
+            </Form.Item>
+          </SearchGrid>
         </header>
 
         <BaseBizTable
@@ -188,12 +184,12 @@ export default function LogApiList() {
           className="fa-log-api-table"
           columnConfigInToolbar
           topBtns={
-            <Button className="fa-log-api-export" size="small" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+            <Button className="fa-log-api-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
               导出
             </Button>
           }
           columns={genColumns()}
-          pagination={{ ...paginationProps, size: 'small' }}
+          pagination={paginationProps}
           loading={loading}
           dataSource={list}
           rowKey={(item) => item.id}

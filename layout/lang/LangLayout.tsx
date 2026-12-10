@@ -73,17 +73,39 @@ export default function LangLayout({ children }: Fa.BaseChildProps) {
       <ConfigProvider
         locale={handleAntdMessages(locale)}
         form={{ validateMessages }}
+        button={{ styles: { icon: { fontSize: 'var(--fa-control-icon-size)' } } }}
         renderEmpty={customizeRenderEmpty}
         theme={{
           algorithm: themeDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
           token: {
             fontFamily: 'var(--s-font-family)',
             fontFamilyCode: 'var(--s-font-family-mono)',
-            borderRadius: 3,
+            controlHeightSM: 24,
+            controlHeight: 28,
+            controlHeightLG: 36,
+            fontSizeSM: 12,
+            fontSize: 13,
+            fontSizeLG: 14,
+            borderRadiusSM: 4,
+            borderRadius: 4,
+            borderRadiusLG: 4,
             colorPrimary: colorPrimary,
             colorBgContainer: themeDark ? 'var(--fa-bg-color)' : '#FFF',
           },
           components: {
+            Button: {
+              fontWeight: 500,
+              paddingInlineSM: 8,
+              paddingInline: 12,
+              paddingInlineLG: 16,
+              contentFontSizeSM: 12,
+              contentFontSize: 13,
+              contentFontSizeLG: 14,
+              iconGap: 6,
+              defaultShadow: 'none',
+              primaryShadow: 'none',
+              dangerShadow: 'none',
+            },
             Segmented: {
               trackBg: themeDark ? '#000' : '#e1e1e1',
             },

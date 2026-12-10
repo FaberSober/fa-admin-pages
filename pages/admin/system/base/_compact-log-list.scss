@@ -1,6 +1,5 @@
 @mixin compact-log-list($root) {
   #{$root} {
-    --fa-compact-log-bar-height: 44px;
     --fa-compact-log-selection-inset: 12px;
     --fa-condition-query-button-padding: 10px;
     --fa-biz-table-total-font-size: var(--fa-font-size);
@@ -23,8 +22,8 @@
   #{$root}-header {
     flex: none;
     justify-content: space-between;
-    min-height: var(--fa-compact-log-bar-height);
-    padding: 4px 16px;
+    min-height: var(--fa-query-area-height);
+    padding: 4px var(--fa-control-padding-inline);
     border-bottom: 1px solid var(--fa-border-color);
     background: color-mix(in srgb, var(--fa-bg-color) 97%, var(--fa-text-color));
 
@@ -44,21 +43,9 @@
     }
   }
 
-  #{$root} > div > .fa-full-content > .fa-flex-row-center {
-    flex: none;
-    min-height: var(--fa-compact-log-bar-height);
+  #{$root} > div > .fa-full-content > .fa-biz-table-toolbar {
     padding: 0 12px 0 var(--fa-compact-log-selection-inset);
     border-bottom: 1px solid var(--fa-border-color);
-  }
-
-  #{$root} #{$root}-export,
-  #{$root} .fa-condition-query-button {
-    height: var(--fa-compact-log-control-height);
-    font-size: var(--fa-font-size);
-  }
-
-  #{$root} #{$root}-export {
-    padding-inline: var(--fa-condition-query-button-padding);
   }
 
   #{$root} .fa-biz-table-total-value {
@@ -84,12 +71,6 @@
       font-weight: 600;
     }
 
-    .ant-table-thead > tr > th.ant-table-cell,
-    .ant-table-tbody > tr.ant-table-row > td.ant-table-cell {
-      height: var(--fa-table-row-height);
-      padding-block: 5px;
-    }
-
     .ant-table-thead > tr > th.ant-table-selection-column,
     .ant-table-tbody > tr > td.ant-table-selection-column {
       padding-inline-start: var(--fa-compact-log-selection-inset);
@@ -111,8 +92,8 @@
       flex: none;
       // 覆盖全局 .ant-pagination 的强制外边距，保留将分页推到底部的自动上边距。
       margin: auto 0 0 !important;
-      min-height: var(--fa-compact-log-bar-height); // 与侧栏底部折叠栏对齐。
-      padding: 4px 16px;
+      min-height: var(--fa-query-area-height); // 与侧栏底部折叠栏对齐。
+      padding: 4px var(--fa-control-padding-inline);
       border-top: 1px solid var(--fa-border-color);
       background: color-mix(in srgb, var(--fa-bg-color) 97%, var(--fa-text-color));
     }

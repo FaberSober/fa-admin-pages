@@ -34,10 +34,10 @@
   position: relative;
   display: flex;
   flex-shrink: 0;
-  align-items: stretch;
+  align-items: center;
   gap: 4px;
   height: 100%;
-  padding: 3px 8px 0;
+  padding: 0 8px;
 
   &::after {
     position: absolute;
@@ -150,13 +150,13 @@
   align-items: center;
   font-size: .875rem;
   animation-duration: .15s;
-  height: 100%;
+  height: var(--fa-tab-item-height);
   position: relative;
 
   &.active {
     // background-color: var(--primary-color-light200);
     color: var(--primary-color);
-    border-radius: 7px 7px 0 0;
+    border-radius: var(--fa-border-radius) var(--fa-border-radius) 0 0;
 
     // 主体和圆弧合并后统一透明度，避免重叠处颜色加深。
     .fa-tab-menu-item-bg {
