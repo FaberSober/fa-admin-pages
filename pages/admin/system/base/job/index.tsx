@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DownloadOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip, Typography } from 'antd';
+import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip } from 'antd';
 import {
   AuthDelBtn,
   BaseBizTable,
@@ -25,6 +25,7 @@ import JobLogList from "./jobLog/JobLogList";
 import JobExecutionStatus from './JobExecutionStatus';
 import { formatJobAverage, formatJobCount, formatJobDuration, formatJobTotalDuration } from './jobStatistics';
 import './index.scss';
+import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '定时任务';
 const biz = 'base_job';
@@ -70,7 +71,7 @@ export default function JobList() {
   /** 生成表格字段List */
   function genColumns() {
     const { sorter } = queryParams;
-    return [
+    const columns = [
       BaseTableUtils.genSimpleSorterColumn('ID', 'id', 70, sorter),
       {
         ...BaseTableUtils.genSimpleSorterColumn('任务名称', 'jobName', 240, sorter),
@@ -174,7 +175,7 @@ export default function JobList() {
                 onConfirm={() => handleJobStatus(record)}>
                 <a>{record.status ? <PauseCircleOutlined /> : <PlayCircleOutlined />}{record.status ? '停止' : '启动'}</a>
               </Popconfirm>
-              <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
+              <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
             </Space>
           ) : (
             <Space>
@@ -199,7 +200,7 @@ export default function JobList() {
                 )}
               </Popconfirm>
               {!record.status && <JobModal editBtn title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList} categories={categories} />}
-              <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
+              <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
             </Space>
           ),
         width: 260,
@@ -209,6 +210,7 @@ export default function JobList() {
         tcType: 'menu',
       },
     ] as FaberTable.ColumnsProp<Admin.Job>[];
+    return compactSystemColumns(columns, ['cron', 'lastExecuteTime', 'lastEndTime', 'lastDurationMs', 'executeCount', 'failCount', 'avgDurationMs']);
   }
 
   return (
@@ -229,10 +231,11 @@ export default function JobList() {
           </aside>
         </Splitter.Panel>
         <Splitter.Panel style={{ overflow: 'hidden' }}>
-          <main className="fa-job-main">
-            <header className="fa-job-toolbar">
-              <Typography.Title level={5} style={{ margin: 0 }}>{serviceName}</Typography.Title>
-              <Form form={form} layout="inline" onFinish={setFormValues} className="fa-job-query">
+          <CompactSystemList
+            title={serviceName}
+            embedded
+            query={
+              <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
                 <Form.Item name="jobName" label="任务名称">
                   <Input placeholder="请输入任务名称" />
                 </Form.Item>
@@ -241,26 +244,38 @@ export default function JobList() {
                     allowClear
                     placeholder="全部"
                     style={{ width: 110 }}
-                    options={[{ value: 0, label: '普通任务' }, { value: 1, label: '流程任务' }]}
+                    options={[
+                      { value: 0, label: '普通任务' },
+                      { value: 1, label: '流程任务' },
+                    ]}
                   />
                 </Form.Item>
                 <Space>
-                  <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
+                  <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+                    查询
+                  </Button>
                   <Button onClick={() => clearForm(form)}>重置</Button>
                 </Space>
               </Form>
-              <Space className="fa-job-actions" wrap>
-                <Button onClick={() => navigate('/admin/system/base/job/visual')}>可视化视图</Button>
-                <JobFlowPreview fetchFinish={fetchPageList} categories={categories} />
-                <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} categories={categories} />
-                <JobImportModal fetchFinish={fetchPageList} />
-                <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>导出</Button>
-              </Space>
-            </header>
+            }
+          >
             <BaseBizTable
+              className="fa-system-list-table"
+              columnConfigInToolbar
+              topBtns={
+                <Space className="fa-system-list-top-actions" wrap>
+                  <Button onClick={() => navigate('/admin/system/base/job/visual')}>可视化视图</Button>
+                  <JobFlowPreview fetchFinish={fetchPageList} categories={categories} />
+                  <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} categories={categories} />
+                  <JobImportModal fetchFinish={fetchPageList} />
+                  <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+                    导出
+                  </Button>
+                </Space>
+              }
               biz={biz}
               columns={genColumns()}
-              pagination={paginationProps}
+              pagination={{ ...paginationProps, size: 'small' }}
               loading={loading}
               dataSource={list}
               rowKey={(item) => item.id}
@@ -270,7 +285,7 @@ export default function JobList() {
               onSceneChange={(v) => setSceneId(v)}
               onConditionChange={(cL) => setConditionList(cL)}
             />
-          </main>
+          </CompactSystemList>{' '}
         </Splitter.Panel>
       </Splitter>
     </div>

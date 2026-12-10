@@ -3,6 +3,7 @@ import { AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseTableUtils, clearForm, 
 import { tenantApi } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Space } from 'antd';
 import type { Tn } from '@/types';
+import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import TenantModal from './modal/TenantModal';
 
 const serviceName = '租户管理';
@@ -27,11 +28,11 @@ export default function TenantList() {
         render: (icon: string | null | undefined) => (icon ? <TableImage imgFileId={icon} /> : null),
       },
       BaseTableUtils.genSimpleSorterColumn('租户编码', 'code', 160, sorter),
-      BaseTableUtils.genSimpleSorterColumn('租户名称', 'name', 180, sorter),
-      BaseTableUtils.genSimpleSorterColumn('租户简称', 'shortName', 140, sorter),
+      BaseTableUtils.genEllipsisSorterColumn('租户名称', 'name', 180, sorter),
+      BaseTableUtils.genEllipsisSorterColumn('租户简称', 'shortName', 140, sorter),
       BaseTableUtils.genSimpleSorterColumn('联系人', 'contactName', 120, sorter),
       BaseTableUtils.genSimpleSorterColumn('联系电话', 'contactPhone', 140, sorter),
-      BaseTableUtils.genSimpleSorterColumn('联系邮箱', 'contactEmail', 220, sorter),
+      BaseTableUtils.genEllipsisSorterColumn('联系邮箱', 'contactEmail', 220, sorter),
       BaseTableUtils.genDateSorterColumn('到期时间', 'expireTime', 180, sorter),
       BaseTableUtils.genBoolSorterColumn('状态', 'status', 80, sorter),
       ...BaseTableUtils.genCtrColumns(sorter),
@@ -42,7 +43,7 @@ export default function TenantList() {
         render: (_, r: Tn.Tenant) => (
           <Space>
             <TenantModal editBtn title={`编辑${entityName}`} record={r} fetchFinish={fetchPageList} />
-            <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
         width: 120,
@@ -54,39 +55,43 @@ export default function TenantList() {
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8 fa-search-form">
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="code" label="编码">
-              <Input placeholder="请输入租户编码" allowClear />
-            </Form.Item>
-            <Form.Item name="name" label="名称">
-              <Input placeholder="请输入租户名称" allowClear />
-            </Form.Item>
-            <Form.Item name="status" label="状态">
-              <BaseBoolSelector />
-            </Form.Item>
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-              <TenantModal addBtn title={`新增${entityName}`} fetchFinish={fetchPageList} />
-              <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-                导出
-              </Button>
-            </Space>
-          </Form>
-        </div>
-      </div>
-
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="code" label="编码">
+            <Input placeholder="请输入租户编码" allowClear />
+          </Form.Item>
+          <Form.Item name="name" label="名称">
+            <Input placeholder="请输入租户名称" allowClear />
+          </Form.Item>
+          <Form.Item name="status" label="状态">
+            <BaseBoolSelector />
+          </Form.Item>
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
+            </Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Space className="fa-system-list-top-actions" wrap>
+            <TenantModal addBtn title={`新增${entityName}`} fetchFinish={fetchPageList} />
+            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+              导出
+            </Button>
+          </Space>
+        }
         biz={biz}
         rowKey="id"
-        columns={genColumns()}
-        pagination={paginationProps}
+        columns={compactSystemColumns(genColumns(), ['contactPhone', 'expireTime'])}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         onChange={handleTableChange}
@@ -95,6 +100,6 @@ export default function TenantList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </div>
+    </CompactSystemList>
   );
 }

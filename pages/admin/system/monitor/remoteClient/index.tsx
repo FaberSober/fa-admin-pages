@@ -3,10 +3,11 @@ import { BaseBizTable, BaseTableUtils, type Fa, type FaberTable, useTableQueryPa
 import useAutoRefresh from '@features/fa-admin-pages/hooks/useAutoRefresh';
 import { remoteClientApi } from '@features/fa-admin-pages/services';
 import type { RemoteClient } from '@features/fa-admin-pages/types';
-import { Alert, Button, Space, Tag } from 'antd';
+import { Alert, Button, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
 import RemoteLogViewer from './components/RemoteLogViewer';
+import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const formatTime = (value: number | string | null | undefined) => {
   if (value == null || value === '') return '-';
@@ -26,7 +27,7 @@ export default function RemoteClientList() {
     if (!loading) fetchPageListSilently();
   });
 
-  const columns: FaberTable.ColumnsProp<RemoteClient.Client> = [
+  const columns: FaberTable.ColumnsProp<RemoteClient.Client>[] = [
     { ...BaseTableUtils.genSimpleSorterColumn('账号', 'username', 140, queryParams.sorter), render: (_, record) => record.username || '-' },
     { ...BaseTableUtils.genSimpleSorterColumn('姓名', 'name', 120, queryParams.sorter), render: (_, record) => record.name || '-' },
     { ...BaseTableUtils.genSimpleSorterColumn('类别', 'clientType', 100, queryParams.sorter), render: (value: string) => <Tag>{value}</Tag> },
@@ -53,26 +54,25 @@ export default function RemoteClientList() {
   ];
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8" style={{ gap: 24, flexWrap: 'wrap' }}>
-        <div className="fa-h3">在线调试</div>
-        <Space>
-          <span>
-            在线连接 <strong>{paginationProps.total ?? '-'}</strong>
-          </span>
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={fetchPageList}>
+    <CompactSystemList
+      title="在线调试"
+      query={null}
+      summary={<Alert type="info" showIcon title="仅显示已登录且仍有 WebSocket 心跳的客户端；App 进入后台或断开连接后会离线。页面每 5 秒自动刷新一次。" />}
+    >
+      <BaseBizTable<RemoteClient.Client>
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Button className="fa-system-list-export" size="small" icon={<ReloadOutlined />} loading={loading} onClick={fetchPageList}>
             刷新
           </Button>
-        </Space>
-      </div>
-      <Alert type="info" showIcon title="仅显示已登录且仍有 WebSocket 心跳的客户端；App 进入后台或断开连接后会离线。页面每 5 秒自动刷新一次。" />
-      <BaseBizTable<RemoteClient.Client>
+        }
         biz="base_remote_client_v1"
         rowKey="id"
-        columns={columns}
+        columns={compactSystemColumns(columns, ['release', 'runtime', 'connectedAt', 'lastSeenAt'])}
         loading={loading}
         dataSource={list}
-        pagination={{ ...paginationProps, pageSizeOptions: ['10', '20', '50', '100'] }}
+        pagination={{ ...paginationProps, size: 'small', pageSizeOptions: ['10', '20', '50', '100'] }}
         onChange={handleTableChange}
         refreshList={fetchPageList}
         showCheckbox={false}
@@ -80,6 +80,6 @@ export default function RemoteClientList() {
         showBatchDelBtn={false}
       />
       {selectedClient && <RemoteLogViewer client={selectedClient} onClose={() => setSelectedClient(undefined)} />}
-    </div>
+    </CompactSystemList>
   );
 }

@@ -1,5 +1,5 @@
 import type { Admin } from '@/types';
-import { CheckOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import {
   BaseBizTable,
   BaseBoolSelector,
@@ -7,7 +7,6 @@ import {
   clearForm,
   DictEnumApiSelector,
   type FaberTable,
-  FaHref,
   FaUtils,
   useApiLoading,
   useTableQueryParams
@@ -16,6 +15,8 @@ import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/User
 import { msgApi } from '@features/fa-admin-pages/services';
 import { Badge, Button, Form, Input, Modal, Space } from 'antd';
 import { useContext, useEffect } from 'react';
+
+import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const serviceName = '消息';
 const biz = 'base_msg';
@@ -88,7 +89,7 @@ export default function MsgList() {
         title: '操作',
         dataIndex: 'opr',
         render: (_: string, record: Admin.Msg) => (
-          <Space>{!record.isRead && <FaHref onClick={() => handleReadOne(record.id)} icon={<CheckOutlined />} text="已读" />}</Space>
+          <Space>{!record.isRead && <Button type="link" size="small" onClick={() => handleReadOne(record.id)}>已读</Button>}</Space>
         ),
         width: 70,
         fixed: 'right',
@@ -100,35 +101,35 @@ export default function MsgList() {
 
   const batchReading = useApiLoading([msgApi.getUrl('batchRead')]);
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8">
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="type" label="消息类型">
-              <DictEnumApiSelector enumName='MsgTypeEnum' placeholder="请选择消息类型" allowClear />
-            </Form.Item>
-            <Form.Item name="content" label="消息内容">
-              <Input placeholder="请输入消息内容" allowClear />
-            </Form.Item>
-            <Form.Item name="isRead" label="是否已读">
-              <BaseBoolSelector />
-            </Form.Item>
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="type" label="消息类型">
+            <DictEnumApiSelector enumName="MsgTypeEnum" placeholder="请选择消息类型" allowClear />
+          </Form.Item>
+          <Form.Item name="content" label="消息内容">
+            <Input placeholder="请输入消息内容" allowClear />
+          </Form.Item>
+          <Form.Item name="isRead" label="是否已读">
+            <BaseBoolSelector />
+          </Form.Item>
 
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-            </Space>
-          </Form>
-        </div>
-      </div>
-
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
+            </Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
         biz={biz}
-        columns={genColumns()}
-        pagination={paginationProps}
+        columns={compactSystemColumns(genColumns())}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         rowKey={(item) => item.id}
@@ -148,6 +149,6 @@ export default function MsgList() {
         )}
         querySuffix={<Button onClick={handleReadAll}>全部已读</Button>}
       />
-    </div>
+    </CompactSystemList>
   );
 }

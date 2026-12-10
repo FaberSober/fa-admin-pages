@@ -1,11 +1,11 @@
-import React from 'react';
-import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Image, Input, Space } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, FaHref, useDelete, useTableQueryParams } from '@fa/ui';
+import { AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, useTableQueryParams } from '@fa/ui';
 import { fileSaveApi, sysNewsApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
 import SysNewsModal from './modal/SysNewsModal';
 import SysNewsView from './cube/SysNewsView';
+import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '系统新闻';
 const biz = 'base_sys_news';
@@ -24,7 +24,7 @@ export default function SysNewsList() {
   /** 生成表格字段List */
   function genColumns() {
     const { sorter } = queryParams;
-    return [
+    const columns = [
       BaseTableUtils.genIdColumn('ID', 'id', 70, sorter),
       BaseTableUtils.genSimpleSorterColumn('标题', 'title', undefined, sorter),
       // BaseTableUtils.genSimpleSorterColumn('内容', 'content', 100, sorter),
@@ -50,11 +50,11 @@ export default function SysNewsList() {
         dataIndex: 'menu',
         render: (_, r) => (
           <Space>
-            <BaseDrawer triggerDom={<FaHref text="查看" icon={<EyeOutlined />} />}>
+            <BaseDrawer triggerDom={<Button type="text" size="small">查看</Button>}>
               <SysNewsView item={r} />
             </BaseDrawer>
             <SysNewsModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />
-            <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
         width: 170,
@@ -63,37 +63,42 @@ export default function SysNewsList() {
         tcType: 'menu',
       },
     ] as FaberTable.ColumnsProp<Admin.SysNews>[];
+    return compactSystemColumns(columns, ['pubTime']);
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8 fa-search-form">
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="title" label="标题">
-              <Input placeholder="请输入标题" allowClear />
-            </Form.Item>
-            <Form.Item name="author" label="作者">
-              <Input placeholder="请输入作者" allowClear />
-            </Form.Item>
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="title" label="标题">
+            <Input placeholder="请输入标题" allowClear />
+          </Form.Item>
+          <Form.Item name="author" label="作者">
+            <Input placeholder="请输入作者" allowClear />
+          </Form.Item>
 
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-              <SysNewsModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-            </Space>
-          </Form>
-        </div>
-      </div>
-
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
+            </Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Space className="fa-system-list-top-actions" wrap>
+            <SysNewsModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
+          </Space>
+        }
         rowKey="id"
         biz={biz}
         columns={genColumns()}
-        pagination={paginationProps}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         onChange={handleTableChange}
@@ -102,6 +107,6 @@ export default function SysNewsList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </div>
+    </CompactSystemList>
   );
 }

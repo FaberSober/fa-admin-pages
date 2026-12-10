@@ -1,17 +1,18 @@
-import { CopyOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CopyOutlined, FileTextOutlined, FolderOpenOutlined, ReloadOutlined } from '@ant-design/icons';
 import { FaUtils, useApiLoading } from '@fa/ui';
 import { licenseApi } from '@features/fa-admin-pages/services';
-import { Alert, Button, Card, Descriptions, Empty, message, Space, Tag, Typography, Upload } from 'antd';
+import { Alert, Button, Empty, message, Skeleton, Tag, Upload } from 'antd';
 import dayjs from 'dayjs';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type DragEvent } from 'react';
 import type { Admin } from '@/types';
+import './index.scss';
 
 const MAX_LICENSE_BYTES = 64 * 1024;
 
 const STATUS_META: Record<Admin.LicenseState, { label: string; color: string }> = {
   ACTIVE: { label: '有效', color: 'success' },
   GRACE: { label: '宽限期', color: 'warning' },
-  BYPASSED: { label: '已关闭校验', color: 'processing' },
+  BYPASSED: { label: '已关闭校验', color: 'warning' },
   EXPIRED: { label: '已过期', color: 'error' },
   DISABLED: { label: '已停用', color: 'error' },
   MACHINE_MISMATCH: { label: '机器码不匹配', color: 'error' },
@@ -34,8 +35,8 @@ function formatDateTime(value?: string | null) {
 }
 
 function modeLabel(mode?: Admin.LicenseMode) {
-  if (mode === 'ONLINE') return '在线';
-  if (mode === 'OFFLINE') return '离线';
+  if (mode === 'ONLINE') return '在线授权';
+  if (mode === 'OFFLINE') return '离线授权';
   return '-';
 }
 
@@ -78,6 +79,18 @@ export default function LicenseManagement() {
     return false;
   }
 
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    if (importing) return;
+
+    const { files } = event.dataTransfer;
+    if (files.length > 1) {
+      message.error('请选择一个 .lic 授权文件');
+    } else if (files.length === 1) {
+      handleBeforeUpload(files[0]);
+    }
+  }
+
   async function handleImport() {
     if (!file) return;
     const response = await licenseApi.importLicense(file);
@@ -98,64 +111,106 @@ export default function LicenseManagement() {
   const usable = license ? USABLE_STATES.has(license.status) : false;
 
   return (
-    <div className="fa-full-content fa-p12 fa-flex-column fa-gap12">
-      <Card
-        title="授权状态"
-        loading={loading}
-        extra={
+    <div className="fa-full-content fa-license-management">
+      <section className="fa-license-section">
+        <header className="fa-license-heading">
+          <div className="fa-license-status-title">
+            <h2>授权状态</h2>
+            {license && (
+              <Tag className="fa-license-status-tag" color={statusMeta?.color} role="status">
+                {statusMeta?.label || license.status}
+              </Tag>
+            )}
+          </div>
           <Button icon={<ReloadOutlined />} loading={refreshing} onClick={() => void handleRefresh()}>
             重新校验
           </Button>
-        }
-      >
-        {!license ? (
+        </header>
+
+        {loading ? (
+          <Skeleton active />
+        ) : !license ? (
           <Empty description="暂无授权信息，请重新校验" />
         ) : (
           <>
-            <Space wrap className="fa-mb12">
-              <Tag color={statusMeta?.color}>{statusMeta?.label || license.status}</Tag>
-              <span>授权开关：{license.enabled ? '已启用' : '已关闭'}</span>
-              <span>授权模式：{modeLabel(license.mode)}</span>
-            </Space>
+            <dl className="fa-license-grid fa-license-summary">
+              <div>
+                <dt>授权开关</dt>
+                <dd>{license.enabled ? '已启用' : '已关闭'}</dd>
+              </div>
+              <div>
+                <dt>授权模式</dt>
+                <dd className="fa-license-mode">{modeLabel(license.mode)}</dd>
+              </div>
+              <div>
+                <dt>当前凭证</dt>
+                <dd>{license.licenseId ? '已绑定 License' : '未绑定 License'}</dd>
+              </div>
+            </dl>
 
             {!usable && (
-              <Alert className="fa-mb12" type="warning" showIcon title="系统授权已失效" description="请重新校验在线授权，或上传有效的离线 License。" />
+              <Alert type="warning" showIcon title="系统授权已失效" description="请重新校验在线授权，或上传有效的离线 License。" />
             )}
-            {license.status === 'GRACE' && <Alert className="fa-mb12" type="info" showIcon title="当前处于授权宽限期，请尽快完成在线重新校验。" />}
+            {license.status === 'GRACE' && (
+              <Alert type="info" showIcon title="当前处于授权宽限期，请尽快完成在线重新校验。" />
+            )}
 
-            <Descriptions bordered column={2} size="small">
-              <Descriptions.Item label="License ID">{display(license.licenseId)}</Descriptions.Item>
-              <Descriptions.Item label="产品">{display(license.product)}</Descriptions.Item>
-              <Descriptions.Item label="客户">{display(license.customer)}</Descriptions.Item>
-              <Descriptions.Item label="Machine ID">
-                <Space>
-                  <Typography.Text style={{ wordBreak: 'break-all' }}>{display(license.machineId)}</Typography.Text>
+            <dl className="fa-license-grid">
+              <div>
+                <dt>License ID</dt>
+                <dd>{display(license.licenseId)}</dd>
+              </div>
+              <div>
+                <dt>产品名称</dt>
+                <dd>{display(license.product)}</dd>
+              </div>
+              <div>
+                <dt>所属客户</dt>
+                <dd>{display(license.customer)}</dd>
+              </div>
+              <div>
+                <dt>签发 / 到期时间</dt>
+                <dd>{formatDateTime(license.issuedAt)} / {formatDateTime(license.expireAt)}</dd>
+              </div>
+              <div className="fa-license-machine">
+                <dt>Machine ID</dt>
+                <dd>
+                  <code>{display(license.machineId)}</code>
                   <Button type="link" size="small" icon={<CopyOutlined />} disabled={!license.machineId} onClick={copyMachineId}>
                     复制
                   </Button>
-                </Space>
-              </Descriptions.Item>
-              <Descriptions.Item label="签发时间">{formatDateTime(license.issuedAt)}</Descriptions.Item>
-              <Descriptions.Item label="到期时间">{formatDateTime(license.expireAt)}</Descriptions.Item>
-            </Descriptions>
+                </dd>
+              </div>
+            </dl>
           </>
         )}
-      </Card>
+      </section>
 
-      <Card title="导入离线 License">
-        <Alert className="fa-mb12" type="info" showIcon title="仅支持 .lic 文件，大小不超过 64 KB。文件会直接提交进行授权校验。" />
-        <Space wrap>
-          <Upload key={file?.name || 'license-upload'} accept=".lic" maxCount={1} showUploadList={false} disabled={importing} beforeUpload={handleBeforeUpload}>
-            <Button icon={<UploadOutlined />} disabled={importing}>
-              选择文件
+      <section className="fa-license-section">
+        <header className="fa-license-heading">
+          <h2>导入离线 License</h2>
+          <span>仅支持 .lic 文件，大小不超过 64 KB。导入后将提交授权校验。</span>
+        </header>
+        <div className="fa-license-dropzone" onDragOver={(event) => event.preventDefault()} onDrop={handleDrop}>
+          <div className="fa-license-file">
+            <span className="fa-license-file-icon" aria-hidden="true"><FileTextOutlined /></span>
+            <div>
+              <strong>拖拽 .lic 授权文件到此处，或点击「选择文件」</strong>
+              <div className="fa-license-file-status" role="status">{file ? file.name : '尚未选择文件'}</div>
+            </div>
+          </div>
+          <div className="fa-license-actions">
+            <Upload key={file?.name || 'license-upload'} accept=".lic" maxCount={1} showUploadList={false} disabled={importing} beforeUpload={handleBeforeUpload}>
+              <Button icon={<FolderOpenOutlined />} disabled={importing}>
+                选择文件
+              </Button>
+            </Upload>
+            <Button type="primary" icon={<CheckCircleOutlined />} loading={importing} disabled={!file} onClick={() => void handleImport()}>
+              导入并替换
             </Button>
-          </Upload>
-          <Typography.Text type="secondary">{file ? file.name : '尚未选择文件'}</Typography.Text>
-          <Button type="primary" loading={importing} disabled={!file} onClick={() => void handleImport()}>
-            导入并替换
-          </Button>
-        </Space>
-      </Card>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

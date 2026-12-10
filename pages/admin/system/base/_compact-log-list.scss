@@ -1,0 +1,133 @@
+@mixin compact-log-list($root) {
+  #{$root} {
+    --fa-compact-log-bar-height: 44px;
+    --fa-compact-log-selection-inset: 12px;
+    --fa-condition-query-button-padding: 10px;
+    --fa-biz-table-total-font-size: var(--fa-font-size);
+    --fa-compact-log-table-header: color-mix(in srgb, var(--fa-bg-color) 94%, var(--fa-text-color));
+
+    display: flex;
+    flex-direction: column;
+    background: var(--fa-bg-color);
+  }
+
+  #{$root}-header,
+  #{$root}-query {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+  }
+
+  #{$root}-header {
+    flex: none;
+    justify-content: space-between;
+    min-height: var(--fa-compact-log-bar-height);
+    padding: 4px 16px;
+    border-bottom: 1px solid var(--fa-border-color);
+    background: color-mix(in srgb, var(--fa-bg-color) 97%, var(--fa-text-color));
+
+    h5.ant-typography {
+      margin: 0;
+      font-weight: 600;
+    }
+  }
+
+  #{$root}-query {
+    .ant-form-item {
+      margin: 0;
+    }
+
+    .ant-form-item-label > label {
+      color: var(--fa-subtitle-color);
+    }
+  }
+
+  #{$root} > div > .fa-full-content > .fa-flex-row-center {
+    flex: none;
+    min-height: var(--fa-compact-log-bar-height);
+    padding: 0 12px 0 var(--fa-compact-log-selection-inset);
+    border-bottom: 1px solid var(--fa-border-color);
+  }
+
+  #{$root} #{$root}-export,
+  #{$root} .fa-condition-query-button {
+    height: var(--fa-compact-log-control-height);
+    font-size: var(--fa-font-size);
+  }
+
+  #{$root} #{$root}-export {
+    padding-inline: var(--fa-condition-query-button-padding);
+  }
+
+  #{$root} .fa-biz-table-total-value {
+    color: inherit;
+  }
+
+  #{$root}-table {
+    height: 100%;
+
+    > .ant-spin,
+    > .ant-spin > .ant-spin-container {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .ant-table {
+      flex: none;
+    }
+
+    .ant-table-thead > tr > th {
+      font-size: var(--fa-font-size-sm);
+      font-weight: 600;
+    }
+
+    .ant-table-thead > tr > th.ant-table-cell,
+    .ant-table-tbody > tr.ant-table-row > td.ant-table-cell {
+      height: var(--fa-table-row-height);
+      padding-block: 5px;
+    }
+
+    .ant-table-thead > tr > th.ant-table-selection-column,
+    .ant-table-tbody > tr > td.ant-table-selection-column {
+      padding-inline-start: var(--fa-compact-log-selection-inset);
+      text-align: start;
+    }
+
+    .ant-table-column-sorter {
+      opacity: 0.65;
+    }
+
+    td#{$root}-number {
+      font-family: var(--s-font-family-mono);
+      font-size: var(--fa-font-size-sm);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .ant-spin-container > .ant-table-pagination.ant-pagination {
+      flex: none;
+      // 覆盖全局 .ant-pagination 的强制外边距，保留将分页推到底部的自动上边距。
+      margin: auto 0 0 !important;
+      min-height: var(--fa-compact-log-bar-height); // 与侧栏底部折叠栏对齐。
+      padding: 4px 16px;
+      border-top: 1px solid var(--fa-border-color);
+      background: color-mix(in srgb, var(--fa-bg-color) 97%, var(--fa-text-color));
+    }
+
+    .ant-pagination-total-text {
+      font-size: var(--fa-biz-table-total-font-size);
+    }
+
+    .ant-pagination-total-text a {
+      margin-inline: 4px;
+      color: inherit;
+    }
+
+    .ant-pagination-item-active a {
+      color: #fff;
+    }
+  }
+}

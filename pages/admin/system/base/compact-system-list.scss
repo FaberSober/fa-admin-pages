@@ -1,0 +1,60 @@
+@use './compact-log-list' as layout;
+
+@include layout.compact-log-list('.fa-system-list');
+
+.fa-system-list {
+  --fa-compact-log-control-height: 28px;
+}
+
+.fa-system-list-embedded {
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.fa-system-list-summary {
+  flex: none;
+  padding: 12px 16px;
+}
+
+.fa-system-list-query.ant-form {
+  justify-content: flex-end;
+
+  .ant-select,
+  .ant-input-affix-wrapper,
+  .ant-input-number {
+    width: min(152px, 55vw);
+  }
+}
+
+.fa-system-list > div > .fa-full-content > .fa-flex-row-center:has(+ .fa-relative) {
+  flex-wrap: wrap;
+
+  .ant-btn {
+    height: var(--fa-compact-log-control-height);
+  }
+}
+
+.fa-system-list-top-actions {
+  padding-block: 4px;
+}
+
+.fa-system-list-table {
+  .ant-table-thead .ant-table-column-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ant-table-column-sorter {
+    flex-shrink: 0;
+  }
+
+  td.fa-system-list-operation {
+    white-space: nowrap;
+
+    .fa-link-btn > .anticon {
+      display: none;
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
-import { DownloadOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
+import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
   AuthDelBtn,
@@ -10,7 +10,6 @@ import {
   clearForm,
   DictDataSelector,
   type FaberTable,
-  FaHref,
   useDelete,
   useExport,
   useTableQueryParams,
@@ -19,6 +18,7 @@ import type { Admin } from '@/types';
 import { noticeApi } from '@features/fa-admin-pages/services';
 import NoticeModal from './modal/NoticeModal';
 import NoticeView from './cube/NoticeView';
+import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '通知与公告';
 const biz = 'base_notice.v1';
@@ -36,7 +36,7 @@ export default function NoticeList() {
   /** 生成表格字段List */
   function genColumns() {
     const { sorter } = queryParams;
-    return [
+    const columns = [
       // BaseTableUtils.genSimpleSorterColumn('ID', 'id', 70, sorter),
       BaseTableUtils.genSimpleSorterColumn('标题', 'title', undefined, sorter),
       ...(systemConfig.tenantEnabled ? [{
@@ -55,11 +55,11 @@ export default function NoticeList() {
         dataIndex: 'opr',
         render: (_, r: Admin.Notice) => (
           <Space>
-            <BaseDrawer triggerDom={<FaHref text="查看" icon={<EyeOutlined />} />}>
+            <BaseDrawer triggerDom={<Button type="text" size="small">查看</Button>}>
               <NoticeView item={r} />
             </BaseDrawer>
             <NoticeModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />
-            <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
         width: 180,
@@ -68,39 +68,44 @@ export default function NoticeList() {
         tcType: 'menu',
       },
     ] as FaberTable.ColumnsProp<Admin.Notice>[];
+    return compactSystemColumns(columns);
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8 fa-search-form">
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="status" label="状态">
-              <DictDataSelector dictLabel="common.enum.true_or_false" />
-            </Form.Item>
-            <Form.Item name="title" label="标题">
-              <Input placeholder="请输入标题" allowClear />
-            </Form.Item>
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="status" label="状态">
+            <DictDataSelector dictLabel="common.enum.true_or_false" />
+          </Form.Item>
+          <Form.Item name="title" label="标题">
+            <Input placeholder="请输入标题" allowClear />
+          </Form.Item>
 
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-              <NoticeModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-              <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-                导出
-              </Button>
-            </Space>
-          </Form>
-        </div>
-      </div>
-
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
+            </Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Space className="fa-system-list-top-actions" wrap>
+            <NoticeModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
+            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+              导出
+            </Button>
+          </Space>
+        }
         biz={biz}
         columns={genColumns()}
-        pagination={paginationProps}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         rowKey={(item) => item.id}
@@ -110,6 +115,6 @@ export default function NoticeList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </div>
+    </CompactSystemList>
   );
 }

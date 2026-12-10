@@ -1,10 +1,10 @@
-import React from 'react';
 import { CodepenOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import { BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useTableQueryParams } from '@fa/ui';
 import { generatorApi } from '@features/fa-admin-pages/services';
 import type { Generator } from '@/types';
 import GeneratorCodePreview from './cube/GeneratorCodePreview';
+import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '代码生成';
 const biz = 'generator';
@@ -21,7 +21,7 @@ export default function StudentList() {
   /** 生成表格字段List */
   function genColumns() {
     const { sorter } = queryParams;
-    return [
+    const columns = [
       BaseTableUtils.genSimpleSorterColumn('表名', 'tableName', undefined, sorter),
       BaseTableUtils.genSimpleSorterColumn('表备注', 'tableComment', undefined, sorter),
       BaseTableUtils.genSimpleSorterColumn('engine', 'engine', 100, sorter),
@@ -39,37 +39,38 @@ export default function StudentList() {
       //   tcType: 'menu',
       // },
     ] as FaberTable.ColumnsProp<Generator.TableVo>[];
+    return compactSystemColumns(columns, ['createTime']);
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8">
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="tableName" label="表名">
-              <Input placeholder="请输入表名" allowClear />
-            </Form.Item>
-            <Form.Item name="tableComment" label="备注">
-              <Input placeholder="请输入备注" allowClear />
-            </Form.Item>
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="tableName" label="表名">
+            <Input placeholder="请输入表名" allowClear />
+          </Form.Item>
+          <Form.Item name="tableComment" label="备注">
+            <Input placeholder="请输入备注" allowClear />
+          </Form.Item>
 
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-            </Space>
-          </Form>
-        </div>
-      </div>
-
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
+            </Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
         showRowNum
         rowKey="tableName"
         biz={biz}
         columns={genColumns()}
-        pagination={paginationProps}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         onChange={handleTableChange}
@@ -93,6 +94,6 @@ export default function StudentList() {
           </Space>
         )}
       />
-    </div>
+    </CompactSystemList>
   );
 }

@@ -1,11 +1,10 @@
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useExport, useTableQueryParams } from '@fa/ui';
-import { SearchGrid } from '@features/fa-admin-pages/components';
-import FaHrefView from '@features/fa-admin-pages/components/icons/FaHrefView';
 import SystemUpdateLogView from '@features/fa-admin-pages/pages/admin/system/base/systemUpdateLog/cube/SystemUpdateLogView';
 import { systemUpdateLogApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, InputNumber, Select, Space, Tag } from 'antd';
 import type { Admin } from '@/types';
+import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '系统版本更新日志';
 const biz = 'base_system_update_log';
@@ -24,10 +23,10 @@ export default function SystemUpdateLogList() {
   /** 生成表格字段List */
   function genColumns() {
     const { sorter } = queryParams;
-    return [
+    const columns = [
       BaseTableUtils.genIdColumn('ID', 'id', 70, sorter),
       BaseTableUtils.genSimpleSorterColumn('模块编码', 'no', 100, sorter),
-      BaseTableUtils.genSimpleSorterColumn('模块名称', 'name', 100, sorter),
+      BaseTableUtils.genEllipsisSorterColumn('模块名称', 'name', 130, sorter),
       BaseTableUtils.genSimpleSorterColumn('版本编码', 'verNo', 100, sorter),
       {
         ...BaseTableUtils.genSimpleSorterColumn('状态', 'status', 80, sorter),
@@ -49,7 +48,7 @@ export default function SystemUpdateLogList() {
         dataIndex: 'menu',
         render: (_, r) => (
           <Space>
-            <BaseDrawer triggerDom={<FaHrefView />} size={1000}>
+            <BaseDrawer triggerDom={<Button type="text" size="small">查看</Button>} size={1000}>
               <SystemUpdateLogView record={r} />
             </BaseDrawer>
           </Space>
@@ -60,55 +59,56 @@ export default function SystemUpdateLogList() {
         tcType: 'menu',
       },
     ] as FaberTable.ColumnsProp<Admin.SystemUpdateLog>[];
+    return compactSystemColumns(columns, ['ver', 'durationMs']);
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <SearchGrid
-        form={form}
-        onFinish={setFormValues}
-        defaultCount={4}
-        className="fa-mtb12"
-        btns={
-          <>
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} onFinish={setFormValues} className="fa-system-list-query">
+          <Form.Item name="no" label="模块编码">
+            <Input placeholder="请输入模块编码" allowClear />
+          </Form.Item>
+          <Form.Item name="ver" label="版本号">
+            <InputNumber placeholder="请输入版本号" min={0} precision={0} style={{ width: '100%' }} />
+          </Form.Item>
+          <Form.Item name="verNo" label="版本编码">
+            <Input placeholder="请输入版本编码" allowClear />
+          </Form.Item>
+          <Form.Item name="status" label="执行状态">
+            <Select
+              placeholder="请选择执行状态"
+              allowClear
+              options={[
+                { value: 1, label: '成功' },
+                { value: 9, label: '失败' },
+              ]}
+            />
+          </Form.Item>
+          <Space>
             <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
               查询
             </Button>
             <Button onClick={() => clearForm(form)}>重置</Button>
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
-          </>
-        }
-      >
-        <Form.Item name="no" label="模块编码">
-          <Input placeholder="请输入模块编码" allowClear />
-        </Form.Item>
-        <Form.Item name="ver" label="版本号">
-          <InputNumber placeholder="请输入版本号" min={0} precision={0} style={{ width: '100%' }} />
-        </Form.Item>
-        <Form.Item name="verNo" label="版本编码">
-          <Input placeholder="请输入版本编码" allowClear />
-        </Form.Item>
-        <Form.Item name="status" label="执行状态">
-          <Select
-            placeholder="请选择执行状态"
-            allowClear
-            options={[
-              { value: 1, label: '成功' },
-              { value: 9, label: '失败' },
-            ]}
-          />
-        </Form.Item>
-      </SearchGrid>
-
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Button icon={<DownloadOutlined />} loading={exporting} onClick={fetchExportExcel}>
+            导出
+          </Button>
+        }
         rowKey="id"
         biz={biz}
         showCheckbox={false}
         showBatchDelBtn={false}
         columns={genColumns()}
-        pagination={paginationProps}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         onChange={handleTableChange}
@@ -116,6 +116,6 @@ export default function SystemUpdateLogList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </div>
+    </CompactSystemList>
   );
 }

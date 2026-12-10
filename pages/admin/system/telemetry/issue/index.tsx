@@ -1,6 +1,6 @@
 import { TelemetryAppProvider, TelemetryAppSelect, TelemetryAppName, TelemetryIssueStatusTag, issueStatuses, clientTypes, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
 import { useRef, useState } from 'react';
-import { EyeOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Select, Space, Tooltip, message } from 'antd';
 import {
   BaseBizTable,
@@ -13,6 +13,7 @@ import {
 } from '@fa/ui';
 import type { Admin } from '@/types';
 import { telemetryIssueApi as api } from '@features/fa-admin-pages/services';
+import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import IssueView from './cube/IssueView';
 
 const serviceName = '客户端异常 Issue';
@@ -55,18 +56,18 @@ function TelemetryIssueListContent() {
       { ...BaseTableUtils.genSimpleSorterColumn('标题', 'title', 300, sorter), ellipsis: true, render: (_, record) => <Tooltip title={record.title}><span>{record.title}</span></Tooltip> },
       { ...BaseTableUtils.genSimpleSorterColumn('状态', 'status', 100, sorter), render: (_, record) => <TelemetryIssueStatusTag status={record.status} /> },
       BaseTableUtils.genSimpleSorterColumn('事件数', 'eventCount', 90, sorter),
-      BaseTableUtils.genSimpleSorterColumn('受影响用户数', 'userCount', 120, sorter),
-      BaseTableUtils.genSimpleSorterColumn('首次出现', 'firstSeenTime', 170, sorter),
-      BaseTableUtils.genSimpleSorterColumn('最后出现', 'lastSeenTime', 170, sorter),
+      BaseTableUtils.genSimpleSorterColumn('受影响用户数', 'userCount', 132, sorter),
+      BaseTableUtils.genSimpleSorterColumn('首次出现', 'firstSeenTime', 184, sorter),
+      BaseTableUtils.genSimpleSorterColumn('最后出现', 'lastSeenTime', 184, sorter),
       {
         title: '操作',
         dataIndex: 'menu',
-        width: 240,
+        width: 268,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
         render: (_, record) => <Space>
-          <BaseDrawer triggerDom={<FaHref icon={<EyeOutlined />} text="详情" />}><IssueView record={record} /></BaseDrawer>
+          <BaseDrawer triggerDom={<FaHref text="详情" />}><IssueView record={record} /></BaseDrawer>
           {issueStatuses.map(option => <Button key={option.value} size="small"
             disabled={record.status === option.value || loading || Boolean(pending[record.id])}
             loading={pending[record.id] === option.value}
@@ -76,23 +77,33 @@ function TelemetryIssueListContent() {
     ];
   }
 
-  return <div className="fa-full-content-p12 fa-flex-column fa-content">
-    <Form form={form} layout="inline" onFinish={setFormValues} className="fa-mtb12" style={{ rowGap: 12, columnGap: 8 }}>
-      <Form.Item name="appId" label="应用"><TelemetryAppSelect /></Form.Item>
-      <Form.Item name="status" label="状态"><Select allowClear placeholder="全部状态" style={{ width: 140 }} options={issueStatuses.map(({ value, label }) => ({ value, label }))} /></Form.Item>
-      <Form.Item name="errorType" label="异常类型"><Input allowClear style={{ width: 160 }} /></Form.Item>
-      <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
-      <Button onClick={() => { form.resetFields(); setFormValues({}); }}>重置</Button>
-    </Form>
-    <BaseBizTable
-      biz="base_client_error_issue"
-      rowKey="id"
-      columns={genColumns()}
-      pagination={paginationProps}
-      loading={loading}
-      dataSource={list}
-      onChange={handleTableChange}
-      refreshList={fetchPageList}
-    />
-  </div>;
+  return (
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="appId" label="应用"><TelemetryAppSelect /></Form.Item>
+          <Form.Item name="status" label="状态"><Select allowClear placeholder="全部状态" style={{ width: 140 }} options={issueStatuses.map(({ value, label }) => ({ value, label }))} /></Form.Item>
+          <Form.Item name="errorType" label="异常类型"><Input allowClear style={{ width: 160 }} /></Form.Item>
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
+            <Button onClick={() => { form.resetFields(); setFormValues({}); }}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
+      <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        biz="base_client_error_issue"
+        rowKey="id"
+        columns={compactSystemColumns(genColumns(), ['eventCount', 'userCount', 'firstSeenTime', 'lastSeenTime'])}
+        pagination={{ ...paginationProps, size: 'small' }}
+        loading={loading}
+        dataSource={list}
+        onChange={handleTableChange}
+        refreshList={fetchPageList}
+      />
+    </CompactSystemList>
+  );
 }

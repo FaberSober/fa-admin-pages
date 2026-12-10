@@ -16,6 +16,7 @@ import { Alert, Button, Empty, Form, Input, Modal, Space, Table, type TableColum
 import dayjs from 'dayjs';
 import { useCallback, useRef, useState } from 'react';
 import OnlineUserSessionList from './components/OnlineUserSessionList';
+import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const formatTime = (value: number | string | null | undefined) => {
   if (value == null || value === '') return '-';
@@ -32,7 +33,7 @@ const clientTypeLabels: Record<OnlineUser.PresenceDevice['clientType'], string> 
 export default function OnlineUserList() {
   const [activeTab, setActiveTab] = useState('devices');
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-tabs fa-content">
+    <div className="fa-full-content fa-flex-column fa-tabs">
       <Tabs className="fa-flex-1" activeKey={activeTab} onChange={setActiveTab} items={onlineUserTabs} />
     </div>
   );
@@ -133,7 +134,7 @@ function OnlineUserPresenceList() {
     { title: '最近心跳', dataIndex: 'lastSeenAt', width: 170, render: formatTime },
   ];
 
-  function genColumns(): FaberTable.ColumnsProp<OnlineUser.PresenceSummary> {
+  function genColumns(): FaberTable.ColumnsProp<OnlineUser.PresenceSummary>[] {
     return [
       { ...BaseTableUtils.genSimpleSorterColumn('账号', 'username', 160, false), render: (value: string) => value || '-' },
       { ...BaseTableUtils.genSimpleSorterColumn('姓名', 'name', 130, false), render: (value: string | null) => value || '-' },
@@ -202,55 +203,58 @@ function OnlineUserPresenceList() {
   }
 
   return (
-    <div className="fa-full fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8" style={{ gap: 24, flexWrap: 'wrap' }}>
-        <div className="fa-h3">在线用户</div>
-        <Space>
-          <span>
-            在线用户 <strong>{paginationProps.total ?? '-'}</strong>
-          </span>
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={fetchPageList}>
+    <CompactSystemList
+      title="在线用户"
+      embedded
+      query={
+        <Form form={form} layout="inline" colon={false} onFinish={(values) => setFormValues(values)} className="fa-system-list-query">
+          <Form.Item name="keyword" label="用户">
+            <Input placeholder="账号 / 姓名" allowClear maxLength={100} />
+          </Form.Item>
+          <Space>
+            <Button type="primary" htmlType="submit" icon={<SearchOutlined />} loading={loading}>
+              查询
+            </Button>
+            <Button
+              onClick={() => {
+                form.resetFields();
+                setFormValues({});
+              }}
+            >
+              重置
+            </Button>
+          </Space>
+        </Form>
+      }
+      summary={
+        <Alert
+          type="info"
+          showIcon
+          title="在线状态按客户端 WebSocket 心跳统计，同一用户的多平台设备汇总为一行。"
+          description="设备按客户端实例去重；旧客户端在兼容期内可能按连接计数。超过 60 秒未收到心跳或连接关闭后，在线状态会更新。"
+        />
+      }
+    >
+      <BaseBizTable<OnlineUser.PresenceSummary>
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Button className="fa-system-list-export" size="small" icon={<ReloadOutlined />} loading={loading} onClick={fetchPageList}>
             刷新
           </Button>
-        </Space>
-      </div>
-      <Alert
-        type="info"
-        showIcon
-        title="在线状态按客户端 WebSocket 心跳统计，同一用户的多平台设备汇总为一行。"
-        description="设备按客户端实例去重；旧客户端在兼容期内可能按连接计数。超过 60 秒未收到心跳或连接关闭后，在线状态会更新。"
-      />
-      <Form form={form} layout="inline" onFinish={(values) => setFormValues(values)} className="fa-p8" style={{ rowGap: 8 }}>
-        <Form.Item name="keyword" label="用户">
-          <Input placeholder="账号 / 姓名" allowClear maxLength={100} />
-        </Form.Item>
-        <Space>
-          <Button htmlType="submit" icon={<SearchOutlined />} loading={loading}>
-            查询
-          </Button>
-          <Button
-            onClick={() => {
-              form.resetFields();
-              setFormValues({});
-            }}
-          >
-            重置
-          </Button>
-        </Space>
-      </Form>
-      <BaseBizTable<OnlineUser.PresenceSummary>
+        }
         biz="base_online_user_v1"
         rowKey="userId"
-        columns={genColumns()}
+        columns={compactSystemColumns(genColumns(), ['webCount', 'appCount', 'desktopCount', 'deviceCount', 'lastSeenAt'])}
         loading={loading}
         dataSource={list}
-        pagination={{ ...paginationProps, pageSizeOptions: ['10', '20', '50', '100'] }}
+        pagination={{ ...paginationProps, size: 'small', pageSizeOptions: ['10', '20', '50', '100'] }}
         onChange={handleTableChange}
         refreshList={fetchPageList}
         showCheckbox={false}
         showComplexQuery={false}
         showBatchDelBtn={false}
       />
-    </div>
+    </CompactSystemList>
   );
 }

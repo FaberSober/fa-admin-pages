@@ -1,0 +1,58 @@
+@use '../compact-log-list' as layout;
+
+@include layout.compact-log-list('.fa-log-api');
+
+.fa-log-api {
+  --fa-compact-log-control-height: 28px;
+}
+
+.fa-log-api-query.ant-form {
+  display: flex;
+  flex: 1 1 640px;
+  justify-content: flex-end;
+
+  .ant-select,
+  .ant-input-affix-wrapper {
+    width: min(144px, 56vw);
+  }
+
+  .ant-picker-range {
+    width: 440px;
+    max-width: 100%;
+  }
+
+  .fa-log-api-time-range {
+    max-width: 100%;
+  }
+}
+
+.fa-log-api > div > .fa-full-content > .fa-flex-row-center .ant-btn {
+  height: var(--fa-compact-log-control-height);
+}
+
+.fa-log-api-table .ant-table-thead {
+  .ant-table-column-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ant-table-column-sorter {
+    flex-shrink: 0;
+  }
+}
+
+.fa-log-api-row-actions {
+  white-space: nowrap;
+  margin-inline-start: -9px;
+
+  .fa-log-api-view {
+    padding-inline: 8px;
+    color: var(--ant-color-primary-text, var(--primary-color));
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+  }
+}

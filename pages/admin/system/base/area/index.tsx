@@ -1,4 +1,3 @@
-import React from 'react';
 import { DownloadOutlined, EditOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
@@ -16,6 +15,7 @@ import {
 import type { Admin } from '@/types';
 import { areaApi } from '@features/fa-admin-pages/services';
 import AreaModal from './modal/AreaModal';
+import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '';
 const biz = 'base_area';
@@ -32,7 +32,7 @@ export default function AreaList() {
   /** 生成表格字段List */
   function genColumns() {
     const { sorter } = queryParams;
-    return [
+    const columns = [
       // BaseTableUtils.genSimpleSorterColumn('ID', 'id', 70, sorter),
       BaseTableUtils.genSimpleSorterColumn('名称', 'name', 150, sorter),
       BaseTableUtils.genEnumSorterColumn('层级', 'level', 70, sorter, dicts),
@@ -53,7 +53,7 @@ export default function AreaList() {
             <AreaModal title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList}>
               <FaHref icon={<EditOutlined />} text="编辑" />
             </AreaModal>
-            <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
         width: 120,
@@ -62,39 +62,44 @@ export default function AreaList() {
         tcType: 'menu',
       },
     ] as FaberTable.ColumnsProp<Admin.Area>[];
+    return compactSystemColumns(columns, ['areaCode', 'parentCode', 'zipCode', 'cityCode', 'lng', 'lat']);
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8">
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="name" label="名称">
-              <Input placeholder="请输入名称" />
-            </Form.Item>
-            <Form.Item name="level" label="层级">
-              <DictEnumApiSelector enumName="AreaLevelEnum" placeholder="请选择层级" />
-            </Form.Item>
+    <CompactSystemList
+      title="中国地区管理"
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="name" label="名称">
+            <Input placeholder="请输入名称" />
+          </Form.Item>
+          <Form.Item name="level" label="层级">
+            <DictEnumApiSelector enumName="AreaLevelEnum" placeholder="请选择层级" />
+          </Form.Item>
 
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-              <AreaModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-              <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-                导出
-              </Button>
-            </Space>
-          </Form>
-        </div>
-      </div>
-
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
+            </Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Space className="fa-system-list-top-actions" wrap>
+            <AreaModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
+            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+              导出
+            </Button>
+          </Space>
+        }
         biz={biz}
         columns={genColumns()}
-        pagination={paginationProps}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         rowKey={(item) => item.id}
@@ -104,6 +109,6 @@ export default function AreaList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </div>
+    </CompactSystemList>
   );
 }

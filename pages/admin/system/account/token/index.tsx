@@ -1,10 +1,11 @@
-import React from 'react';
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useExport, useTableQueryParams } from '@fa/ui';
 import { userTokenApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
 import UserTokenModal from './modal/UserTokenModal';
+
+import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const serviceName = '用户token';
 const biz = 'base_user_token';
@@ -37,7 +38,7 @@ export default function UserTokenList() {
         render: (_, r) => (
           <Space>
             <UserTokenModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />
-            <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
         width: 120,
@@ -49,34 +50,37 @@ export default function UserTokenList() {
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div style={{ display: 'flex', alignItems: 'center', position: 'relative', padding: 8 }}>
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="search" label="搜索">
-              <Input placeholder="请输入搜索内容" />
-            </Form.Item>
-          </Form>
-
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="search" label="搜索">
+            <Input placeholder="请输入搜索内容" />
+          </Form.Item>
           <Space>
-            <Button onClick={() => form.submit()} loading={loading} icon={<SearchOutlined />}>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
               查询
             </Button>
             <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
+      <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Space className="fa-system-list-top-actions" wrap>
             <UserTokenModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
             <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
               导出
             </Button>
           </Space>
-        </div>
-      </div>
-
-      <BaseBizTable
+        }
         rowKey="id"
         biz={biz}
-        columns={genColumns()}
-        pagination={paginationProps}
+        columns={compactSystemColumns(genColumns())}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         onChange={handleTableChange}
@@ -85,6 +89,6 @@ export default function UserTokenList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </div>
+    </CompactSystemList>
   );
 }

@@ -61,8 +61,8 @@ export default function LogLoginList() {
         components: {
           Table: {
             headerBorderRadius: 0,
-            headerBg: 'var(--fa-log-login-table-header)',
-            headerSortActiveBg: 'var(--fa-log-login-table-header)',
+            headerBg: 'var(--fa-compact-log-table-header)',
+            headerSortActiveBg: 'var(--fa-compact-log-table-header)',
             headerSortHoverBg: token.colorFillTertiary,
             bodySortBg: token.colorBgContainer,
             headerColor: token.colorTextSecondary,
@@ -81,7 +81,7 @@ export default function LogLoginList() {
         className="fa-full-content fa-log-login"
         aria-label={serviceName}
         style={{
-          '--fa-log-login-control-height': `${toolbarControlHeight}px`,
+          '--fa-compact-log-control-height': `${toolbarControlHeight}px`,
         } as CSSProperties}
       >
         <header className="fa-log-login-header">

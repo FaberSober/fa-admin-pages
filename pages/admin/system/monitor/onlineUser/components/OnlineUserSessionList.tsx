@@ -15,6 +15,7 @@ import type { OnlineUser } from '@features/fa-admin-pages/types';
 import { Alert, Button, Empty, Form, Input, Modal, Space, Table, type TableColumnsType, Tag, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useRef, useState } from 'react';
+import CompactSystemList, { compactSystemColumns } from '../../../base/CompactSystemList';
 
 const kickPermission = '/admin/system/monitor/onlineUser:kickout';
 
@@ -167,7 +168,7 @@ export default function OnlineUserSessionList() {
     },
   ];
 
-  const columns: FaberTable.ColumnsProp<OnlineUser.SessionUserSummary> = [
+  const columns: FaberTable.ColumnsProp<OnlineUser.SessionUserSummary>[] = [
     { ...BaseTableUtils.genSimpleSorterColumn('账号', 'username', 160, false), render: (value: string) => value || '-' },
     { ...BaseTableUtils.genSimpleSorterColumn('姓名', 'name', 140, false), render: (value: string | null) => value || '-' },
     {
@@ -233,54 +234,57 @@ export default function OnlineUserSessionList() {
   ];
 
   return (
-    <div className="fa-full fa-flex-column fa-content">
-      <div className="fa-flex-row-center fa-p8" style={{ gap: 24, flexWrap: 'wrap' }}>
-        <div className="fa-h3">有效后台登录会话</div>
-        <Space>
-          <span>
-            有效账号 <strong>{paginationProps.total ?? '-'}</strong>
-          </span>
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={fetchPageList}>
+    <CompactSystemList
+      title="有效后台登录会话"
+      embedded
+      query={
+        <Form form={form} layout="inline" colon={false} onFinish={(values) => setFormValues(values)} className="fa-system-list-query">
+          <Form.Item name="keyword" label="用户">
+            <Input placeholder="账号 / 姓名" allowClear maxLength={100} />
+          </Form.Item>
+          <Space>
+            <Button type="primary" htmlType="submit" icon={<SearchOutlined />} loading={loading}>
+              查询
+            </Button>
+            <Button
+              onClick={() => {
+                form.resetFields();
+                setFormValues({});
+              }}
+            >
+              重置
+            </Button>
+          </Space>
+        </Form>
+      }
+      summary={
+        <Alert
+          type="info"
+          showIcon
+          title="此列表按后台 Web 登录会话状态统计，不依赖 WebSocket 心跳；一个账号一行，展开后可按会话查看设备标识并逐个失效。共享 Token 的设备信息按最近一次请求更新，撤销会影响使用该 Token 的所有浏览器。"
+        />
+      }
+    >
+      <BaseBizTable<OnlineUser.SessionUserSummary>
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Button className="fa-system-list-export" size="small" icon={<ReloadOutlined />} loading={loading} onClick={fetchPageList}>
             刷新
           </Button>
-        </Space>
-      </div>
-      <Alert
-        type="info"
-        showIcon
-        title="此列表按后台 Web 登录会话状态统计，不依赖 WebSocket 心跳；一个账号一行，展开后可按会话查看设备标识并逐个失效。共享 Token 的设备信息按最近一次请求更新，撤销会影响使用该 Token 的所有浏览器。"
-      />
-      <Form form={form} layout="inline" onFinish={(values) => setFormValues(values)} className="fa-p8" style={{ rowGap: 8 }}>
-        <Form.Item name="keyword" label="用户">
-          <Input placeholder="账号 / 姓名" allowClear maxLength={100} />
-        </Form.Item>
-        <Space>
-          <Button htmlType="submit" icon={<SearchOutlined />} loading={loading}>
-            查询
-          </Button>
-          <Button
-            onClick={() => {
-              form.resetFields();
-              setFormValues({});
-            }}
-          >
-            重置
-          </Button>
-        </Space>
-      </Form>
-      <BaseBizTable<OnlineUser.SessionUserSummary>
+        }
         biz="base_online_user_session_v1"
         rowKey="userId"
-        columns={columns}
+        columns={compactSystemColumns(columns, ['sessionCount', 'activeSessionCount', 'lastAccessTime'])}
         loading={loading}
         dataSource={list}
-        pagination={{ ...paginationProps, pageSizeOptions: ['10', '20', '50', '100'] }}
+        pagination={{ ...paginationProps, size: 'small', pageSizeOptions: ['10', '20', '50', '100'] }}
         onChange={handleTableChange}
         refreshList={fetchPageList}
         showCheckbox={false}
         showComplexQuery={false}
         showBatchDelBtn={false}
       />
-    </div>
+    </CompactSystemList>
   );
 }

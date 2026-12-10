@@ -1,5 +1,4 @@
-import React from 'react';
-import { DownloadOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
+import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
   AuthDelBtn,
@@ -8,7 +7,6 @@ import {
   BaseTableUtils,
   clearForm,
   type FaberTable,
-  FaHref,
   FaUtils,
   useDelete,
   useExport,
@@ -19,6 +17,7 @@ import type { Admin } from '@/types';
 import FileSaveModal from './modal/FileSaveModal';
 import FileSaveView from './cube/FileSaveView';
 import FileSaveIcon from '@features/fa-admin-pages/components/file/FileSaveIcon';
+import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '附件管理';
 const biz = 'base_file_save';
@@ -38,15 +37,20 @@ export default function FileSaveList() {
   /** 生成表格字段List */
   function genColumns() {
     const { sorter } = queryParams;
-    return [
+    const columns = [
       BaseTableUtils.genIdColumn('ID', 'id', 280, sorter, false),
       {
         ...BaseTableUtils.genSimpleSorterColumn('原始文件名', 'originalFilename', undefined, sorter),
-        render: (_, r) => <FileSaveIcon file={r} width={25} />,
+        render: (_, r) => <FileSaveIcon file={r} width={25} style={{ columnGap: 8 }} />,
       },
       {
         ...BaseTableUtils.genSimpleSorterColumn('文件存储地址', 'url', undefined, sorter),
-        render: (v) => <a target="_blank" href={v}>{v}</a>
+        ellipsis: { showTitle: false },
+        render: (url: string) => (
+          <a className="fa-word-ellipse" style={{ display: 'block' }} target="_blank" href={url} title={url}>
+            {url}
+          </a>
+        ),
       },
       {
         ...BaseTableUtils.genSimpleSorterColumn('文件大小', 'size', 100, sorter),
@@ -74,10 +78,10 @@ export default function FileSaveList() {
         render: (_, r) => (
           <Space>
             {/*<FileSaveModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />*/}
-            <BaseDrawer triggerDom={<FaHref text="查看" icon={<EyeOutlined />} />} size={1000}>
+            <BaseDrawer triggerDom={<Button type="text" size="small">查看</Button>} size={1000}>
               <FileSaveView item={r} />
             </BaseDrawer>
-            <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
         width: 120,
@@ -86,43 +90,48 @@ export default function FileSaveList() {
         tcType: 'menu',
       },
     ] as FaberTable.ColumnsProp<Admin.FileSave>[];
+    return compactSystemColumns(columns, ['size', 'thSize']);
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content">
-      <div style={{ display: 'flex', alignItems: 'center', position: 'relative', padding: 8 }}>
-        <div className="fa-h3">{serviceName}</div>
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="originalFilename" label="文件名">
-              <Input placeholder="请输入原始文件名" allowClear />
-            </Form.Item>
-            <Form.Item name="url" label="存储地址">
-              <Input placeholder="请输入存储地址" allowClear />
-            </Form.Item>
-            <Form.Item name="ext" label="扩展名">
-              <Input placeholder="请输入扩展名" allowClear />
-            </Form.Item>
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
+          <Form.Item name="originalFilename" label="文件名">
+            <Input placeholder="请输入原始文件名" allowClear />
+          </Form.Item>
+          <Form.Item name="url" label="存储地址">
+            <Input placeholder="请输入存储地址" allowClear />
+          </Form.Item>
+          <Form.Item name="ext" label="扩展名">
+            <Input placeholder="请输入扩展名" allowClear />
+          </Form.Item>
 
-            <Space>
-              <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-              <FileSaveModal addBtn title="上传附件" fetchFinish={fetchPageList} />
-              <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-                导出
-              </Button>
-            </Space>
-          </Form>
-        </div>
-      </div>
-
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
+            </Button>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      }
+    >
       <BaseBizTable
+        className="fa-system-list-table"
+        columnConfigInToolbar
+        topBtns={
+          <Space className="fa-system-list-top-actions" wrap>
+            <FileSaveModal addBtn title="上传附件" fetchFinish={fetchPageList} />
+            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+              导出
+            </Button>
+          </Space>
+        }
         rowKey="id"
         biz={biz}
         columns={genColumns()}
-        pagination={paginationProps}
+        pagination={{ ...paginationProps, size: 'small' }}
         loading={loading}
         dataSource={list}
         onChange={handleTableChange}
@@ -131,6 +140,6 @@ export default function FileSaveList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </div>
+    </CompactSystemList>
   );
 }

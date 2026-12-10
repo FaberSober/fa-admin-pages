@@ -1,0 +1,151 @@
+.fa-license-management {
+  container-type: inline-size;
+  overflow: auto;
+  background: var(--fa-bg-layout);
+  color: var(--fa-text-color);
+
+  .fa-license-section {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+
+    & + .fa-license-section {
+      border-top: 1px solid var(--fa-border-dark-color);
+    }
+  }
+
+  .fa-license-heading,
+  .fa-license-status-title,
+  .fa-license-dropzone,
+  .fa-license-file,
+  .fa-license-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .fa-license-heading,
+  .fa-license-dropzone {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .fa-license-heading h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .fa-license-heading > span,
+  .fa-license-file-status {
+    color: var(--fa-text-color2);
+  }
+
+  .fa-license-status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    border-radius: 999px;
+
+    &::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      content: '';
+    }
+  }
+
+  .fa-license-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--fa-border-dark-color);
+    border-radius: 8px;
+    background: var(--fa-border-dark-color);
+
+    > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: calc(var(--fa-table-row-height) - 1px); // 扣除网格分隔线。
+      padding: 6px 12px;
+      background: var(--fa-bg-color);
+    }
+
+    dt {
+      flex-shrink: 0;
+      color: var(--fa-text-color2);
+    }
+
+    dd {
+      min-width: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+      text-align: end;
+    }
+  }
+
+  .fa-license-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    > div {
+      background: var(--fa-bg-color1);
+    }
+  }
+
+  .fa-license-mode,
+  .fa-license-file-icon {
+    color: var(--fa-text-color-selected);
+  }
+
+  .fa-license-machine {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+
+    dd {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+  }
+
+  .fa-license-dropzone {
+    padding: 12px;
+    border: 1px dashed var(--fa-border-darker-color);
+    border-radius: 8px;
+    background: var(--fa-bg-color1);
+  }
+
+  .fa-license-file {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .fa-license-file-icon {
+    display: grid;
+    flex: 0 0 40px;
+    height: 40px;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--fa-bg-selected);
+    font-size: 18px;
+  }
+
+  .fa-license-actions {
+    flex-wrap: wrap;
+    margin-inline-start: auto;
+  }
+
+  @container (max-width: 680px) {
+    .fa-license-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
