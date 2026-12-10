@@ -1,5 +1,5 @@
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { type CommonModalProps, DictEnumApiRadio, DictEnumApiSelector, Fa, FaFullContentModal, FaHref, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { type CommonModalProps, DictEnumApiRadio, DictEnumApiSelector, Fa, FaFullContentModal, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
 import DepartmentCascade from '@features/fa-admin-pages/components/helper/DepartmentCascade';
 import RbacRoleSelect from '@features/fa-admin-pages/components/helper/RbacRoleSelect';
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
@@ -47,48 +47,44 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
       post: get(record, 'post'),
       img: get(record, 'img'),
       workStatus: isNewUser ? FaEnums.UserWorkStatusEnum.ON_JOB : get(record, 'workStatus'),
-      roleIds: [],
     };
   }
 
-  function prepareForm(initialDepartmentId = defaultDepartmentId) {
-    const requestId = roleRequestId.current + 1;
-    roleRequestId.current = requestId;
-    form.resetFields();
-    form.setFieldsValue(getInitialValues(initialDepartmentId));
-    setRolesLoading(record !== undefined);
-    if (record === undefined) {
-      return;
-    }
+  async function prepareForm(initialDepartmentId = defaultDepartmentId) {
+    const requestId = ++roleRequestId.current;
+    const values = getInitialValues(initialDepartmentId);
+    let roleIds: string[] = [];
 
-    rbacUserRoleApi.getUserRoles(record.id)
-      .then((res) => {
-        if (roleRequestId.current !== requestId) {
+    if (record) {
+      setRolesLoading(true);
+      try {
+        const res = await rbacUserRoleApi.getUserRoles(record.id);
+        if (roleRequestId.current !== requestId) return;
+        if (res.status !== Fa.RES_CODE.OK) {
+          message.error('加载用户角色失败，请重试');
           return;
         }
-        const roleIds = res.data
+        roleIds = res.data
           .filter((role) => !systemConfig.tenantEnabled || user.superAdmin || (role.type === 3 && role.tenantId === selectedTenant?.tenantId))
           .map((role) => role.id);
-        form.setFieldsValue({ roleIds });
-      })
-      .catch(() => {
-        if (roleRequestId.current === requestId) {
-          message.error('加载用户角色失败，请重试');
-        }
-      })
-      .finally(() => {
-        if (roleRequestId.current === requestId) {
-          setRolesLoading(false);
-        }
-      });
+      } catch {
+        if (roleRequestId.current === requestId) message.error('加载用户角色失败，请重试');
+        return;
+      } finally {
+        if (roleRequestId.current === requestId) setRolesLoading(false);
+      }
+    }
+
+    form.resetFields();
+    form.setFieldsValue({ ...values, roleIds });
+    setOpen(true);
   }
 
   useBus(
     ['@@UserModal/SHOW_ADD'],
     ({ payload }) => {
       if (record === undefined) {
-        prepareForm(payload.departmentId);
-        setOpen(true);
+        void prepareForm(payload.departmentId);
       }
     },
     [record, defaultDepartmentId, selectedTenant?.tenantId, systemConfig.tenantEnabled, user.superAdmin],
@@ -139,16 +135,15 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
   }
 
   function handleOpenChange(nextOpen: boolean) {
-    if (!nextOpen) {
-      roleRequestId.current += 1;
-      setRolesLoading(false);
-    }
-    setOpen(nextOpen);
     if (nextOpen) {
-      prepareForm();
-    } else {
-      form.resetFields();
+      if (!rolesLoading && !open) void prepareForm();
+      return;
     }
+
+    roleRequestId.current += 1;
+    setRolesLoading(false);
+    setOpen(false);
+    form.resetFields();
   }
 
   const loading = useApiLoading([api.getUrl('save'), api.getUrl('update')]);
@@ -160,7 +155,11 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
           新增用户
         </Button>
       )}
-      {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+      {editBtn && (
+        <Button className="fa-user-row-action" type="text" size="small" loading={rolesLoading}>
+          {rolesLoading ? '加载中' : '编辑'}
+        </Button>
+      )}
     </span>
   );
 

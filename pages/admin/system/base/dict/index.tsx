@@ -1,10 +1,11 @@
-import { BookOutlined, InfoCircleOutlined } from "@ant-design/icons";
-import { BaseTree, Fa, FaEnums, FaFlexRestLayout, useApiLoading } from '@fa/ui';
+import { AppstoreOutlined, BookOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { Fa, FaEnums, FaFlexRestLayout, useApiLoading } from '@fa/ui';
+import { FolderTree, useTreeData } from '@features/fa-admin-pages/components';
 import { dictApi } from '@features/fa-admin-pages/services';
-import { Admin } from "@features/fa-admin-pages/types";
-import { Button, Input, Splitter, Tag, Tooltip, Typography } from 'antd';
-import { useState } from 'react';
-import { dispatch } from 'use-bus';
+import type { Admin } from "@features/fa-admin-pages/types";
+import { Button, Input, Space, Spin, Splitter, Tag, Tooltip, Typography } from 'antd';
+import { useEffect, useState } from 'react';
+import useBus, { dispatch } from 'use-bus';
 import DictDataList from "./cube/DictDataList";
 import DictDataOptions from "./cube/DictDataOptions";
 import DictDataTree from "./cube/DictDataTree";
@@ -19,40 +20,59 @@ import DictModal from './modal/DictModal';
  * @date 2020/12/25
  */
 export default function DictManage() {
+  const dictTree = useTreeData(dictApi);
+  const [dictId, setDictId] = useState<number>();
   const [viewRecord, setViewRecord] = useState<Admin.Dict>();
+  const [editor, setEditor] = useState<{ parentId: number } | { record: Admin.Dict }>();
+  const editingRecord = editor && 'record' in editor ? editor.record : undefined;
 
-  function onTreeSelect(keys: any[]) {
-    if (keys.length > 0) {
-      dictApi.getById(keys[0]).then((res) => setViewRecord(res.data));
-    } else {
-      setViewRecord(undefined);
-    }
+  useBus([Fa.Constant.TREE_REFRESH_BUS_KEY], dictTree.reload, [dictTree.reload]);
+
+  useEffect(() => {
+    if (dictId === undefined) return;
+    let active = true;
+    dictApi
+      .getById(dictId)
+      .then(({ data }) => {
+        if (!active) return;
+        if (data) setViewRecord(data);
+        else setDictId(undefined);
+      })
+      .catch(() => {
+        if (active) setDictId(undefined);
+      });
+    return () => {
+      active = false;
+    };
+  }, [dictId]);
+
+  function onSelectDict(id: number | undefined) {
+    if (id === dictId) return;
+    setViewRecord(undefined);
+    setDictId(id);
   }
 
-  function onAfterDelItem() {
-    setViewRecord(undefined);
+  function applyRecord(record: Admin.Dict) {
+    if (record) setViewRecord((current) => (current?.id === record.id ? record : current));
   }
 
   function refreshData() {
-    if (viewRecord === undefined) return;
-    dictApi.getById(viewRecord.id).then((res) => setViewRecord(res.data));
+    if (!viewRecord) return;
+    dictApi.getById(viewRecord.id).then(({ data }) => applyRecord(data));
   }
 
   function handleUpdate() {
-    if (viewRecord === undefined) return;
-    dictApi.update(viewRecord.id, viewRecord).then(res => {
-      dispatch({ type: Fa.Constant.TREE_REFRESH_BUS_KEY })
-      setViewRecord(res.data)
-    })
+    if (!viewRecord) return;
+    dictApi.update(viewRecord.id, viewRecord).then(({ data }) => {
+      dispatch({ type: Fa.Constant.TREE_REFRESH_BUS_KEY });
+      applyRecord(data);
+    });
   }
 
-  const breadcrumbs = []
-  if (viewRecord) {
-    breadcrumbs.push({ title: viewRecord.name })
-    breadcrumbs.push({ title: viewRecord.code })
-    if (viewRecord.description) {
-      breadcrumbs.push({ title: viewRecord.description })
-    }
+  function onDictSaved(record: Admin.Dict) {
+    setEditor(undefined);
+    applyRecord(record);
+    void dictTree.reload();
   }
 
   const TYPE_TIPS = {
@@ -64,54 +84,50 @@ export default function DictManage() {
 
   const loading = useApiLoading([dictApi.getUrl('update')])
   return (
-    <div className="fa-full-content-p12">
-      <Splitter className="fa-islands-layout">
-        {/* 左侧面板 */}
-        <Splitter.Panel defaultSize={260} min={240} max="50%" collapsible>
-          <aside className="fa-islands-sidebar" aria-label="字典分组导航">
-            <BaseTree
-              // showRoot
-              showOprBtn
-              onSelect={onTreeSelect}
-              onAfterDelItem={onAfterDelItem}
-              // 自定义配置
-              serviceName="字典分组"
-              ServiceModal={DictModal}
-              serviceApi={dictApi}
-              onAfterEditItem={r => {
-                if (viewRecord && r.id === viewRecord.id) {
-                  setViewRecord({ ...r })
-                }
+    <div className="fa-dict-page">
+      <Splitter className="fa-dict-layout">
+        <Splitter.Panel defaultSize={268} min={240} max="50%" collapsible style={{ overflow: 'hidden' }}>
+          <aside className="fa-dict-sidebar" aria-label="字典分组导航">
+            <FolderTree
+              title={
+                <Space size={6}>
+                  <BookOutlined style={{ color: 'var(--primary-color, #1677ff)' }} />
+                  字典分组
+                </Space>
+              }
+              tree={dictTree}
+              value={dictId}
+              onChange={onSelectDict}
+              pinned={[{ value: undefined, label: '全部字典', icon: <AppstoreOutlined /> }]}
+              itemLabel="字典分组"
+              showTreeControls
+              onCreate={(parentId) => setEditor({ parentId })}
+              onEdit={(record) => setEditor({ record })}
+              onRemoved={() => {
+                setViewRecord(undefined);
+                setDictId(undefined);
               }}
             />
           </aside>
         </Splitter.Panel>
 
-        {/* 右侧面板 */}
-        <Splitter.Panel>
-          <div className="fa-flex-column fa-full fa-islands-main">
+        <Splitter.Panel style={{ overflow: 'hidden' }}>
+          <main className="fa-dict-main">
             {viewRecord ? (
-              <div className="fa-flex-column fa-full fa-islands-content">
-                <header className="fa-islands-toolbar">
-                  <div className="fa-islands-heading">
-                    <span className="fa-islands-heading-icon">
-                      <BookOutlined />
-                    </span>
-                    <div className="fa-islands-heading-text">
-                      <div className="fa-h3">{viewRecord.name}</div>
-                      <Typography.Text type="secondary">
-                        {viewRecord.code}{viewRecord.description && ` / ${viewRecord.description}`}
-                      </Typography.Text>
-                    </div>
-                    <Tooltip title={TYPE_TIPS[viewRecord.type]}>
-                      <Tag icon={<InfoCircleOutlined />}>{FaEnums.DictTypeEnumMap[viewRecord.type]}</Tag>
-                    </Tooltip>
-                  </div>
+              <div className="fa-dict-content" key={viewRecord.id}>
+                <header className="fa-dict-toolbar">
+                  <Typography.Title level={5} style={{ margin: 0 }}>{viewRecord.name}</Typography.Title>
+                  <Typography.Text type="secondary">
+                    {viewRecord.code}{viewRecord.description && ` / ${viewRecord.description}`}
+                  </Typography.Text>
+                  <Tooltip title={TYPE_TIPS[viewRecord.type]}>
+                    <Tag icon={<InfoCircleOutlined />}>{FaEnums.DictTypeEnumMap[viewRecord.type]}</Tag>
+                  </Tooltip>
                 </header>
 
-                <section className="fa-islands-table fa-p12" aria-label="字典内容">
+                <section className="fa-dict-table" aria-label="字典内容">
                   <FaFlexRestLayout className="fa-flex-column">
-                    {viewRecord.type === FaEnums.DictTypeEnum.OPTIONS && <DictOptionsEdit dict={viewRecord} onChange={(v) => setViewRecord(v)} onRefresh={refreshData} />}
+                    {viewRecord.type === FaEnums.DictTypeEnum.OPTIONS && <DictOptionsEdit dict={viewRecord} onChange={applyRecord} onRefresh={refreshData} />}
                     {viewRecord.type === FaEnums.DictTypeEnum.TEXT && (
                       <div>
                         <div className="fa-flex-row-center fa-mb12">
@@ -129,12 +145,24 @@ export default function DictManage() {
                   </FaFlexRestLayout>
                 </section>
               </div>
+            ) : dictId !== undefined ? (
+              <Spin />
             ) : (
               <DictDataList />
             )}
-          </div>
+          </main>
         </Splitter.Panel>
       </Splitter>
+
+      <DictModal
+        title={editingRecord ? '编辑字典分组' : '新增字典分组'}
+        open={Boolean(editor)}
+        parentId={editor && 'parentId' in editor ? editor.parentId : undefined}
+        record={editingRecord}
+        onCancel={() => setEditor(undefined)}
+        fetchFinish={onDictSaved}
+        destroyOnHidden
+      />
     </div>
   );
 }

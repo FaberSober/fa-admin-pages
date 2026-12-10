@@ -28,3 +28,67 @@
 .fa-dict-data-title {
   padding: 8px 6px;
 }
+
+.fa-dict-page,
+.fa-dict-layout,
+.fa-dict-sidebar {
+  height: 100%;
+}
+
+.fa-dict-page {
+  overflow: hidden;
+  background: var(--fa-bg-color, transparent);
+}
+
+.fa-dict-sidebar {
+  background: var(--fa-bg-color-container, transparent);
+}
+
+.fa-dict-main {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 16px;
+}
+
+.fa-dict-content,
+.fa-dict-table {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+.fa-dict-content {
+  height: 100%;
+  gap: 12px;
+}
+
+.fa-dict-table {
+  flex: 1;
+  overflow: hidden;
+}
+
+.fa-dict-toolbar,
+.fa-dict-query {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.fa-dict-toolbar > .fa-dict-query {
+  flex: 1 1 32rem;
+}
+
+.fa-dict-query > .fa-dict-search {
+  flex: 0 1 220px;
+  min-width: min(100%, 160px);
+  margin: 0;
+}
+
+.fa-dict-transfer {
+  margin-inline-start: auto;
+}

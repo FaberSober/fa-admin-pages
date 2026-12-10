@@ -1,4 +1,4 @@
-import { BookOutlined, DownloadOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ReloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space, Typography } from 'antd';
 import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, FaberTable, useDelete, useDeleteByQuery, useExport, useTableQueryParams } from '@fa/ui';
 import { CommonExcelUploadModal } from "@/components";
@@ -68,27 +68,19 @@ export default function DictDataList() {
   }
 
   return (
-    <div className="fa-full fa-flex-column fa-islands-content">
-      <header className="fa-islands-toolbar">
-        <div className="fa-islands-heading">
-          <span className="fa-islands-heading-icon">
-            <BookOutlined />
-          </span>
-          <div className="fa-islands-heading-text">
-            <div className="fa-h3">{serviceName}</div>
-            <Typography.Text type="secondary">管理字典键值、默认项及生效状态</Typography.Text>
-          </div>
-        </div>
-        <Form form={form} layout="inline" onFinish={setFormValues} className="fa-islands-query fa-flex-row-center">
-          <Form.Item name="_search" className="fa-islands-query-name">
+    <div className="fa-dict-content">
+      <header className="fa-dict-toolbar">
+        <Typography.Title level={5} style={{ margin: 0 }}>{serviceName}</Typography.Title>
+        <Form form={form} layout="inline" onFinish={setFormValues} className="fa-dict-query">
+          <Form.Item name="_search" className="fa-dict-search">
             <Input prefix={<SearchOutlined />} placeholder="搜索字典内容" aria-label="搜索字典内容" allowClear />
           </Form.Item>
 
-          <Space wrap>
+          <Space>
             <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
             <Button icon={<ReloadOutlined />} onClick={() => clearForm(form)}>重置</Button>
           </Space>
-          <Space wrap style={{ marginInlineStart: 'auto' }}>
+          <Space className="fa-dict-transfer">
             <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>导出</Button>
             <CommonExcelUploadModal fetchFinish={fetchPageList} apiDownloadTplExcel={api.exportTplExcel} apiImportExcel={api.importExcel} type={biz}>
               <Button icon={<UploadOutlined />}>上传</Button>
@@ -97,7 +89,7 @@ export default function DictDataList() {
         </Form>
       </header>
 
-      <section className="fa-islands-table" aria-label="字典值列表">
+      <section className="fa-dict-table" aria-label="字典值列表">
         <BaseBizTable
           rowKey="id"
           biz={biz}

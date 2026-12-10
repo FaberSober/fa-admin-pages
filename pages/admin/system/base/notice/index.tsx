@@ -62,7 +62,7 @@ export default function NoticeList() {
             <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 170,
+        width: 180,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

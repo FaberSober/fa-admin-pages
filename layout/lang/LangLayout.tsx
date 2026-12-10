@@ -77,6 +77,8 @@ export default function LangLayout({ children }: Fa.BaseChildProps) {
         theme={{
           algorithm: themeDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
           token: {
+            fontFamily: 'var(--s-font-family)',
+            fontFamilyCode: 'var(--s-font-family-mono)',
             borderRadius: 3,
             colorPrimary: colorPrimary,
             colorBgContainer: themeDark ? 'var(--fa-bg-color)' : '#FFF',

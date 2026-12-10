@@ -1,4 +1,4 @@
-import { DownloadOutlined, EyeOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
+import { DownloadOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons';
 import {
   AuthDelBtn,
   BaseBizTable,
@@ -7,7 +7,6 @@ import {
   DictEnumApiSelector,
   type FaberTable,
   FaFullContentModal,
-  FaHref,
   useDelete,
   useExport,
   useTableQueryParams,
@@ -32,21 +31,23 @@ import './UserList.css';
 const serviceName = '';
 const biz = 'UserList-v3';
 
-function UserIdentityCell({ record }: { record: Admin.UserWeb }) {
+function UserIdentityCell({ record, showAccountDetails }: { record: Admin.UserWeb; showAccountDetails: boolean }) {
   const accountInfo = [record.username, record.tel].filter(Boolean).join(' · ');
 
   return (
     <Space size={8} align="center">
-      <Avatar size={32} src={record.img ? fileSaveApi.genLocalGetFilePreview(record.img) : undefined}>
+      <Avatar size={showAccountDetails ? 32 : 24} src={record.img ? fileSaveApi.genLocalGetFilePreview(record.img) : undefined}>
         {record.name?.slice(0, 1)}
       </Avatar>
       <div style={{ minWidth: 0 }}>
         <Typography.Text strong ellipsis style={{ display: 'block' }}>
           {record.name || '-'}
         </Typography.Text>
-        <Typography.Text type="secondary" ellipsis style={{ display: 'block' }}>
-          {accountInfo || '-'}
-        </Typography.Text>
+        {showAccountDetails && (
+          <Typography.Text type="secondary" ellipsis style={{ display: 'block' }}>
+            {accountInfo || '-'}
+          </Typography.Text>
+        )}
       </div>
     </Space>
   );
@@ -54,7 +55,11 @@ function UserIdentityCell({ record }: { record: Admin.UserWeb }) {
 
 function UserDetailModal({ record }: { record: Admin.UserWeb }) {
   return (
-    <FaFullContentModal title="查看用户详情" triggerDom={<FaHref icon={<EyeOutlined />} text="查看" />} showOk={false} showCancel={false}>
+    <FaFullContentModal title="查看用户详情" triggerDom={
+        <Button className="fa-user-row-action" type="text" size="small">
+          查看
+        </Button>
+      } showOk={false} showCancel={false}>
       <UserView item={record} />
     </FaFullContentModal>
   );
@@ -71,7 +76,6 @@ export default function UserList({ departmentId, departmentName, superMode = fal
   const pageApi = superMode ? userApi.pageSuper : userApi.page;
   const extraParams = superMode ? {} : { departmentIdSuper: departmentId };
   const scopeDescription = superMode ? '全部用户（跨租户）' : departmentName ? `${departmentName}及下属部门` : '全部部门';
-  const scopeHint = superMode ? '不受当前部门和租户范围限制' : departmentName ? '包含当前部门及其下属部门' : '包含全部部门用户';
 
   const {
     queryParams,
@@ -103,11 +107,11 @@ export default function UserList({ departmentId, departmentName, superMode = fal
     return [
       BaseTableUtils.genSimpleSorterColumn('ID', 'id', 340, sorter, false),
       {
-        ...BaseTableUtils.genSimpleSorterColumn('人员', 'name', 220, sorter),
-        render: (_, record) => <UserIdentityCell record={record} />,
+        ...BaseTableUtils.genSimpleSorterColumn('人员', 'name', superMode ? 220 : 160, sorter),
+        render: (_, record) => <UserIdentityCell record={record} showAccountDetails={superMode} />,
       },
-      BaseTableUtils.genSimpleSorterColumn('账户', 'username', 130, sorter, false),
-      BaseTableUtils.genSimpleSorterColumn('手机号', 'tel', 130, sorter, false),
+      BaseTableUtils.genEllipsisSorterColumn('账户', 'username', 130, sorter, !superMode),
+      BaseTableUtils.genEllipsisSorterColumn('手机号', 'tel', 130, sorter, !superMode),
       {
         ...BaseTableUtils.genSimpleSorterColumn('部门', 'departmentId', 180, sorter),
         render: (_, record) => record.departmentName,
@@ -166,13 +170,13 @@ export default function UserList({ departmentId, departmentName, superMode = fal
         title: '操作',
         dataIndex: 'opr',
         render: (_, record) => (
-          <Space>
+          <Space size={4} style={{ whiteSpace: 'nowrap' }}>
             <UserDetailModal record={record} />
             <UserModal editBtn title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList} />
-            <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
+            <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 180,
+        width: 196,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
@@ -181,22 +185,26 @@ export default function UserList({ departmentId, departmentName, superMode = fal
   }
 
   return (
-    <div className="fa-full fa-flex-column fa-islands-content">
-      <header className="fa-islands-toolbar">
-        <div className="fa-islands-heading">
-          <span className="fa-islands-heading-icon">
-            <TeamOutlined />
-          </span>
-          <div className="fa-islands-heading-text">
-            <Typography.Title level={4} style={{ margin: 0 }}>
-              用户管理
-            </Typography.Title>
-            <Typography.Text type="secondary">
-              当前范围：{scopeDescription} · {scopeHint}
-            </Typography.Text>
+    <div className={`fa-full fa-flex-column ${superMode ? 'fa-islands-content' : 'fa-user-list-content'}`}>
+      <header className={superMode ? 'fa-islands-toolbar' : 'fa-user-list-toolbar'}>
+        {superMode ? (
+          <div className="fa-islands-heading">
+            <span className="fa-islands-heading-icon">
+              <TeamOutlined />
+            </span>
+            <div className="fa-islands-heading-text">
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                用户管理
+              </Typography.Title>
+              <Typography.Text type="secondary">当前范围：{scopeDescription} · 不受当前部门和租户范围限制</Typography.Text>
+            </div>
+            <Tag color="gold">超级用户</Tag>
           </div>
-          <Tag color={superMode ? 'gold' : departmentId ? 'blue' : 'default'}>{superMode ? '超级用户' : departmentId ? '部门范围' : '全部部门'}</Tag>
-        </div>
+        ) : (
+          <Typography.Title className="fa-user-list-scope" level={5} style={{ margin: 0 }} ellipsis={{ tooltip: scopeDescription }}>
+            {scopeDescription}
+          </Typography.Title>
+        )}
 
         <SearchGrid
           form={form}
@@ -210,7 +218,11 @@ export default function UserList({ departmentId, departmentName, superMode = fal
             </>
           }
           defaultCount={4}
-          style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' }}
+          className={superMode ? undefined : 'fa-user-list-search'}
+          {...(!superMode && { labelCol: {} })}
+          style={{
+            gridTemplateColumns: superMode ? 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))' : 'var(--fa-user-search-columns)',
+          }}
         >
           <Form.Item name="username" label="账户">
             <Input placeholder="请输入账户" allowClear />
@@ -227,7 +239,7 @@ export default function UserList({ departmentId, departmentName, superMode = fal
         </SearchGrid>
       </header>
 
-      <section className="fa-islands-table fa-user-list-table" aria-label="用户列表">
+      <section className={`fa-user-list-table ${superMode ? 'fa-islands-table' : 'fa-user-list-table-flat'}`} aria-label="用户列表">
         <BaseBizTable
           biz={biz}
           columns={genColumns()}

@@ -1,7 +1,9 @@
-export interface FolderTreeNode {
-  id: number;
+type FolderId = string | number;
+
+export interface FolderTreeNode<Id extends FolderId = number> {
+  id: Id;
   name: string;
-  children?: FolderTreeNode[];
+  children?: FolderTreeNode<Id>[];
 }
 
 export interface FolderTreePosChange {
@@ -15,7 +17,7 @@ interface Located<T> {
   index: number;
 }
 
-function locate<T extends FolderTreeNode>(items: T[], id: number): Located<T> | undefined {
+function locate<T extends FolderTreeNode<FolderId>>(items: T[], id: T['id']): Located<T> | undefined {
   for (let index = 0; index < items.length; index++) {
     if (items[index].id === id) return { siblings: items, index };
     const found = locate((items[index].children || []) as T[], id);
@@ -24,10 +26,10 @@ function locate<T extends FolderTreeNode>(items: T[], id: number): Located<T> | 
   return undefined;
 }
 
-function walk(items: FolderTreeNode[], pid: number, visit: (item: FolderTreeNode, pid: number, index: number) => void) {
+function walk(items: FolderTreeNode<FolderId>[], pid: string, visit: (item: FolderTreeNode<FolderId>, pid: string, index: number) => void) {
   items.forEach((item, index) => {
     visit(item, pid, index);
-    walk(item.children || [], item.id, visit);
+    walk(item.children || [], String(item.id), visit);
   });
 }
 
@@ -35,10 +37,10 @@ function walk(items: FolderTreeNode[], pid: number, visit: (item: FolderTreeNode
  * 根据 antd Tree 的 onDrop 信息计算位置变更，重新编号顺序发生变化的同级节点。
  * @param position 相对放置节点的位置：-1 前，0 内，1 后
  */
-export function folderDropChanges<T extends FolderTreeNode>(
+export function folderDropChanges<T extends FolderTreeNode<FolderId>>(
   nodes: T[],
-  dragId: number,
-  targetId: number,
+  dragId: T['id'],
+  targetId: T['id'],
   dropToGap: boolean,
   position: number,
   targetExpanded: boolean,
@@ -52,8 +54,8 @@ export function folderDropChanges<T extends FolderTreeNode>(
   // 不能拖入自己的子孙节点
   if (locate((moving.children || []) as T[], targetId)) return [];
 
-  const before = new Map<number, { pid: number; index: number }>();
-  walk(tree, 0, (item, pid, index) => before.set(item.id, { pid, index }));
+  const before = new Map<FolderId, { pid: string; index: number }>();
+  walk(tree, '0', (item, pid, index) => before.set(item.id, { pid, index }));
 
   drag.siblings.splice(drag.index, 1);
   const target = locate(tree, targetId);
@@ -67,15 +69,15 @@ export function folderDropChanges<T extends FolderTreeNode>(
     target.siblings.splice(target.index + (position < 0 ? 0 : 1), 0, moving);
   }
 
-  const reorderedParents = new Set<number>();
-  walk(tree, 0, (item, pid, index) => {
+  const reorderedParents = new Set<string>();
+  walk(tree, '0', (item, pid, index) => {
     const old = before.get(item.id);
     if (!old || old.pid !== pid || old.index !== index) reorderedParents.add(pid);
   });
   // 旧排序号可能不连续，保存受影响的一组兄弟节点才能保证重新读取后的顺序。
   const changes: FolderTreePosChange[] = [];
-  walk(tree, 0, (item, pid, index) => {
-    if (reorderedParents.has(pid)) changes.push({ key: String(item.id), pid: String(pid), index });
+  walk(tree, '0', (item, pid, index) => {
+    if (reorderedParents.has(pid)) changes.push({ key: String(item.id), pid, index });
   });
   return changes;
 }

@@ -3,3 +3,121 @@
   padding: 8px 12px;
   border-bottom: 1px solid var(--fa-border-color);
 }
+
+.fa-user-list-content {
+  min-height: 0;
+  gap: 12px;
+  container: user-list / inline-size;
+}
+
+.fa-user-list-toolbar {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.fa-user-list-scope {
+  min-width: 0;
+}
+
+.fa-user-list-search {
+  --fa-user-search-columns: repeat(4, minmax(0, 1fr)) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+@container user-list (min-width: 1024px) {
+  .fa-user-list-toolbar {
+    grid-template-columns: fit-content(12rem) minmax(0, 1fr);
+  }
+}
+
+@container user-list (width < 780px) {
+  .fa-user-list-search {
+    --fa-user-search-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fa-user-list-search > :last-child {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
+
+@container user-list (width < 380px) {
+  .fa-user-list-search {
+    --fa-user-search-columns: minmax(0, 1fr);
+  }
+}
+
+.fa-user-list-table-flat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fa-user-list-table-flat > div > .fa-full-content > .fa-flex-row-center {
+  padding-inline: 0;
+}
+
+.fa-user-row-action.ant-btn {
+  --fa-user-action-text: var(--ant-color-primary-text, var(--primary-dark));
+  --fa-user-action-hover: var(--ant-control-item-bg-active, #e6f4ff);
+  --fa-user-action-active: var(--ant-control-item-bg-active-hover, #bae0ff);
+  --fa-user-action-loading: var(--fa-user-action-hover);
+
+  padding-inline: 8px;
+  gap: 4px;
+  color: var(--fa-user-action-text);
+  box-shadow: none;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+[data-theme='dark'] .fa-user-row-action.ant-btn {
+  --fa-user-action-text: #b4c5ff;
+  --fa-user-action-hover: #17274e;
+  --fa-user-action-active: #1b336e;
+  --fa-user-action-loading: #172544;
+}
+
+.fa-user-row-action.ant-btn:not(:disabled):not(.ant-btn-loading):hover {
+  color: var(--fa-user-action-text);
+  background: var(--fa-user-action-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.fa-user-row-action.ant-btn:not(:disabled):not(.ant-btn-loading):active {
+  color: var(--fa-user-action-text);
+  background: var(--fa-user-action-active);
+  transform: translateY(1px);
+}
+
+.fa-user-row-action.ant-btn:focus-visible {
+  outline: 2px solid var(--fa-user-action-text);
+  outline-offset: 2px;
+}
+
+.fa-user-row-action.ant-btn:disabled {
+  color: color-mix(in srgb, var(--fa-user-action-text) 48%, transparent);
+  background: transparent;
+}
+
+.fa-user-row-action.ant-btn.ant-btn-loading {
+  color: var(--fa-user-action-text);
+  background: var(--fa-user-action-loading);
+  cursor: wait;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fa-user-row-action.ant-btn {
+    transition: none;
+  }
+
+  .fa-user-row-action.ant-btn:not(:disabled):not(.ant-btn-loading):active {
+    transform: none;
+  }
+}

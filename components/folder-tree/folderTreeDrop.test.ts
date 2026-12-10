@@ -29,6 +29,16 @@ describe('目录树拖拽', () => {
     ]);
   });
 
+  it('移动字符串 ID 的部门时保留节点和父节点 ID', () => {
+    const tree = [
+      { id: 'dept-office', name: '办公室' },
+      { id: 'dept-support', name: '后勤组' },
+    ];
+    expect(folderDropChanges(tree, 'dept-support', 'dept-office', false, 0, false)).toEqual([
+      { key: 'dept-support', pid: 'dept-office', index: 0 },
+    ]);
+  });
+
   it('不能拖入自己的子孙节点', () => {
     const tree = [node(1, [node(2)])];
     expect(folderDropChanges(tree, 1, 2, false, 0, false)).toEqual([]);

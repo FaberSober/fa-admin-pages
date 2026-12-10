@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DownloadOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
-import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip } from 'antd';
+import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip, Typography } from 'antd';
 import {
   AuthDelBtn,
   BaseBizTable,
@@ -24,6 +24,7 @@ import JobFlowPreview from './flow/JobFlowPreview';
 import JobLogList from "./jobLog/JobLogList";
 import JobExecutionStatus from './JobExecutionStatus';
 import { formatJobAverage, formatJobCount, formatJobDuration, formatJobTotalDuration } from './jobStatistics';
+import './index.scss';
 
 const serviceName = '定时任务';
 const biz = 'base_job';
@@ -33,8 +34,12 @@ export default function JobList() {
   const navigate = useNavigate();
   const [category, setCategory] = useState('all');
   const [categories, setCategories] = useState<CategoryNode[]>([]);
-  const reloadCategories = () => { categoryApi.tree('JOB').then(res => setCategories(res.data)); };
-  useEffect(() => { reloadCategories(); }, []);
+  async function reloadCategories() {
+    const { data } = await categoryApi.tree('JOB');
+    setCategories(data || []);
+  }
+
+  useEffect(() => { void reloadCategories(); }, []);
 
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, setExtraParams, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.Job>(jobApi.page, { sorter: { field: 'id', order: 'descend' } }, serviceName);
@@ -207,38 +212,51 @@ export default function JobList() {
   }
 
   return (
-    <div className="fa-full-content-p12">
-      <Splitter className="fa-islands-layout">
-        <Splitter.Panel defaultSize={260} min={240} max="50%" collapsible>
-          <aside className="fa-islands-sidebar" aria-label="任务分类导航">
-            <CategoryTree module="JOB" selected={category} nodes={categories} reload={reloadCategories} onSelect={(key) => {
-              setCategory(key); setExtraParams(key === 'all' ? {} : { jobCategory: key });
-            }} />
+    <div className="fa-job-page">
+      <Splitter className="fa-job-layout">
+        <Splitter.Panel defaultSize={268} min={240} max="50%" collapsible style={{ overflow: 'hidden' }}>
+          <aside className="fa-job-sidebar" aria-label="任务分类导航">
+            <CategoryTree
+              module="JOB"
+              selected={category}
+              nodes={categories}
+              reload={reloadCategories}
+              onSelect={(key) => {
+                setCategory(key);
+                setExtraParams(key === 'all' ? {} : { jobCategory: key });
+              }}
+            />
           </aside>
         </Splitter.Panel>
-        <Splitter.Panel>
-          <div className="fa-flex-column fa-full fa-islands-main">
-            <div className="fa-flex-column fa-full fa-islands-panel">
-            <div className="fa-flex-row-center fa-p8">
-              <div className="fa-h3">{serviceName}</div>
-              <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-                <Form form={form} layout="inline" onFinish={setFormValues}>
-                  <Form.Item name="jobName" label="任务名称"><Input placeholder="请输入任务名称" /></Form.Item>
-                  <Form.Item name="jobType" label="任务类型">
-                    <Select allowClear placeholder="全部" style={{ width: 110 }} options={[{ value: 0, label: '普通任务' }, { value: 1, label: '流程任务' }]} />
-                  </Form.Item>
-                  <Space>
-                    <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
-                    <Button onClick={() => clearForm(form)}>重置</Button>
-                    <Button onClick={() => navigate('/admin/system/base/job/visual')}>可视化视图</Button>
-                    <JobFlowPreview fetchFinish={fetchPageList} categories={categories} />
-                    <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} categories={categories} />
-                    <JobImportModal fetchFinish={fetchPageList} />
-                    <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>导出</Button>
-                  </Space>
-                </Form>
-              </div>
-            </div>
+        <Splitter.Panel style={{ overflow: 'hidden' }}>
+          <main className="fa-job-main">
+            <header className="fa-job-toolbar">
+              <Typography.Title level={5} style={{ margin: 0 }}>{serviceName}</Typography.Title>
+              <Form form={form} layout="inline" onFinish={setFormValues} className="fa-job-query">
+                <Form.Item name="jobName" label="任务名称">
+                  <Input placeholder="请输入任务名称" />
+                </Form.Item>
+                <Form.Item name="jobType" label="任务类型">
+                  <Select
+                    allowClear
+                    placeholder="全部"
+                    style={{ width: 110 }}
+                    options={[{ value: 0, label: '普通任务' }, { value: 1, label: '流程任务' }]}
+                  />
+                </Form.Item>
+                <Space>
+                  <Button htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
+                  <Button onClick={() => clearForm(form)}>重置</Button>
+                </Space>
+              </Form>
+              <Space className="fa-job-actions" wrap>
+                <Button onClick={() => navigate('/admin/system/base/job/visual')}>可视化视图</Button>
+                <JobFlowPreview fetchFinish={fetchPageList} categories={categories} />
+                <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} categories={categories} />
+                <JobImportModal fetchFinish={fetchPageList} />
+                <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>导出</Button>
+              </Space>
+            </header>
             <BaseBizTable
               biz={biz}
               columns={genColumns()}
@@ -252,8 +270,7 @@ export default function JobList() {
               onSceneChange={(v) => setSceneId(v)}
               onConditionChange={(cL) => setConditionList(cL)}
             />
-            </div>
-          </div>
+          </main>
         </Splitter.Panel>
       </Splitter>
     </div>

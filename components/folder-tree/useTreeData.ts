@@ -1,26 +1,26 @@
 import type { BaseTreeApi, Fa } from '@fa/ui';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-export type TreeData<T> = Fa.TreeNode<T, number>[];
-type TreeDataApi<T> = Pick<BaseTreeApi<T, number>, 'allTree' | 'remove' | 'changePos'>;
+export type TreeData<T, Id extends string | number = number> = Fa.TreeNode<T, Id>[];
+type TreeDataApi<T, Id> = Pick<BaseTreeApi<T, Id>, 'allTree' | 'remove' | 'changePos'>;
 
-export interface TreeDataController<T> {
-  api: TreeDataApi<T>;
+export interface TreeDataController<T, Id extends string | number = number> {
+  api: TreeDataApi<T, Id>;
   /** 树形节点，sourceData 为实体 */
-  nodes: TreeData<T>;
+  nodes: TreeData<T, Id>;
   /** 深度优先展开的实体列表 */
   list: T[];
   loading: boolean;
   reload: () => Promise<void>;
 }
 
-function flatten<T>(nodes: TreeData<T>): T[] {
+function flatten<T, Id extends string | number>(nodes: TreeData<T, Id>): T[] {
   return nodes.flatMap((node) => [node.sourceData, ...flatten(node.children || [])]);
 }
 
 /** 基于 BaseTreeApi 加载整棵树，并提供刷新与平铺列表。 */
-export function useTreeData<T>(api: TreeDataApi<T>): TreeDataController<T> {
-  const [nodes, setNodes] = useState<TreeData<T>>([]);
+export function useTreeData<T, Id extends string | number = number>(api: TreeDataApi<T, Id>): TreeDataController<T, Id> {
+  const [nodes, setNodes] = useState<TreeData<T, Id>>([]);
   const [loading, setLoading] = useState(false);
 
   const reload = useCallback(async () => {

@@ -16,6 +16,8 @@
 
 .fa-folder-tree-body {
   flex: 1;
+  min-width: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 8px 6px;
 }
@@ -48,16 +50,36 @@
   }
 }
 
+.fa-folder-tree-items {
+  .ant-tree-treenode,
+  .ant-tree-node-content-wrapper {
+    min-width: 0;
+  }
+
+  .ant-tree-node-content-wrapper {
+    &:hover {
+      --fa-folder-tree-action-tint: var(--fa-folder-tree-action-hover);
+    }
+
+    &.ant-tree-node-selected {
+      --fa-folder-tree-action-tint: var(--fa-folder-tree-action-selected);
+    }
+
+    &:hover .fa-folder-tree-actions,
+    &:focus-within .fa-folder-tree-actions,
+    &:has(.fa-folder-tree-confirm-open) .fa-folder-tree-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+}
+
 .fa-folder-tree-node {
   display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
   padding-right: 4px;
-
-  &:hover .fa-folder-tree-actions {
-    opacity: 1;
-  }
 
   .ant-btn {
     width: 22px;
@@ -70,7 +92,6 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
@@ -83,19 +104,33 @@
 }
 
 .fa-folder-tree-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .fa-folder-tree-actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  padding-inline-start: 4px;
+  border-radius: 4px;
+  background: linear-gradient(
+      var(--fa-folder-tree-action-tint, transparent),
+      var(--fa-folder-tree-action-tint, transparent)
+    ),
+    var(--fa-folder-tree-action-base);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 0.15s ease;
 }
 
 .fa-folder-tree-count {
+  flex-shrink: 0;
   font-size: 11px;
   opacity: 0.65;
   padding: 0 5px;

@@ -1,0 +1,22 @@
+.fa-user-department-page {
+  height: 100%;
+  overflow: hidden;
+  background: var(--fa-bg-color, transparent);
+}
+
+.fa-user-department-layout,
+.fa-user-department-sider {
+  height: 100%;
+}
+
+.fa-user-department-sider {
+  background: var(--fa-bg-color-container, transparent);
+}
+
+.fa-user-department-main {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 16px;
+}
