@@ -13,11 +13,13 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { reorderOpenTabs } from '../tabPolicy';
 
+type MenuTab = OpenTabsItem & { iconSvg?: string | null };
+
 /**
  * 可排序的Tab项组件
  */
 function SortableTabItem({ item, isActive, onClick, onClose, onContextMenu }: {
-  item: OpenTabsItem;
+  item: MenuTab;
   isActive: boolean;
   onClick: () => void;
   onClose: (e: React.MouseEvent) => void;
@@ -68,7 +70,9 @@ function SortableTabItem({ item, isActive, onClick, onClose, onContextMenu }: {
         e.stopPropagation();
         onContextMenu(e);
       }}>
-        {item.icon ? <FaIconPro className='fa-tab-menu-item-icon' icon={item.icon as string} fontSize={16} /> : null}
+        {(item.icon || item.iconSvg) && (
+          <FaIconPro className='fa-tab-menu-item-icon' icon={item.icon as string} iconSvg={item.iconSvg} fontSize={16} />
+        )}
         <span>{item.name}</span>
         {item.closeable !== false && !item.pinned && <div className='fa-tab-menu-item-close' onClick={(e) => {
           e.stopPropagation();
@@ -86,12 +90,16 @@ function SortableTabItem({ item, isActive, onClick, onClose, onContextMenu }: {
  * @date 2022/9/23
  */
 export default function OpenTabs() {
-  const { openTabs, curTab, selTab, reloadTab, menuContentFull, setMenuContentFull, setOpenTabs } = useContext(MenuLayoutContext);
+  const { openTabs, menuList, curTab, selTab, reloadTab, menuContentFull, setMenuContentFull, setOpenTabs } = useContext(MenuLayoutContext);
   const tabsRef = useRef<HTMLDivElement>(null);
   const [contextTabKey, setContextTabKey] = React.useState<string>('');
   const { remove } = useTabOperations();
-  const pinnedTabs = openTabs.filter((item) => item.pinned);
-  const sortableTabs = openTabs.filter((item) => !item.pinned);
+  const tabs: MenuTab[] = openTabs.map((item) => {
+    const menu = menuList.find((menu) => menu.id === item.key);
+    return menu ? { ...item, icon: menu.icon, iconSvg: menu.iconSvg } : item;
+  });
+  const pinnedTabs = tabs.filter((item) => item.pinned);
+  const sortableTabs = tabs.filter((item) => !item.pinned);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -160,7 +168,9 @@ export default function OpenTabs() {
               onClick={() => selTab(item.key)}
               onContextMenu={(event) => { event.stopPropagation(); handleContextMenu(event, item); }}
             >
-              {item.icon ? <FaIconPro className="fa-tab-menu-item-icon" icon={item.icon as string} fontSize={16} /> : <HomeOutlined className="fa-tab-menu-item-icon" />}
+              {item.icon || item.iconSvg
+                ? <FaIconPro className="fa-tab-menu-item-icon" icon={item.icon as string} iconSvg={item.iconSvg} fontSize={16} />
+                : <HomeOutlined className="fa-tab-menu-item-icon" />}
               <span>{item.name}</span>
             </button>
           ))}

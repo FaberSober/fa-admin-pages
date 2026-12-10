@@ -36,9 +36,9 @@ export default function MenuAppHorizontal() {
             className={clsx('fa-menu-top-item', isActive && 'fa-menu-top-item-active')}
             onClick={() => setMenuSelAppId(bl.id)}
           >
-            {bl.sourceData.icon && (
+            {(bl.sourceData.icon || bl.sourceData.iconSvg) && (
               <span className="fa-menu-top-item-icon">
-                <FaIconPro icon={bl.sourceData.icon} />
+                <FaIconPro icon={bl.sourceData.icon} iconSvg={bl.sourceData.iconSvg} />
               </span>
             )}
             <span className="fa-menu-top-item-text">{bl.name}</span>

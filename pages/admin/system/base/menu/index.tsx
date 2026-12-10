@@ -1103,7 +1103,9 @@ export default function Menu() {
                     )}
                   </div>
                   <div className="fa-menu-item__icon fa-flex-center">
-                    {item.sourceData.icon ? <FaIconPro icon={item.sourceData.icon} /> : <span className="fa-menu-item__placeholder">—</span>}
+                    {item.sourceData.icon || item.sourceData.iconSvg
+                      ? <FaIconPro icon={item.sourceData.icon} iconSvg={item.sourceData.iconSvg} />
+                      : <span className="fa-menu-item__placeholder">—</span>}
                   </div>
                   <span className="fa-menu-item__id" title={item.sourceData.id}>
                     {item.sourceData.id}

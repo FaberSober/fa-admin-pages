@@ -23,6 +23,15 @@ function renderIcon(offline: boolean, icon = 'mdi:house-outline') {
 }
 
 describe('FaIconPro 环境选择', () => {
+  it('将彩色 SVG 作为独立图片渲染', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><path fill="#f00" stroke="#0f0"/></svg>';
+    const markup = renderToStaticMarkup(<FaIconPro iconSvg={svg} fontSize={16} />);
+    expect(markup).toContain('<img');
+    expect(markup).toContain(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+    expect(markup).toContain('width:16px;height:16px');
+    expect(markup).not.toContain('<svg');
+  });
+
   it('在线模式使用 Iconify 在线入口', () => {
     expect(renderIcon(false)).toContain('data-online-icon="mdi:house-outline"');
   });

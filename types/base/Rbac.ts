@@ -21,6 +21,7 @@ namespace Rbac {
     level: FaEnums.RbacMenuLevelEnum;
     /** 图标标识 */
     icon: string;
+    iconSvg?: string | null;
     /** 是否启用0-禁用/1-启用 */
     status: boolean;
     /** 链接类型【1-内部链接(默认)2-外部链接】 */
@@ -38,6 +39,7 @@ namespace Rbac {
     sort: number;
     level: FaEnums.RbacMenuLevelEnum;
     icon?: string | null;
+    iconSvg?: string | null;
     status: boolean;
     tenantRequired?: boolean | null;
     linkType: FaEnums.RbacLinkTypeEnum;

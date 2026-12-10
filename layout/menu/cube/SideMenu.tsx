@@ -22,9 +22,9 @@ export default function SideMenu() {
       key: i.id,
       label: i.name,
       children: loop(i.children),
-      icon: i.sourceData.icon ? (
+      icon: i.sourceData.icon || i.sourceData.iconSvg ? (
         <div className="fa-flex-column-center" style={{ }}>
-          <FaIconPro icon={i.sourceData.icon} />
+          <FaIconPro icon={i.sourceData.icon} iconSvg={i.sourceData.iconSvg} />
         </div>
       ) : null,
     }));
