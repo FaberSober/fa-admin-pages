@@ -1,23 +1,24 @@
 import {
+  ArrowsAltOutlined,
   CopyOutlined,
   DeleteOutlined,
   DownloadOutlined,
   EditOutlined,
-  MinusCircleOutlined,
-  MoreOutlined,
-  PlusCircleOutlined,
+  GlobalOutlined,
+  MobileOutlined,
+  MinusOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SafetyCertificateOutlined,
   SearchOutlined,
   SettingOutlined,
+  ShrinkOutlined,
   SisternodeOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { BaseTree, Fa, FaEnums, FaFlexRestLayout, FaUtils, useApiLoading, useDelete } from '@fa/ui';
+import { BaseTree, Fa, FaEnums, FaUtils, useApiLoading, useDelete } from '@fa/ui';
 import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
 import { rbacMenuApi } from '@features/fa-admin-pages/services';
-import { Alert, Button, Dropdown, Input, Modal, message, Segmented, Select, Space, Table, Tag, Upload } from 'antd';
+import { Alert, Button, Checkbox, Dropdown, Input, Modal, message, Segmented, Select, Space, Table, Tag, Tooltip, Upload } from 'antd';
 import type { CSSProperties, Key } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useCounter } from 'react-use';
@@ -32,6 +33,7 @@ type MenuFilterStatus = 'all' | 'enabled' | 'disabled';
 type MenuFilterLevel = 'all' | FaEnums.RbacMenuLevelEnum;
 type MenuFilterTenantRequired = 'all' | 'required' | 'optional';
 type MenuBatchAction = 'enable' | 'disable' | 'tenant-required' | 'tenant-optional' | 'move' | 'delete';
+type MenuNodeAction = 'add-child' | 'edit' | 'delete';
 type MenuContextAction = 'select-descendants' | 'unselect-descendants' | 'clear-selection' | 'copy-id' | 'copy-name' | 'copy-url' | 'copy-json';
 
 interface MenuFilters {
@@ -112,16 +114,6 @@ function filterMenuTree(nodes: MenuTreeNode[], filters: MenuFilters): MenuTreeNo
 
 function collectMatchingMenuKeys(nodes: MenuTreeNode[], filters: MenuFilters): string[] {
   return nodes.flatMap((node) => [...(matchesMenuNode(node, filters) ? [String(node.id)] : []), ...collectMatchingMenuKeys(node.children || [], filters)]);
-}
-
-function countMenuNodes(nodes: MenuTreeNode[] | undefined): number {
-  if (!nodes) return 0;
-  return nodes.reduce((total, node) => total + 1 + countMenuNodes(node.children), 0);
-}
-
-function countMatchingMenuNodes(nodes: MenuTreeNode[] | undefined, filters: MenuFilters): number {
-  if (!nodes) return 0;
-  return nodes.reduce((total, node) => total + (matchesMenuNode(node, filters) ? 1 : 0) + countMatchingMenuNodes(node.children, filters), 0);
 }
 
 function updateMenuNodeStatus(nodes: MenuTreeNode[], id: string, status: boolean): MenuTreeNode[] {
@@ -296,22 +288,14 @@ function isMenuDropAllowed(
 }
 
 interface MenuRowActionsProps {
-  item: MenuTreeNode;
-  scope: FaEnums.RbacMenuScopeEnum;
-  onRefresh: () => void;
-  onDelete: (id: string) => void;
-  descendantCount: number;
+  item: MenuViewTreeNode;
+  onAction: (action: MenuNodeAction) => void;
 }
 
-function MenuRowActions({ item, scope, onRefresh, onDelete, descendantCount }: MenuRowActionsProps) {
-  const [action, setAction] = useState<'add-child' | 'edit'>();
+function MenuRowActions({ item, onAction }: MenuRowActionsProps) {
   const canAddChild = item.sourceData.level !== FaEnums.RbacMenuLevelEnum.BUTTON;
 
   function handleMenuClick({ key }: { key: string }) {
-    if (key === 'add-child' || key === 'edit') {
-      setAction(key);
-      return;
-    }
     if (key === 'copy-name') {
       FaUtils.copyToClipboard(item.name);
       return;
@@ -324,42 +308,20 @@ function MenuRowActions({ item, scope, onRefresh, onDelete, descendantCount }: M
       FaUtils.copyToClipboard(item.sourceData.linkUrl);
       return;
     }
-    if (key === 'delete') {
-      const hasDescendants = descendantCount > 0;
-      Modal.confirm({
-        title: hasDescendants ? '级联删除菜单' : '删除菜单',
-        content: hasDescendants ? (
-          <Space direction="vertical" size={8} style={{ width: '100%' }}>
-            <span>确认删除菜单【{item.name}】？</span>
-            <Alert
-              type="warning"
-              showIcon
-              title={`该菜单包含 ${descendantCount} 个下级节点`}
-              description="删除后将级联删除所有下级菜单和权限按钮，且不可恢复。"
-            />
-          </Space>
-        ) : (
-          `确认删除菜单【${item.name}】？删除后不可恢复。`
-        ),
-        okText: '删除',
-        okButtonProps: { danger: true },
-        onOk: () => onDelete(item.id),
-        cancelText: '取消',
-      });
-    }
+    if (key === 'delete') onAction(key);
   }
 
   return (
-    <>
-      <Space className="fa-menu-inline-actions" size={2}>
-        {canAddChild && (
-          <Button type="link" size="small" icon={<SisternodeOutlined />} onClick={() => setAction('add-child')}>
-            新增子节点
-          </Button>
-        )}
-        <Button type="link" size="small" icon={<EditOutlined />} onClick={() => setAction('edit')}>
-          编辑菜单
+    <Space className="fa-menu-inline-actions" size={2}>
+      {canAddChild && (
+        <Button type="text" size="small" aria-label="新增子节点" onClick={() => onAction('add-child')}>
+          子节点
         </Button>
+      )}
+      <Button type="text" size="small" aria-label="编辑菜单" onClick={() => onAction('edit')}>
+        编辑
+      </Button>
+      {item.sourceData.level === FaEnums.RbacMenuLevelEnum.APP ? (
         <Dropdown
           trigger={['click']}
           placement="bottomRight"
@@ -379,24 +341,16 @@ function MenuRowActions({ item, scope, onRefresh, onDelete, descendantCount }: M
             onClick: handleMenuClick,
           }}
         >
-          <Button className="fa-menu-action-trigger" type="text" size="small" icon={<MoreOutlined />} aria-label="更多操作" title="更多操作">
-            更多操作
+          <Button className="fa-menu-action-trigger" type="text" size="small" aria-label="更多操作" title="更多操作">
+            更多
           </Button>
         </Dropdown>
-      </Space>
-      <RbacMenuModal
-        title={action === 'edit' ? '编辑菜单' : '新增菜单'}
-        record={action === 'edit' ? item.sourceData : undefined}
-        scope={scope}
-        parentId={action === 'add-child' ? item.id : undefined}
-        open={Boolean(action)}
-        onCancel={() => setAction(undefined)}
-        fetchFinish={() => {
-          setAction(undefined);
-          onRefresh();
-        }}
-      />
-    </>
+      ) : (
+        <Button type="text" size="small" danger aria-label="删除菜单" onClick={() => onAction('delete')}>
+          删除
+        </Button>
+      )}
+    </Space>
   );
 }
 
@@ -409,7 +363,9 @@ export default function Menu() {
   const [current, { inc }] = useCounter(0);
   const [scope, setScope] = useState<FaEnums.RbacMenuScopeEnum>(FaEnums.RbacMenuScopeEnum.WEB);
   const [filters, setFilters] = useState<MenuFilters>(INITIAL_MENU_FILTERS);
+  const [draftFilters, setDraftFilters] = useState<MenuFilters>(INITIAL_MENU_FILTERS);
   const [sourceTree, setSourceTree] = useState<MenuTreeNode[]>();
+  const [nodeEditor, setNodeEditor] = useState<{ action: 'add-child' | 'edit'; item: MenuTreeNode }>();
   const [checkedMenuKeys, setCheckedMenuKeys] = useState<string[]>([]);
   const [batchLoading, setBatchLoading] = useState(false);
   const [moveModalOpen, setMoveModalOpen] = useState(false);
@@ -427,6 +383,7 @@ export default function Menu() {
   }, [scope]);
 
   function refreshData() {
+    setNodeEditor(undefined);
     setSourceTree(undefined);
     setCheckedMenuKeys([]);
     setMoveModalOpen(false);
@@ -461,17 +418,15 @@ export default function Menu() {
     if (!filteredTree) return undefined;
     return toMenuViewTree(filteredTree);
   }, [filteredTree]);
-  const matchingKeys = useMemo(() => {
-    if (!sourceTree || !hasFilters) return [];
-    return collectMatchingMenuKeys(sourceTree, filters);
-  }, [filters, hasFilters, sourceTree]);
-  const totalCount = countMenuNodes(sourceTree);
-  const matchingCount = countMatchingMenuNodes(sourceTree, filters);
+  const matchingKeys = useMemo(() => collectMatchingMenuKeys(sourceTree || [], filters), [filters, sourceTree]);
   const selectedMenuNodes = useMemo(
     () => checkedMenuKeys.map((key) => findMenuNodeById(sourceTree, key)).filter((node): node is MenuTreeNode => Boolean(node)),
     [checkedMenuKeys, sourceTree],
   );
   const selectedMenuIds = useMemo(() => new Set(selectedMenuNodes.map((node) => String(node.id))), [selectedMenuNodes]);
+  const matchedSelectionCount = matchingKeys.filter((key) => selectedMenuIds.has(key)).length;
+  const allMatchesSelected = matchingKeys.length > 0 && matchedSelectionCount === matchingKeys.length;
+
   const topLevelSelectedMenuNodes = useMemo(
     () => selectedMenuNodes.filter((node) => !hasSelectedMenuAncestor(node, selectedMenuIds, sourceTree)),
     [selectedMenuNodes, selectedMenuIds, sourceTree],
@@ -493,6 +448,36 @@ export default function Menu() {
   function handleCheckedKeys(keys: Key[] | { checked: Key[]; halfChecked: Key[] }) {
     const checkedKeys = Array.isArray(keys) ? keys : keys.checked;
     setCheckedMenuKeys(checkedKeys.map(String));
+  }
+
+  function handleMenuNodeAction(action: MenuNodeAction, item: MenuTreeNode | undefined, descendantCount: number) {
+    if (!item) return;
+    if (action === 'add-child' && item.sourceData.level === FaEnums.RbacMenuLevelEnum.BUTTON) return;
+    if (action !== 'delete') {
+      setNodeEditor({ action, item });
+      return;
+    }
+    const hasDescendants = descendantCount > 0;
+    Modal.confirm({
+      title: hasDescendants ? '级联删除菜单' : '删除菜单',
+      content: hasDescendants ? (
+        <Space direction="vertical" size={8} style={{ width: '100%' }}>
+          <span>确认删除菜单【{item.name}】？</span>
+          <Alert
+            type="warning"
+            showIcon
+            title={`该菜单包含 ${descendantCount} 个下级节点`}
+            description="删除后将级联删除所有下级菜单和权限按钮，且不可恢复。"
+          />
+        </Space>
+      ) : (
+        `确认删除菜单【${item.name}】？删除后不可恢复。`
+      ),
+      okText: '删除',
+      okButtonProps: { danger: true },
+      onOk: () => handleDelete(item.id),
+      cancelText: '取消',
+    });
   }
 
   function handleMenuContextAction(action: MenuContextAction, node: MenuTreeNode | undefined) {
@@ -780,81 +765,58 @@ export default function Menu() {
   }
 
   return (
-    <div className="fa-full-content-p12 fa-flex-column fa-content fa-pl12 fa-pr12 fa-menu-div">
+    <div className="fa-full-content fa-menu-div">
       <div className="fa-menu-toolbar">
-        <div className="fa-menu-toolbar__filters">
+        <div className="fa-menu-toolbar__scope">
           <Segmented
+            className="fa-menu-scope"
+            aria-label="菜单端类型"
             value={scope}
             onChange={(value) => handleScopeChange(value as FaEnums.RbacMenuScopeEnum)}
             options={[
               {
-                label: '网页',
+                label: '网页端',
                 value: FaEnums.RbacMenuScopeEnum.WEB,
-                icon: <SettingOutlined />,
+                icon: <GlobalOutlined />,
               },
               {
-                label: 'APP',
+                label: 'APP 端',
                 value: FaEnums.RbacMenuScopeEnum.APP,
-                icon: <SafetyCertificateOutlined />,
+                icon: <MobileOutlined />,
               },
             ]}
           />
-          <Space className="fa-menu-toolbar__filter-controls" size={8} wrap>
-            <Input
-              className="fa-menu-toolbar__keyword"
-              prefix={<SearchOutlined />}
-              placeholder="搜索名称 / ID / 路由或权限标识"
-              allowClear
-              value={filters.keyword}
-              onChange={(event) => setFilters((currentFilters) => ({ ...currentFilters, keyword: event.target.value }))}
-            />
-            <Select
-              value={filters.status}
-              options={MENU_STATUS_OPTIONS}
-              onChange={(value: MenuFilterStatus) => setFilters((currentFilters) => ({ ...currentFilters, status: value }))}
-            />
-            <Select
-              value={filters.level}
-              options={MENU_LEVEL_OPTIONS}
-              onChange={(value: MenuFilterLevel) => setFilters((currentFilters) => ({ ...currentFilters, level: value }))}
-            />
-            <Select
-              value={filters.tenantRequired}
-              options={MENU_TENANT_REQUIRED_OPTIONS}
-              onChange={(value: MenuFilterTenantRequired) => setFilters((currentFilters) => ({ ...currentFilters, tenantRequired: value }))}
-            />
-            {sourceTree && <span className="fa-menu-toolbar__summary">{hasFilters ? `命中 ${matchingCount} 项` : `共 ${totalCount} 项`}</span>}
-            {sortingLoading && (
-              <output className="fa-menu-toolbar__sort-status fa-menu-toolbar__sort-status--saving" aria-live="polite">
-                正在保存排序...
-              </output>
-            )}
-            {!sortingLoading && sortFeedback === 'success' && (
-              <output className="fa-menu-toolbar__sort-status fa-menu-toolbar__sort-status--success" aria-live="polite">
-                排序已保存
-              </output>
-            )}
-            {!sortingLoading && sortFeedback === 'error' && (
-              <output className="fa-menu-toolbar__sort-status fa-menu-toolbar__sort-status--error" aria-live="polite">
-                排序失败，已恢复原顺序
-              </output>
-            )}
-          </Space>
+          {sourceTree && <span className="fa-menu-toolbar__summary" aria-live="polite">{hasFilters ? '命中' : '共'} {matchingKeys.length} 项</span>}
+          {sortingLoading && (
+            <output className="fa-menu-toolbar__sort-status fa-menu-toolbar__sort-status--saving" aria-live="polite">
+              正在保存排序...
+            </output>
+          )}
+          {!sortingLoading && sortFeedback === 'success' && (
+            <output className="fa-menu-toolbar__sort-status fa-menu-toolbar__sort-status--success" aria-live="polite">
+              排序已保存
+            </output>
+          )}
+          {!sortingLoading && sortFeedback === 'error' && (
+            <output className="fa-menu-toolbar__sort-status fa-menu-toolbar__sort-status--error" aria-live="polite">
+              排序失败，已恢复原顺序
+            </output>
+          )}
         </div>
-        <Space className="fa-menu-toolbar__actions">
-          <Button icon={<ReloadOutlined />} onClick={refreshData} loading={loadingTree} disabled={sortingLoading || batchLoading}>
-            刷新
-          </Button>
-          <Button icon={<MinusCircleOutlined />} onClick={() => treeRef.current?.collapseAll()} disabled={loadingTree || sortingLoading || batchLoading}>
-            折叠
-          </Button>
-          <Button icon={<PlusCircleOutlined />} onClick={() => treeRef.current?.expandAll()} disabled={loadingTree || sortingLoading || batchLoading}>
-            展开
-          </Button>
-          <Button icon={<DownloadOutlined />} onClick={handleExport} loading={exporting} disabled={loadingTree || sortingLoading || batchLoading}>
+        <Space className="fa-menu-toolbar__actions" size={6} wrap>
+          <div className="fa-menu-toolbar__tree-actions">
+            <Button type="text" icon={<ShrinkOutlined />} onClick={() => treeRef.current?.collapseAll()} disabled={loadingTree || sortingLoading || batchLoading}>
+              折叠
+            </Button>
+            <Button type="text" icon={<ArrowsAltOutlined />} onClick={() => treeRef.current?.expandAll()} disabled={loadingTree || sortingLoading || batchLoading}>
+              展开
+            </Button>
+          </div>
+          <Button type="text" icon={<DownloadOutlined />} onClick={handleExport} loading={exporting} disabled={loadingTree || sortingLoading || batchLoading}>
             导出 JSON
           </Button>
           <Button
+            type="text"
             icon={<UploadOutlined />}
             onClick={() => {
               resetImportState();
@@ -888,6 +850,9 @@ export default function Menu() {
               {selectedMenuNodes.length > 0 ? `批量操作（${selectedMenuNodes.length}）` : '批量操作'}
             </Button>
           </Dropdown>
+          <Tooltip title="刷新菜单">
+            <Button type="text" icon={<ReloadOutlined />} onClick={refreshData} loading={loadingTree} disabled={sortingLoading || batchLoading} aria-label="刷新菜单" />
+          </Tooltip>
           <RbacMenuModal title="新增菜单" scope={scope} fetchFinish={refreshData}>
             <Button type="primary" icon={<PlusOutlined />} loading={loadingTree} disabled={sortingLoading || batchLoading}>
               新增菜单
@@ -895,6 +860,52 @@ export default function Menu() {
           </RbacMenuModal>
         </Space>
       </div>
+
+      <form
+        className="fa-menu-toolbar__filters"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setFilters(draftFilters);
+        }}
+      >
+        <Input
+          className="fa-menu-toolbar__keyword"
+          prefix={<SearchOutlined />}
+          placeholder="搜索名称 / ID / 路由或权限标识"
+          allowClear
+          aria-label="搜索菜单"
+          value={draftFilters.keyword}
+          onChange={(event) => setDraftFilters((currentFilters) => ({ ...currentFilters, keyword: event.target.value }))}
+        />
+        <Select
+          aria-label="菜单状态"
+          value={draftFilters.status}
+          options={MENU_STATUS_OPTIONS}
+          onChange={(value: MenuFilterStatus) => setDraftFilters((currentFilters) => ({ ...currentFilters, status: value }))}
+        />
+        <Select
+          aria-label="菜单类型"
+          value={draftFilters.level}
+          options={MENU_LEVEL_OPTIONS}
+          onChange={(value: MenuFilterLevel) => setDraftFilters((currentFilters) => ({ ...currentFilters, level: value }))}
+        />
+        <Select
+          aria-label="租户权限"
+          value={draftFilters.tenantRequired}
+          options={MENU_TENANT_REQUIRED_OPTIONS}
+          onChange={(value: MenuFilterTenantRequired) => setDraftFilters((currentFilters) => ({ ...currentFilters, tenantRequired: value }))}
+        />
+        <Button htmlType="submit">查询</Button>
+        <Button
+          type="text"
+          onClick={() => {
+            setDraftFilters(INITIAL_MENU_FILTERS);
+            setFilters(INITIAL_MENU_FILTERS);
+          }}
+        >
+          重置
+        </Button>
+      </form>
 
       <Modal
         title="导入菜单 JSON"
@@ -967,148 +978,183 @@ export default function Menu() {
         )}
       </Modal>
 
-      <FaFlexRestLayout className="fa-full-content fa-card fa-p0" style={{ top: 12, bottom: 12 }}>
-        <div className="fa-menu-table">
-          <div className="fa-menu-table-head">
-            <span>菜单名称</span>
-            <span>类型</span>
-            <span>图标</span>
-            <span>菜单 ID</span>
-            <span>路由 / 权限标识</span>
-            <span>状态</span>
-            <span>租户必选</span>
-            <span>操作</span>
-          </div>
-          <BaseTree
-            ref={treeRef}
-            className="fa-menu-tree"
-            // showRoot
-            // onSelect={(keys) => console.log('onSelect', keys)}
-            onAfterDelItem={() => {}}
-            // 自定义配置
-            serviceName="Tree"
-            ServiceModal={RbacMenuModal}
-            serviceApi={{
-              ...rbacMenuApi,
-              allTree: () => rbacMenuApi.getTree({ query: { scope } }),
-              changePos: handleChangePos,
+      <div className="fa-menu-table">
+        <div className="fa-menu-table-head">
+          <Checkbox
+            className="fa-menu-table-head__checkbox"
+            aria-label={hasFilters ? '全选筛选匹配的菜单' : '全选当前端的菜单（含折叠节点）'}
+            disabled={matchingKeys.length === 0 || loadingTree || sortingLoading || batchLoading}
+            checked={allMatchesSelected}
+            indeterminate={matchedSelectionCount > 0 && !allMatchesSelected}
+            onChange={({ target }) => {
+              if (target.checked) {
+                setCheckedMenuKeys((keys) => [...new Set([...keys, ...matchingKeys])]);
+                return;
+              }
+              const matches = new Set(matchingKeys);
+              setCheckedMenuKeys((keys) => keys.filter((key) => !matches.has(key)));
             }}
-            treeData={filteredTreeData as any}
-            onGetTree={(tree) => setSourceTree(tree as MenuTreeNode[])}
-            bodyStyle={{ width: '100%', height: '100%', minHeight: 0 }}
-            showTips={false}
-            showTopBtn={false}
-            checkable
-            checkStrictly
-            checkedKeys={checkedMenuKeys}
-            onCheck={handleCheckedKeys}
-            selectable={false}
-            allowDrop={({ dragNode, dropNode, dropPosition }) =>
-              !sortingLoading && !batchLoading && isMenuDropAllowed(sourceTree, scope, dragNode as MenuDropNode, dropNode as MenuDropNode, dropPosition)
-            }
-            // @ts-expect-error
-            titleRender={(item: Fa.TreeNode<Rbac.RbacMenu, string> & { updating: boolean }) => {
-              const contextNode = findMenuNodeById(sourceTree, String(item.id));
-              const descendantIds = new Set<string>();
-              if (contextNode) collectDescendantMenuIds(contextNode, descendantIds);
-              const subtreeIds = new Set<string>();
-              if (contextNode) collectMenuNodeIds(contextNode, subtreeIds);
-              const selectedSubtreeCount = [...subtreeIds].filter((id) => selectedMenuIds.has(id)).length;
-
-              return (
-                <Dropdown
-                  trigger={['contextMenu']}
-                  menu={{
-                    items: [
-                      ...(hasFilters ? [{ key: 'filter-hint', disabled: true, label: '清除筛选后可操作子节点' }] : []),
-                      {
-                        key: 'select-descendants',
-                        label: `全选子节点（含自身，共 ${subtreeIds.size}）`,
-                        disabled: hasFilters || descendantIds.size === 0 || selectedSubtreeCount === subtreeIds.size,
-                      },
-                      {
-                        key: 'unselect-descendants',
-                        label: '取消选择子节点（含自身）',
-                        disabled: hasFilters || selectedSubtreeCount === 0,
-                      },
-                      { type: 'divider' },
-                      { key: 'clear-selection', label: '清空全部选择', disabled: checkedMenuKeys.length === 0 },
-                      { type: 'divider' },
-                      { key: 'copy-id', label: '复制 ID', disabled: !contextNode?.sourceData.id },
-                      { key: 'copy-name', label: '复制名称', disabled: !contextNode?.sourceData.name },
-                      { key: 'copy-url', label: '复制 URL', disabled: !contextNode?.sourceData.linkUrl },
-                      { key: 'copy-json', label: '复制整项 JSON', disabled: !contextNode },
-                    ],
-                    onClick: ({ key, domEvent }) => {
-                      domEvent.stopPropagation();
-                      handleMenuContextAction(key as MenuContextAction, contextNode);
-                    },
-                  }}
-                >
-                  <div
-                    className={`fa-menu-item ${getMenuLevelClassName(item.sourceData.level)}`}
-                    style={{ '--fa-menu-depth': Math.max(0, item.level - 1) } as CSSProperties}
-                  >
-                    <div className="fa-menu-item__name-cell">
-                      <span className="fa-menu-item__level-marker" aria-hidden="true" />
-                      <span className="fa-menu-item__name" title={item.name}>
-                        {item.name}
-                      </span>
-                    </div>
-                    <div className="fa-menu-item__type">
-                      {item.sourceData.level === FaEnums.RbacMenuLevelEnum.APP && (
-                        <Tag className="fa-menu-tag fa-menu-tag--module">{FaEnums.RbacMenuLevelEnumMap[item.sourceData.level]}</Tag>
-                      )}
-                      {item.sourceData.level === FaEnums.RbacMenuLevelEnum.MENU && (
-                        <Tag className="fa-menu-tag fa-menu-tag--menu">{FaEnums.RbacMenuLevelEnumMap[item.sourceData.level]}</Tag>
-                      )}
-                      {item.sourceData.level === FaEnums.RbacMenuLevelEnum.BUTTON && (
-                        <Tag className="fa-menu-tag fa-menu-tag--button">{FaEnums.RbacMenuLevelEnumMap[item.sourceData.level]}</Tag>
-                      )}
-                    </div>
-                    <div className="fa-menu-item__icon fa-flex-center">
-                      {item.sourceData.icon ? <FaIconPro icon={item.sourceData.icon} /> : <span className="fa-menu-item__placeholder">—</span>}
-                    </div>
-                    <span className="fa-menu-item__id" title={item.sourceData.id}>
-                      {item.sourceData.id}
-                    </span>
-                    {item.sourceData.linkUrl ? (
-                      <span className="fa-menu-item__link" title={item.sourceData.linkUrl}>
-                        {item.sourceData.linkUrl}
-                      </span>
-                    ) : (
-                      <span className="fa-menu-item__link fa-menu-item__placeholder">—</span>
-                    )}
-                    <div className="fa-menu-item__status">
-                      <MenuStatusSwitch item={item.sourceData} onChange={(status) => handleStatusChange(item.id, status)} />
-                    </div>
-                    <div className="fa-menu-item__tenant-required">
-                      <MenuStatusSwitch
-                        item={item.sourceData}
-                        field="tenantRequired"
-                        onChange={(tenantRequired) => handleTenantRequiredChange(item.id, tenantRequired)}
-                      />
-                    </div>
-                    <div className="fa-menu-item__actions">
-                      <MenuRowActions
-                        item={item}
-                        scope={scope}
-                        onRefresh={refreshData}
-                        onDelete={handleDelete}
-                        descendantCount={countMenuNodes(findMenuNodeById(sourceTree, item.id)?.children)}
-                      />
-                    </div>
-                  </div>
-                </Dropdown>
-              );
-            }}
-            showOprBtn={false}
-            showLine={{ showLeafIcon: false }}
-            draggable={hasFilters || sortingLoading || batchLoading ? false : { icon: false }}
-            extraEffectArgs={[current]}
           />
+          <span>菜单名称</span>
+          <span>类型</span>
+          <span>图标</span>
+          <span>菜单 ID</span>
+          <span>路由 / 权限标识</span>
+          <span>状态</span>
+          <span>租户必选</span>
+          <span>操作</span>
         </div>
-      </FaFlexRestLayout>
+        <BaseTree
+          ref={treeRef}
+          className="fa-menu-tree"
+          // showRoot
+          // onSelect={(keys) => console.log('onSelect', keys)}
+          onAfterDelItem={() => {}}
+          // 自定义配置
+          serviceName="Tree"
+          ServiceModal={RbacMenuModal}
+          serviceApi={{
+            ...rbacMenuApi,
+            allTree: () => rbacMenuApi.getTree({ query: { scope } }),
+            changePos: handleChangePos,
+          }}
+          treeData={filteredTreeData as any}
+          onGetTree={(tree) => setSourceTree(tree as MenuTreeNode[])}
+          bodyStyle={{ height: 'auto' }}
+          showTips={false}
+          showTopBtn={false}
+          checkable
+          checkStrictly
+          checkedKeys={checkedMenuKeys}
+          onCheck={handleCheckedKeys}
+          selectable={false}
+          allowDrop={({ dragNode, dropNode, dropPosition }) =>
+            !sortingLoading && !batchLoading && isMenuDropAllowed(sourceTree, scope, dragNode as MenuDropNode, dropNode as MenuDropNode, dropPosition)
+          }
+          // @ts-expect-error
+          titleRender={(item: MenuViewTreeNode) => {
+            const contextNode = findMenuNodeById(sourceTree, String(item.id));
+            const descendantIds = new Set<string>();
+            if (contextNode) collectDescendantMenuIds(contextNode, descendantIds);
+            const subtreeIds = new Set<string>();
+            if (contextNode) collectMenuNodeIds(contextNode, subtreeIds);
+            const selectedSubtreeCount = [...subtreeIds].filter((id) => selectedMenuIds.has(id)).length;
+            return (
+              <Dropdown
+                trigger={['contextMenu']}
+                menu={{
+                  items: [
+                    {
+                      key: 'add-child',
+                      label: '新增子节点',
+                      icon: <SisternodeOutlined />,
+                      disabled: !contextNode || contextNode.sourceData.level === FaEnums.RbacMenuLevelEnum.BUTTON,
+                    },
+                    { key: 'edit', label: '编辑菜单', icon: <EditOutlined />, disabled: !contextNode },
+                    { key: 'delete', label: '删除菜单', icon: <DeleteOutlined />, danger: true, disabled: !contextNode },
+                    { type: 'divider' },
+                    ...(hasFilters ? [{ key: 'filter-hint', disabled: true, label: '清除筛选后可批量选择子节点' }] : []),
+                    {
+                      key: 'select-descendants',
+                      label: `全选子节点（含自身，共 ${subtreeIds.size}）`,
+                      disabled: hasFilters || descendantIds.size === 0 || selectedSubtreeCount === subtreeIds.size,
+                    },
+                    {
+                      key: 'unselect-descendants',
+                      label: '取消选择子节点（含自身）',
+                      disabled: hasFilters || selectedSubtreeCount === 0,
+                    },
+                    { type: 'divider' },
+                    { key: 'clear-selection', label: '清空全部选择', disabled: checkedMenuKeys.length === 0 },
+                    { type: 'divider' },
+                    { key: 'copy-id', label: '复制 ID', disabled: !contextNode?.sourceData.id },
+                    { key: 'copy-name', label: '复制名称', disabled: !contextNode?.sourceData.name },
+                    { key: 'copy-url', label: '复制 URL', disabled: !contextNode?.sourceData.linkUrl },
+                    { key: 'copy-json', label: '复制整项 JSON', disabled: !contextNode },
+                  ],
+                  onClick: ({ key, domEvent }) => {
+                    domEvent.stopPropagation();
+                    if (key === 'add-child' || key === 'edit' || key === 'delete') {
+                      handleMenuNodeAction(key, contextNode, descendantIds.size);
+                      return;
+                    }
+                    handleMenuContextAction(key as MenuContextAction, contextNode);
+                  },
+                }}
+              >
+                <div
+                  className={`fa-menu-item ${getMenuLevelClassName(item.sourceData.level)}${item.level > 1 && item.isLeaf ? ' fa-menu-item--nested-leaf' : ''}`}
+                  style={{ '--fa-menu-depth': Math.max(0, item.level - 1) } as CSSProperties}
+                >
+                  <div className="fa-menu-item__name-cell">
+                    <span className="fa-menu-item__name" title={item.name}>
+                      {item.name}
+                    </span>
+                  </div>
+                  <div className="fa-menu-item__type">
+                    {item.sourceData.level === FaEnums.RbacMenuLevelEnum.APP && (
+                      <Tag className="fa-menu-tag fa-menu-tag--module">{FaEnums.RbacMenuLevelEnumMap[item.sourceData.level]}</Tag>
+                    )}
+                    {item.sourceData.level === FaEnums.RbacMenuLevelEnum.MENU && (
+                      <Tag className="fa-menu-tag fa-menu-tag--menu">{FaEnums.RbacMenuLevelEnumMap[item.sourceData.level]}</Tag>
+                    )}
+                    {item.sourceData.level === FaEnums.RbacMenuLevelEnum.BUTTON && (
+                      <Tag className="fa-menu-tag fa-menu-tag--button">{FaEnums.RbacMenuLevelEnumMap[item.sourceData.level]}</Tag>
+                    )}
+                  </div>
+                  <div className="fa-menu-item__icon fa-flex-center">
+                    {item.sourceData.icon ? <FaIconPro icon={item.sourceData.icon} /> : <span className="fa-menu-item__placeholder">—</span>}
+                  </div>
+                  <span className="fa-menu-item__id" title={item.sourceData.id}>
+                    {item.sourceData.id}
+                  </span>
+                  {item.sourceData.linkUrl ? (
+                    <span className="fa-menu-item__link" title={item.sourceData.linkUrl}>
+                      {item.sourceData.linkUrl}
+                    </span>
+                  ) : (
+                    <span className="fa-menu-item__link fa-menu-item__placeholder">—</span>
+                  )}
+                  <div className="fa-menu-item__status">
+                    <MenuStatusSwitch item={item.sourceData} onChange={(status) => handleStatusChange(item.id, status)} />
+                  </div>
+                  <div className="fa-menu-item__tenant-required">
+                    <MenuStatusSwitch
+                      item={item.sourceData}
+                      field="tenantRequired"
+                      onChange={(tenantRequired) => handleTenantRequiredChange(item.id, tenantRequired)}
+                    />
+                  </div>
+                  <div className="fa-menu-item__actions">
+                    <MenuRowActions
+                      item={item}
+                      onAction={(action) => handleMenuNodeAction(action, contextNode, descendantIds.size)}
+                    />
+                  </div>
+                </div>
+              </Dropdown>
+            );
+          }}
+          showOprBtn={false}
+          showLine={false}
+          switcherIcon={({ expanded }) => (
+            <span className="fa-menu-switcher-icon" aria-hidden="true">
+              {expanded ? <MinusOutlined /> : <PlusOutlined />}
+            </span>
+          )}
+          draggable={hasFilters || sortingLoading || batchLoading ? false : { icon: false }}
+          extraEffectArgs={[current]}
+        />
+      </div>
+      <RbacMenuModal
+        title={nodeEditor?.action === 'edit' ? '编辑菜单' : '新增菜单'}
+        record={nodeEditor?.action === 'edit' ? nodeEditor.item.sourceData : undefined}
+        scope={scope}
+        parentId={nodeEditor?.action === 'add-child' ? nodeEditor.item.id : undefined}
+        open={Boolean(nodeEditor)}
+        onCancel={() => setNodeEditor(undefined)}
+        fetchFinish={refreshData}
+      />
       <Modal
         title={`批量移动菜单（${selectedMenuNodes.length}项）`}
         open={moveModalOpen}

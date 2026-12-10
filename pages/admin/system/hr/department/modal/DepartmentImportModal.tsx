@@ -68,7 +68,7 @@ export default function DepartmentImportModal({ fetchFinish }: DepartmentImportM
     <FaFullContentModal
       title="导入部门"
       triggerDom={
-        <Button icon={<UploadOutlined />} onClick={reset}>
+        <Button type="text" icon={<UploadOutlined />} onClick={reset}>
           导入
         </Button>
       }

@@ -1,6 +1,6 @@
 import { Fa } from '@fa/ui';
 import { rbacMenuApi } from '@features/fa-admin-pages/services';
-import { Switch } from 'antd';
+import { Button } from 'antd';
 import { useEffect, useState } from 'react';
 import type { Rbac } from '@/types';
 
@@ -20,6 +20,9 @@ export default function MenuStatusSwitch({ item, field = 'status', onChange }: M
   useEffect(() => {
     setChecked(item[field]);
   }, [field, item[field]]);
+
+  const isStatus = field === 'status';
+  const label = isStatus ? '菜单状态' : '租户必选';
 
   function handleChange(status: boolean) {
     const prevStatus = checked;
@@ -50,21 +53,25 @@ export default function MenuStatusSwitch({ item, field = 'status', onChange }: M
 
   return (
     <span className="fa-menu-status-control">
-      <Switch
-        checkedChildren={field === 'status' ? '启用' : '必选'}
-        unCheckedChildren={field === 'status' ? '禁用' : '可选'}
-        checked={checked}
+      <Button
+        type="text"
+        size="small"
+        className={isStatus ? 'fa-menu-status-pill' : 'fa-menu-tenant-option'}
+        aria-label={`${item.name} ${label}`}
+        aria-pressed={Boolean(checked)}
         loading={loading}
-        onChange={handleChange}
-      />
+        onClick={() => handleChange(!checked)}
+      >
+        {isStatus ? (checked ? '启用' : '禁用') : (checked ? '必选' : '可选')}
+      </Button>
       {feedback === 'success' && (
         <output className="fa-menu-status-control__feedback fa-menu-status-control__feedback--success" aria-live="polite">
           已保存
         </output>
       )}
       {feedback === 'error' && (
-        <output className="fa-menu-status-control__feedback fa-menu-status-control__feedback--error" aria-live="assertive">
-          保存失败，已恢复
+        <output className="fa-menu-status-control__feedback fa-menu-status-control__feedback--error" aria-live="assertive" title="保存失败，已恢复">
+          保存失败
         </output>
       )}
     </span>
