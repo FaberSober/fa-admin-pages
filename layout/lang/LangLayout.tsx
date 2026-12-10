@@ -14,6 +14,7 @@ import { type Fa, ThemeLayoutContext } from '@fa/ui';
 
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
+import { PageDensityContext, pageDensityTokens } from '../menu/PageDensityLayout';
 import LangContext from './context/LangContext';
 
 dayjs.locale('zh-cn');
@@ -61,6 +62,8 @@ const customizeRenderEmpty = () => (
  */
 export default function LangLayout({ children }: Fa.BaseChildProps) {
   const { colorPrimary, themeDark } = useContext(ThemeLayoutContext);
+  const { pageDensity } = useContext(PageDensityContext);
+  const densityTokens = pageDensityTokens[pageDensity];
   const [locale, setLocale] = useState('zh_CN');
 
   return (
@@ -80,12 +83,7 @@ export default function LangLayout({ children }: Fa.BaseChildProps) {
           token: {
             fontFamily: 'var(--s-font-family)',
             fontFamilyCode: 'var(--s-font-family-mono)',
-            controlHeightSM: 24,
-            controlHeight: 28,
-            controlHeightLG: 36,
-            fontSizeSM: 12,
-            fontSize: 13,
-            fontSizeLG: 14,
+            ...densityTokens,
             borderRadiusSM: 4,
             borderRadius: 4,
             borderRadiusLG: 4,
@@ -98,9 +96,9 @@ export default function LangLayout({ children }: Fa.BaseChildProps) {
               paddingInlineSM: 8,
               paddingInline: 12,
               paddingInlineLG: 16,
-              contentFontSizeSM: 12,
-              contentFontSize: 13,
-              contentFontSizeLG: 14,
+              contentFontSizeSM: densityTokens.fontSizeSM,
+              contentFontSize: densityTokens.fontSize,
+              contentFontSizeLG: densityTokens.fontSizeLG,
               iconGap: 6,
               defaultShadow: 'none',
               primaryShadow: 'none',

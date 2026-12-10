@@ -1,11 +1,14 @@
-import { BgColorsOutlined, LayoutOutlined, MoonOutlined, ReloadOutlined } from '@ant-design/icons';
+import { BgColorsOutlined, ColumnHeightOutlined, LayoutOutlined, MoonOutlined, ReloadOutlined } from '@ant-design/icons';
 import { InputColor, ThemeLayoutContext } from '@fa/ui';
-import { Button, Drawer, Switch } from 'antd';
+import { Button, Drawer, Segmented, Switch } from 'antd';
 import { useContext, useId } from 'react';
 import { useIntl } from 'react-intl';
 import { SITE_INFO } from '@/configs';
 import MenuLayoutContext from '../../layout/menu/context/MenuLayoutContext';
+import { DEFAULT_PAGE_DENSITY, type PageDensity, PageDensityContext } from '../../layout/menu/PageDensityLayout';
 import './UserAppearanceSettings.scss';
+
+const pageDensityOptions: PageDensity[] = ['compact', 'standard', 'spacious'];
 
 export interface UserAppearanceSettingsProps {
   open: boolean;
@@ -17,11 +20,13 @@ export default function UserAppearanceSettings({ open, onClose }: UserAppearance
   const settingsId = useId();
   const { colorPrimary, setColorPrimary, themeDark, setThemeDark } = useContext(ThemeLayoutContext);
   const { showTabs, setShowTabs } = useContext(MenuLayoutContext);
+  const { pageDensity, setPageDensity } = useContext(PageDensityContext);
 
   function handleReset() {
     setColorPrimary(SITE_INFO.PRIMARY_COLOR);
     setThemeDark(SITE_INFO.THEME === 'dark');
     setShowTabs(SITE_INFO.SHOW_TABS ?? true);
+    setPageDensity(DEFAULT_PAGE_DENSITY);
   }
 
   return (
@@ -77,6 +82,23 @@ export default function UserAppearanceSettings({ open, onClose }: UserAppearance
               </div>
             </div>
             <Switch checked={showTabs ?? true} onChange={setShowTabs} />
+          </div>
+          <div className="fa-user-appearance-settings__row fa-user-appearance-settings__row--density">
+            <div className="fa-user-appearance-settings__row-info">
+              <ColumnHeightOutlined className="fa-user-appearance-settings__row-icon" aria-hidden="true" />
+              <div id={`${settingsId}-page-density`} className="fa-user-appearance-settings__row-label">
+                {intl.formatMessage({ id: 'settings.layout.density' })}
+              </div>
+            </div>
+            <Segmented<PageDensity>
+              aria-labelledby={`${settingsId}-page-density`}
+              name={`${settingsId}-page-density`}
+              size="small"
+              styles={{ label: { paddingInline: 5, fontSize: 'var(--fa-font-size-sm)' } }}
+              value={pageDensity}
+              options={pageDensityOptions.map((value) => ({ value, label: intl.formatMessage({ id: `settings.layout.density.${value}` }) }))}
+              onChange={setPageDensity}
+            />
           </div>
         </section>
       </div>

@@ -37,10 +37,15 @@
 
 .fa-log-api-row-actions {
   white-space: nowrap;
-  margin-inline-start: -9px;
+  margin-inline-start: -5px;
+
+  .fa-auth-del-btn.ant-btn {
+    --fa-del-padding-inline: 4px;
+    gap: 2px;
+  }
 
   .fa-log-api-view {
-    padding-inline: 8px;
+    padding-inline: 4px;
     color: var(--ant-color-primary-text, var(--primary-color));
 
     &:hover {

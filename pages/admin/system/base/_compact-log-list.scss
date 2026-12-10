@@ -2,7 +2,7 @@
   #{$root} {
     --fa-compact-log-selection-inset: 12px;
     --fa-condition-query-button-padding: 10px;
-    --fa-biz-table-total-font-size: var(--fa-font-size);
+    --fa-biz-table-total-font-size: var(--fa-control-font-size);
     --fa-compact-log-table-header: color-mix(in srgb, var(--fa-bg-color) 94%, var(--fa-text-color));
 
     display: flex;
@@ -67,7 +67,7 @@
     }
 
     .ant-table-thead > tr > th {
-      font-size: var(--fa-font-size-sm);
+      font-size: var(--fa-control-font-size);
       font-weight: 600;
     }
 
@@ -83,7 +83,7 @@
 
     td#{$root}-number {
       font-family: var(--s-font-family-mono);
-      font-size: var(--fa-font-size-sm);
+      font-size: var(--fa-control-font-size);
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }

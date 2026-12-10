@@ -95,14 +95,16 @@ export default function LogApiList() {
         title: '操作',
         dataIndex: 'menu',
         render: (_, record) => (
-          <Space size={4} className="fa-log-api-row-actions">
+          <Space size={2} className="fa-log-api-row-actions">
             <BaseDrawer triggerDom={<Button size="small" type="text" className="fa-log-api-view">查看</Button>}>
               <LogApiView record={record} />
             </BaseDrawer>
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 120,
+        // 同时容纳「查看」和带加载图标的「删除中」。
+        width: 128,
+        minWidth: 128,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

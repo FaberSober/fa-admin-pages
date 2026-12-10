@@ -7,6 +7,7 @@ import LangLayout from '../lang/LangLayout';
 import UserLayout from '../user/UserLayout';
 import WebSocketLayout from '../websocket/WebSocketLayout';
 import MenuLayout from './MenuLayout';
+import PageDensityLayout from './PageDensityLayout';
 import EmbedAuthGate from '../embed/EmbedAuthGate';
 
 interface MenuContainerProps {
@@ -26,19 +27,21 @@ export default function MenuContainer({ renderHeaderExtra, extra }: MenuContaine
   });
   const content = (
     <ThemeLayout colorPrimary={SITE_INFO.PRIMARY_COLOR} initThemeDark={SITE_INFO.THEME === 'dark'} overrideColorPrimary={entryTheme.color} overrideThemeDark={entryTheme.dark}>
-      <LangLayout>
-        <ApiEffectLayout>
-          <ConfigLayout>
-            <UserLayout>
-              <WebSocketLayout>
-                <AMapLayout>
-                  <MenuLayout embedMode={embedMode} renderHeaderExtra={renderHeaderExtra} renderContentExtra={extra} />
-                </AMapLayout>
-              </WebSocketLayout>
-            </UserLayout>
-          </ConfigLayout>
-        </ApiEffectLayout>
-      </LangLayout>
+      <PageDensityLayout>
+        <LangLayout>
+          <ApiEffectLayout>
+            <ConfigLayout>
+              <UserLayout>
+                <WebSocketLayout>
+                  <AMapLayout>
+                    <MenuLayout embedMode={embedMode} renderHeaderExtra={renderHeaderExtra} renderContentExtra={extra} />
+                  </AMapLayout>
+                </WebSocketLayout>
+              </UserLayout>
+            </ConfigLayout>
+          </ApiEffectLayout>
+        </LangLayout>
+      </PageDensityLayout>
     </ThemeLayout>
   );
   return embedMode || tokenEntry || entryTheme.color !== undefined || entryTheme.dark !== undefined
