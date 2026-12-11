@@ -105,7 +105,7 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
           itemActiveColorHover: 'var(--fa-on-primary-color, #fff)',
         },
         Modal: { paddingMD: 12, paddingContentHorizontalLG: 12 },
-        Drawer: { padding: 11, paddingLG: 12 },
+        Drawer: { padding: 11, paddingLG: 12, colorBgElevated: 'var(--fa-drawer-bg)' },
         Menu: {
           itemColor: 'var(--fa-text-color)',
           itemHoverColor: 'var(--fa-text-color-hover)',
