@@ -39,6 +39,11 @@
     font-size: 16px;
   }
 
+  .fa-menu-top-item-text {
+    // 补偿中文字形相对行框的上偏，与图标视觉对齐。
+    translate: 0 0.5px;
+  }
+
   &:hover {
     background-color: var(--fa-bg-color-hover);
   }

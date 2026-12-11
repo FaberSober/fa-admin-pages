@@ -10,7 +10,7 @@
   --fa-side-menu-surface: #0e1018;
   --fa-side-menu-hover: #1d1f27;
   --fa-side-menu-divider: #252833;
-  --fa-side-menu-selected-bg: color-mix(in srgb, var(--primary-color) 20%, var(--fa-side-menu-surface));
+  --fa-side-menu-selected-bg: color-mix(in srgb, var(--primary-color) 30%, var(--fa-side-menu-surface));
   --fa-side-menu-selected-color: #b2c3ff;
 }
 
@@ -33,7 +33,17 @@
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
-  padding: 6px 8px;
+  // 右侧内边距交给滚动槽：滚动条出现在右边距里，不挤压菜单内容。
+  padding: 6px 0 6px 8px;
+  // 仅鼠标悬停时显示滚动条，保留滚动槽避免内容跳动。
+  scrollbar-color: transparent transparent;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  transition: scrollbar-color 150ms;
+
+  &:hover {
+    scrollbar-color: rgba(128, 128, 128, .45) transparent;
+  }
 }
 
 .fa-side-nav .fa-side-menu.ant-menu-root {
@@ -43,7 +53,7 @@
   > .ant-menu-submenu + .ant-menu-submenu::before {
     display: block;
     margin: 4px 0;
-    border-top: 1px solid var(--fa-side-menu-divider);
+    border-top: 1px solid color-mix(in srgb, var(--fa-side-menu-divider) 55%, transparent);
     content: '';
   }
 
