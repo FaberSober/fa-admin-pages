@@ -203,6 +203,7 @@ export default function UserList({ departmentId, departmentName, superMode = fal
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         biz={biz}
         className="fa-system-list-table"
         columnConfigInToolbar
@@ -227,7 +228,7 @@ export default function UserList({ departmentId, departmentName, superMode = fal
           </Space>
         )}
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <UserModal addBtn title="新增用户" defaultDepartmentId={departmentId} fetchFinish={fetchPageList} />
             <UserImportModal departmentId={departmentId} superMode={superMode} scopeDescription={scopeDescription} fetchFinish={fetchPageList} />
             <ExportExcelButton

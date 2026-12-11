@@ -1,51 +1,6 @@
-import { BaseBizTable, type FaberTable } from '@fa/ui';
-import { Space, Typography } from 'antd';
-import { Children, cloneElement, isValidElement, type ReactNode } from 'react';
-import './compact-system-list.scss';
+import type { FaberTable } from '@fa/ui';
 
-interface CompactSystemListProps {
-  title?: string;
-  titleExtra?: ReactNode;
-  query?: ReactNode;
-  children: ReactNode;
-  summary?: ReactNode;
-  embedded?: boolean;
-  className?: string;
-  'aria-label'?: string;
-}
-
-export default function CompactSystemList({
-  title,
-  titleExtra,
-  query,
-  children,
-  summary,
-  embedded,
-  className,
-  'aria-label': ariaLabel = title,
-}: CompactSystemListProps) {
-  const heading = title && <Typography.Title level={5}>{title}</Typography.Title>;
-
-  return (
-    <section
-      className={['fa-system-list', embedded ? 'fa-system-list-embedded' : 'fa-full-content', className].filter(Boolean).join(' ')}
-      aria-label={ariaLabel}
-    >
-      {summary && <div className="fa-system-list-summary">{summary}</div>}
-      {(title || titleExtra || query) && (
-        <header className="fa-system-list-header">
-          {titleExtra ? <Space size={4}>{heading}{titleExtra}</Space> : heading}
-          {query}
-        </header>
-      )}
-      {Children.map(children, (child) =>
-        isValidElement<Pick<FaberTable.BaseTableProps, 'scrollbarPosition'>>(child) && child.type === BaseBizTable
-          ? cloneElement(child, { scrollbarPosition: 'bottom' })
-          : child,
-      )}
-    </section>
-  );
-}
+export { CompactSystemList as default } from '@fa/ui';
 
 export function compactSystemColumns<T>(columns: FaberTable.ColumnsProp<T>[], numericFields: readonly string[] = []) {
   const numeric = new Set(['id', 'crtTime', 'updTime', ...numericFields]);

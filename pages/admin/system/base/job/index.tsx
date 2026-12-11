@@ -243,7 +243,6 @@ export default function JobList() {
                   <Select
                     allowClear
                     placeholder="全部"
-                    style={{ width: 110 }}
                     options={[
                       { value: 0, label: '普通任务' },
                       { value: 1, label: '流程任务' },
@@ -260,10 +259,11 @@ export default function JobList() {
             }
           >
             <BaseBizTable
+              scrollbarPosition="bottom"
               className="fa-system-list-table"
               columnConfigInToolbar
               topBtns={
-                <Space className="fa-system-list-top-actions" wrap>
+                <Space wrap>
                   <Button onClick={() => navigate('/admin/system/base/job/visual')}>可视化视图</Button>
                   <JobFlowPreview fetchFinish={fetchPageList} categories={categories} />
                   <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} categories={categories} />

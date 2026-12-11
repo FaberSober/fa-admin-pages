@@ -66,10 +66,11 @@ export default function UserTokenList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <UserTokenModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
             <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
           </Space>

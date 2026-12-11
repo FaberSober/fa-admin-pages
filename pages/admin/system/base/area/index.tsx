@@ -86,10 +86,11 @@ export default function AreaList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <AreaModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
             <ExportExcelButton exportApi={areaApi.exportExcel} queryParams={queryParams} />
           </Space>

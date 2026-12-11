@@ -43,8 +43,8 @@ export default function TelemetryAppPage() {
         <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={({ enabled, ...values }) => setFormValues({ ...values, enabled: enabled === undefined ? undefined : enabled === 'true' })}>
           <Form.Item name="appName" label="名称"><Input allowClear /></Form.Item>
           <Form.Item name="appKey" label="AppKey"><Input allowClear /></Form.Item>
-          <Form.Item name="clientType" label="客户端"><Select allowClear style={{ width: 120 }} options={clientTypes} /></Form.Item>
-          <Form.Item name="enabled" label="状态"><Select allowClear style={{ width: 100 }} options={[{ value: 'true', label: '启用' }, { value: 'false', label: '停用' }]} /></Form.Item>
+          <Form.Item name="clientType" label="客户端"><Select allowClear options={clientTypes} /></Form.Item>
+          <Form.Item name="enabled" label="状态"><Select allowClear options={[{ value: 'true', label: '启用' }, { value: 'false', label: '停用' }]} /></Form.Item>
           <Space>
             <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
             <Button onClick={() => clearForm(form)}>重置</Button>
@@ -53,10 +53,11 @@ export default function TelemetryAppPage() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <TelemetryAppModal addBtn title="新增 Telemetry 应用" fetchFinish={fetchPageList} />
           </Space>
         }

@@ -30,4 +30,5 @@ export * from './toc-extract';
 export * from './user';
 export * from './utils';
 export * from './video';
-export { default as CompactSystemList, compactSystemColumns } from '../pages/admin/system/base/CompactSystemList';
+export { CompactSystemList } from '@fa/ui';
+export { compactSystemColumns } from '../pages/admin/system/base/CompactSystemList';

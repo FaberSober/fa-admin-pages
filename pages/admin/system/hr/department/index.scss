@@ -1,9 +1,15 @@
 .fa-department-page {
+  --fa-tree-table-columns: var(--fa-department-table-columns);
+  --fa-tree-table-min-width: var(--fa-department-table-min-width);
+  --fa-tree-table-bg: var(--fa-department-panel);
+  --fa-tree-table-border: var(--fa-department-divider);
+  --fa-tree-table-inset: calc(var(--fa-department-tree-inset) + var(--fa-department-indent-size) + 8px);
   --fa-department-table-columns: minmax(196px, 2fr) 68px 96px 44px minmax(80px, 0.75fr) 146px 146px 166px;
   --fa-department-table-min-width: 1050px;
   --fa-department-indent-size: 28px;
   --fa-department-leading-inset: 12px;
   --fa-department-switcher-size: 20px;
+  --fa-tree-table-switcher-size: var(--fa-department-switcher-size);
   --fa-department-tree-inset: calc(var(--fa-department-leading-inset) - (var(--fa-department-indent-size) - var(--fa-department-switcher-size)) / 2);
   --fa-department-panel: color-mix(in srgb, var(--fa-bg-color) 96%, var(--fa-text-color));
   --fa-department-divider: color-mix(in srgb, var(--fa-border-color) 80%, var(--fa-bg-color));
@@ -105,45 +111,6 @@
     }
   }
 
-  .fa-department-table {
-    display: flex;
-    min-width: 0;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-    overflow: auto;
-  }
-
-  .fa-department-table-head {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: grid;
-    flex: 0 0 auto;
-    grid-template-columns: var(--fa-department-table-columns);
-    align-items: center;
-    column-gap: 8px;
-    min-width: var(--fa-department-table-min-width);
-    min-height: var(--fa-table-row-height);
-    padding-inline: calc(var(--fa-department-tree-inset) + var(--fa-department-indent-size) + 8px) 16px;
-    border-bottom: 1px solid var(--fa-department-divider);
-    color: var(--fa-subtitle-color);
-    font-size: var(--fa-font-size-sm);
-    font-weight: 600;
-    background: var(--fa-department-panel);
-  }
-
-  .fa-department-table-head > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .fa-department-table-head > span:last-child {
-    text-align: end;
-  }
-
   .fa-department-tree {
     min-width: var(--fa-department-table-min-width);
     min-height: 0;
@@ -157,9 +124,6 @@
     .ant-tree-indent-unit,
     .ant-tree-switcher {
       width: var(--fa-department-indent-size);
-    }
-
-    .ant-tree-switcher {
       margin-inline-end: 0;
     }
   }
@@ -186,43 +150,6 @@
     color: var(--fa-department-tag-button-color);
     border-color: var(--fa-department-tag-button-border);
     background: var(--fa-department-tag-button-background);
-  }
-
-  .ant-tree-switcher {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .ant-tree-switcher::before {
-    content: none;
-  }
-
-  .ant-tree-switcher > .fa-department-switcher-icon {
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
-    width: var(--fa-department-switcher-size);
-    height: var(--fa-department-switcher-size);
-    border: 1px solid var(--fa-border-color);
-    border-radius: 6px;
-    color: var(--fa-subtitle-color);
-    background: var(--fa-department-panel);
-    font-size: 10px;
-    line-height: 1;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-
-    svg {
-      display: block;
-    }
-  }
-
-  .ant-tree-switcher:hover > .fa-department-switcher-icon {
-    color: var(--fa-text-color);
-    border-color: color-mix(in srgb, var(--fa-border-color) 75%, var(--fa-subtitle-color));
-    background-color: var(--fa-bg-color-hover);
   }
 
   .ant-tree-treenode {
@@ -284,24 +211,11 @@
 }
 
 .fa-department-item__name-cell {
+  --fa-tree-table-branch-offset: calc(var(--fa-department-depth) * var(--fa-department-indent-size) - 18px);
   position: relative;
   min-width: 0;
   padding-left: calc(var(--fa-department-depth) * var(--fa-department-indent-size));
   overflow: hidden;
-}
-
-.fa-department-item:not(.fa-department-item--root) .fa-department-item__name-cell::before {
-  position: absolute;
-  top: 50%;
-  left: calc(var(--fa-department-depth) * var(--fa-department-indent-size) - 18px);
-  width: 12px;
-  height: 12px;
-  transform: translateY(-50%);
-  border-left: 1px solid var(--fa-border-color);
-  border-bottom: 1px solid var(--fa-border-color);
-  border-bottom-left-radius: 4px;
-  pointer-events: none;
-  content: '';
 }
 
 .fa-department-item--root .fa-department-item__name {

@@ -83,8 +83,8 @@ function TelemetryIssueListContent() {
       query={
         <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
           <Form.Item name="appId" label="应用"><TelemetryAppSelect /></Form.Item>
-          <Form.Item name="status" label="状态"><Select allowClear placeholder="全部状态" style={{ width: 140 }} options={issueStatuses.map(({ value, label }) => ({ value, label }))} /></Form.Item>
-          <Form.Item name="errorType" label="异常类型"><Input allowClear style={{ width: 160 }} /></Form.Item>
+          <Form.Item name="status" label="状态"><Select allowClear placeholder="全部状态" options={issueStatuses.map(({ value, label }) => ({ value, label }))} /></Form.Item>
+          <Form.Item name="errorType" label="异常类型"><Input allowClear /></Form.Item>
           <Space>
             <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
             <Button onClick={() => { form.resetFields(); setFormValues({}); }}>重置</Button>
@@ -93,6 +93,7 @@ function TelemetryIssueListContent() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         biz="base_client_error_issue"

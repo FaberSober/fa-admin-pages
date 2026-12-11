@@ -1,4 +1,9 @@
 .fa-menu-div {
+  --fa-tree-table-columns: var(--fa-menu-table-columns);
+  --fa-tree-table-min-width: var(--fa-menu-table-min-width);
+  --fa-tree-table-bg: var(--fa-menu-panel);
+  --fa-tree-table-border: var(--fa-menu-divider);
+  --fa-tree-table-inset: calc(var(--fa-menu-checkbox-column) + var(--fa-menu-indent-size) + 8px);
   --fa-menu-table-columns: minmax(162px, 1.2fr) 64px 36px 96px minmax(146px, 1.65fr) 112px 106px 136px;
   --fa-menu-table-min-width: 1000px;
   --fa-menu-indent-size: 24px;
@@ -111,45 +116,6 @@
     margin-inline-start: auto;
   }
 
-  .fa-menu-table {
-    display: flex;
-    min-width: 0;
-    min-height: 0;
-    flex: 1;
-    flex-direction: column;
-    overflow: auto;
-  }
-
-  .fa-menu-table-head {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: grid;
-    flex: 0 0 auto;
-    grid-template-columns: var(--fa-menu-table-columns);
-    align-items: center;
-    column-gap: 8px;
-    min-width: var(--fa-menu-table-min-width);
-    min-height: var(--fa-table-row-height);
-    padding-inline: calc(var(--fa-menu-checkbox-column) + var(--fa-menu-indent-size) + 8px) 16px;
-    border-bottom: 1px solid var(--fa-menu-divider);
-    color: var(--fa-subtitle-color);
-    font-size: var(--fa-font-size-sm);
-    font-weight: 600;
-    background: var(--fa-menu-panel);
-  }
-
-  .fa-menu-table-head > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .fa-menu-table-head > span:last-child {
-    text-align: end;
-  }
-
   .fa-menu-table-head__checkbox,
   .fa-menu-tree .ant-tree-treenode > .ant-tree-checkbox {
     position: absolute;
@@ -173,9 +139,6 @@
     .ant-tree-indent-unit,
     .ant-tree-switcher {
       width: var(--fa-menu-indent-size);
-    }
-
-    .ant-tree-switcher {
       margin-inline-end: 0;
     }
   }
@@ -202,42 +165,6 @@
     color: var(--fa-menu-tag-button-color);
     border-color: var(--fa-menu-tag-button-border);
     background: var(--fa-menu-tag-button-background);
-  }
-
-  .ant-tree-switcher {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .ant-tree-switcher::before {
-    content: none;
-  }
-
-  .ant-tree-switcher > .fa-menu-switcher-icon {
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border: 1px solid var(--fa-border-color);
-    border-radius: 6px;
-    color: var(--fa-subtitle-color);
-    background: var(--fa-menu-panel);
-    font-size: 10px;
-    line-height: 1;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-
-    svg {
-      display: block;
-    }
-  }
-
-  .ant-tree-switcher:hover > .fa-menu-switcher-icon {
-    color: var(--fa-text-color);
-    border-color: color-mix(in srgb, var(--fa-border-color) 75%, var(--fa-subtitle-color));
-    background-color: var(--fa-bg-color-hover);
   }
 
   .ant-tree-treenode {
@@ -284,24 +211,11 @@
 }
 
 .fa-menu-item__name-cell {
+  --fa-tree-table-branch-offset: calc(var(--fa-menu-depth) * var(--fa-menu-indent-size) - 18px);
   position: relative;
   min-width: 0;
   padding-inline-start: calc(var(--fa-menu-depth) * var(--fa-menu-indent-size));
   overflow: hidden;
-}
-
-.fa-menu-item--nested-leaf .fa-menu-item__name-cell::before {
-  position: absolute;
-  top: 50%;
-  inset-inline-start: calc(var(--fa-menu-depth) * var(--fa-menu-indent-size) - 18px);
-  width: 12px;
-  height: 12px;
-  transform: translateY(-50%);
-  border-inline-start: 1px solid var(--fa-border-color);
-  border-bottom: 1px solid var(--fa-border-color);
-  border-end-start-radius: 4px;
-  pointer-events: none;
-  content: '';
 }
 
 .fa-menu-item--module .fa-menu-item__name {

@@ -95,6 +95,7 @@ export default function SystemUpdateLogList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={

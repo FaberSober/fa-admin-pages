@@ -111,11 +111,12 @@ export default function RbacRoleList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         biz={biz}
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             {canCreateRole() && <RbacRoleModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />}
             <ExportExcelButton exportApi={rbacRoleApi.exportExcel} queryParams={queryParams} />
           </Space>

@@ -126,6 +126,7 @@ export default function MsgList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         biz={biz}

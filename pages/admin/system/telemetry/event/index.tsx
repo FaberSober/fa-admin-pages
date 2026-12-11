@@ -79,6 +79,7 @@ function TelemetryErrorEventListContent() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         biz="base_client_error_event"

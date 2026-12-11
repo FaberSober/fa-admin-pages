@@ -88,10 +88,11 @@ export default function SysNewsList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <SysNewsModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
           </Space>
         }

@@ -64,6 +64,7 @@ export default function StudentList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         showRowNum

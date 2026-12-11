@@ -72,7 +72,13 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
           cellPaddingBlockSM: (densityTokens.controlHeightSM - 14) / 2,
           cellPaddingInlineSM: pageDensity === 'compact' ? 8 : 12,
         },
-        Pagination: { itemActiveBg: colors.colorPrimary },
+        Pagination: {
+          itemActiveBg: colors.colorPrimary,
+          itemActiveColor: 'var(--fa-on-primary-color, #fff)',
+          itemActiveColorHover: 'var(--fa-on-primary-color, #fff)',
+        },
+        Modal: { paddingMD: 12, paddingContentHorizontalLG: 12 },
+        Drawer: { padding: 11, paddingLG: 12 },
         Menu: {
           itemColor: 'var(--fa-text-color)',
           itemHoverColor: 'var(--fa-text-color-hover)',

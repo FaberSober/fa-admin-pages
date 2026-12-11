@@ -65,10 +65,11 @@ export default function RemoteClientList() {
       }
     >
       <BaseBizTable<RemoteClient.Client>
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Button className="fa-system-list-export" size="small" icon={<ReloadOutlined />} loading={loading} onClick={fetchPageList}>
+          <Button size="small" icon={<ReloadOutlined />} loading={loading} onClick={fetchPageList}>
             刷新
           </Button>
         }

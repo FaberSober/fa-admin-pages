@@ -93,10 +93,11 @@ export default function NoticeList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <NoticeModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
             <ExportExcelButton exportApi={noticeApi.exportExcel} queryParams={queryParams} />
           </Space>

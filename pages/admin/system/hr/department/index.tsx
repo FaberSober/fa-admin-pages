@@ -266,8 +266,8 @@ export default function DepartmentManage() {
         </Space>
       </div>
 
-      <div className="fa-department-table">
-        <div className="fa-department-table-head">
+      <div className="fa-tree-table fa-department-table">
+        <div className="fa-tree-table-head fa-department-table-head">
           <span>部门名称</span>
           <span>类型</span>
           <span>负责人</span>
@@ -309,7 +309,7 @@ export default function DepartmentManage() {
                   element?.style.setProperty('--fa-department-depth', String(Math.max(0, item.level - 1)));
                 }}
               >
-                <div className="fa-department-item__name-cell">
+                <div className={`fa-department-item__name-cell${item.level > 1 ? ' fa-tree-table-branch' : ''}`}>
                   <span className="fa-department-item__name" title={item.name}>
                     {item.name || '未命名部门'}
                   </span>
@@ -354,7 +354,7 @@ export default function DepartmentManage() {
           }}
           showLine={false}
           switcherIcon={({ expanded }) => (
-            <span className="fa-department-switcher-icon" aria-hidden="true">
+            <span className="fa-tree-table-switcher-icon" aria-hidden="true">
               {expanded ? <MinusOutlined /> : <PlusOutlined />}
             </span>
           )}

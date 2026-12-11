@@ -44,13 +44,13 @@ function TelemetryStatEventListContent() {
       query={
         <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
           <Form.Item name="appId" label="应用"><TelemetryAppSelect /></Form.Item>
-          <Form.Item name="clientType" label="客户端"><Select allowClear style={{ width: 120 }} options={clientTypes} /></Form.Item>
-          <Form.Item name="environment" label="环境"><Select allowClear placeholder="全部环境" style={{ width: 140 }} options={environments} /></Form.Item>
-          <Form.Item name="release" label="版本"><Input allowClear style={{ width: 160 }} /></Form.Item>
-          <Form.Item name="eventType" label="事件类型"><Select allowClear style={{ width: 130 }} options={eventTypes} /></Form.Item>
-          <Form.Item name="eventCode" label="事件编码"><Input allowClear style={{ width: 160 }} /></Form.Item>
-          <Form.Item name="userId" label="用户"><Input allowClear style={{ width: 160 }} /></Form.Item>
-          <Form.Item name="sessionId" label="会话"><Input allowClear style={{ width: 160 }} /></Form.Item>
+          <Form.Item name="clientType" label="客户端"><Select allowClear options={clientTypes} /></Form.Item>
+          <Form.Item name="environment" label="环境"><Select allowClear placeholder="全部环境" options={environments} /></Form.Item>
+          <Form.Item name="release" label="版本"><Input allowClear /></Form.Item>
+          <Form.Item name="eventType" label="事件类型"><Select allowClear options={eventTypes} /></Form.Item>
+          <Form.Item name="eventCode" label="事件编码"><Input allowClear /></Form.Item>
+          <Form.Item name="userId" label="用户"><Input allowClear /></Form.Item>
+          <Form.Item name="sessionId" label="会话"><Input allowClear /></Form.Item>
           <Space>
             <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
             <Button onClick={() => { form.resetFields(); setFormValues({}); }}>重置</Button>
@@ -59,6 +59,7 @@ function TelemetryStatEventListContent() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         biz="base_stat_event"

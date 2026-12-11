@@ -4,6 +4,7 @@ import {
   TableActionButton,
   AuthDelBtn,
   BaseBizTable,
+  CompactSystemList,
   BaseDrawer,
   BaseTableUtils,
   clearForm,
@@ -18,9 +19,8 @@ import {
 import { SearchGrid } from '@features/fa-admin-pages/components';
 import LogApiView from '@features/fa-admin-pages/pages/admin/system/base/logApi/cube/LogApiView';
 import { logApiApi as api } from '@features/fa-admin-pages/services';
-import { Button, DatePicker, Form, Input, Modal, Space, Typography } from 'antd';
+import { Button, DatePicker, Form, Input, Modal, Space } from 'antd';
 import dayjs from 'dayjs';
-import './index.scss';
 
 const numericColumns = new Set(['id', 'version', 'versionCode', 'reqSize', 'retSize', 'duration', 'retStatus', 'crtTime']);
 const serviceName = '请求日志';
@@ -94,15 +94,15 @@ export default function LogApiList() {
         title: '操作',
         dataIndex: 'menu',
         render: (_, record) => (
-          <Space size={2} className="fa-log-api-row-actions">
+          <Space size={2}>
             <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>}>
               <LogApiView record={record} />
             </BaseDrawer>
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 80,
-        minWidth: 80,
+        width: 112,
+        minWidth: 112,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
@@ -110,15 +110,15 @@ export default function LogApiList() {
     ] as FaberTable.ColumnsProp<Admin.LogApi>[];
     return columns.map((column) =>
       typeof column.dataIndex === 'string' && numericColumns.has(column.dataIndex)
-        ? { ...column, className: 'fa-log-api-number', width: column.dataIndex === 'crtTime' ? 184 : column.width }
+        ? { ...column, className: 'fa-system-list-number', width: column.dataIndex === 'crtTime' ? 184 : column.width }
         : column,
     );
   }
 
   return (
-    <section className="fa-full-content fa-log-api" aria-label={serviceName}>
-      <header className="fa-log-api-header">
-        <Typography.Title level={5}>{serviceName}</Typography.Title>
+    <CompactSystemList
+      title={serviceName}
+      query={
         <SearchGrid
           form={form}
           onFinish={handleSearch}
@@ -133,7 +133,8 @@ export default function LogApiList() {
           layout="inline"
           labelCol={{}}
           colon={false}
-          className="fa-log-api-query"
+          className="fa-system-list-query"
+          style={{ flex: '1 1 640px', minHeight: 0 }}
         >
           <Form.Item name="crud" label="类型">
             <DictEnumApiSelector enumName="LogCrudEnum" />
@@ -147,8 +148,9 @@ export default function LogApiList() {
           <Form.Item name="url" label="URL">
             <Input placeholder="请输入请求URL" allowClear />
           </Form.Item>
-          <Form.Item name="crtTimeRange" label="请求时间" className="fa-log-api-time-range">
+          <Form.Item name="crtTimeRange" label="请求时间" style={{ maxWidth: '100%' }}>
             <DatePicker.RangePicker
+              style={{ width: 368, maxWidth: '100%' }}
               showTime
               format="YYYY-MM-DD HH:mm:ss"
               presets={[
@@ -160,11 +162,12 @@ export default function LogApiList() {
             />
           </Form.Item>
         </SearchGrid>
-      </header>
+      }
+    >
 
       <BaseBizTable
         biz={biz}
-        className="fa-log-api-table"
+        className="fa-system-list-table"
         scrollbarPosition="bottom"
         columnConfigInToolbar
         topBtns={
@@ -186,6 +189,6 @@ export default function LogApiList() {
           <Button type="primary" danger onClick={handleDeleteAll}>清空日志</Button>
         )}
       />
-    </section>
+    </CompactSystemList>
   );
 }

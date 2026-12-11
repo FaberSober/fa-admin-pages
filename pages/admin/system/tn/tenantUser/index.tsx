@@ -80,10 +80,11 @@ export default function TenantUserList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <TenantUserModal addBtn title={`新增${serviceName}`} fetchFinish={fetchPageList} />
             <ExportExcelButton exportApi={tenantUserApi.exportExcel} queryParams={queryParams} />
           </Space>

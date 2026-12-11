@@ -1,9 +1,8 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { AutoComplete, Button, Form, Input, Space, Typography } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
+import { AutoComplete, Button, Form, Input, Space } from 'antd';
+import { AuthDelBtn, BaseBizTable, CompactSystemList, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import type { Admin } from '@/types';
 import { logLoginApi } from '@features/fa-admin-pages/services';
-import './index.scss';
 
 const serviceName = '登录日志';
 const biz = 'base_log_login_v1';
@@ -25,25 +24,25 @@ export default function LogLoginList() {
   function genColumns() {
     const { sorter } = queryParams;
     return [
-      { ...BaseTableUtils.genIdColumn('序号', 'id', 68, sorter), className: 'fa-log-login-number' },
+      { ...BaseTableUtils.genIdColumn('序号', 'id', 68, sorter), className: 'fa-system-list-number' },
       BaseTableUtils.genSimpleSorterColumn('访问客户端', 'agent', undefined, sorter, false),
       BaseTableUtils.genEllipsisSorterColumn('操作系统', 'os', 152, sorter),
       BaseTableUtils.genSimpleSorterColumn('浏览器', 'browser', 100, sorter),
-      { ...BaseTableUtils.genSimpleSorterColumn('浏览器版本', 'version', 124, sorter), className: 'fa-log-login-number' },
+      { ...BaseTableUtils.genSimpleSorterColumn('浏览器版本', 'version', 124, sorter), className: 'fa-system-list-number' },
       BaseTableUtils.genBoolSorterColumn('手机', 'mobile', 60, sorter, false),
       BaseTableUtils.genSimpleSorterColumn('省', 'pro', 70, sorter),
       BaseTableUtils.genSimpleSorterColumn('市', 'city', 70, sorter),
       BaseTableUtils.genEllipsisSorterColumn('地址', 'addr', 168, sorter),
       ...BaseTableUtils.genCtrColumns(sorter, true, true).map((column) =>
-        column.dataIndex === 'crtTime' ? { ...column, width: 184, className: 'fa-log-login-number' } : column,
+        column.dataIndex === 'crtTime' ? { ...column, width: 184, className: 'fa-system-list-number' } : column,
       ),
       ...BaseTableUtils.genUpdateColumns(sorter),
       {
         title: '操作',
         dataIndex: 'opr',
         render: (_, record) => <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />,
-        width: 60,
-        minWidth: 60,
+        width: 80,
+        minWidth: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
@@ -52,13 +51,10 @@ export default function LogLoginList() {
   }
 
   return (
-    <section
-      className="fa-full-content fa-log-login"
-      aria-label={serviceName}
-    >
-      <header className="fa-log-login-header">
-        <Typography.Title level={5}>{serviceName}</Typography.Title>
-        <Form form={form} layout="inline" onFinish={setFormValues} colon={false} className="fa-log-login-query">
+    <CompactSystemList
+      title={serviceName}
+      query={
+        <Form form={form} layout="inline" onFinish={setFormValues} colon={false} className="fa-system-list-query">
           <Form.Item name="crtName" label="创建用户">
             <Input placeholder="请输入创建用户" allowClear />
           </Form.Item>
@@ -80,11 +76,12 @@ export default function LogLoginList() {
             <Button onClick={() => clearForm(form)}>重置</Button>
           </Space>
         </Form>
-      </header>
+      }
+    >
 
       <BaseBizTable
         biz={biz}
-        className="fa-log-login-table"
+        className="fa-system-list-table"
         scrollbarPosition="bottom"
         columnConfigInToolbar
         topBtns={
@@ -101,6 +98,6 @@ export default function LogLoginList() {
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
       />
-    </section>
+    </CompactSystemList>
   );
 }

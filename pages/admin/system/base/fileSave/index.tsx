@@ -118,10 +118,11 @@ export default function FileSaveList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <FileSaveModal addBtn title="上传附件" fetchFinish={fetchPageList} />
             <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
           </Space>

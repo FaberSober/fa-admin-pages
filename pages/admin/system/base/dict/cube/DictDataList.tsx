@@ -86,10 +86,11 @@ export default function DictDataList() {
       }
     >
       <BaseBizTable
+        scrollbarPosition="bottom"
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Space className="fa-system-list-top-actions" wrap>
+          <Space wrap>
             <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
             <CommonExcelUploadModal fetchFinish={fetchPageList} apiDownloadTplExcel={api.exportTplExcel} apiImportExcel={api.importExcel} type={biz}>
               <Button icon={<UploadOutlined />}>上传</Button>

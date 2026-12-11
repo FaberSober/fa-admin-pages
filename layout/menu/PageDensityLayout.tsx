@@ -25,7 +25,6 @@ export function getPageDensityCssVariables(density: PageDensity) {
     '--fa-table-toolbar-height': `${controlHeight + 12}px`,
     '--fa-query-area-height': `${controlHeight + 16}px`,
     '--fa-table-cell-padding-inline': density === 'compact' ? '8px' : 'var(--fa-control-padding-inline)',
-    '--fa-table-header-height': `${controlHeight + 8}px`,
     '--fa-table-row-height': `${controlHeight + 8}px`,
     '--fa-table-row-height-compact': `${controlHeight + 4}px`,
   };

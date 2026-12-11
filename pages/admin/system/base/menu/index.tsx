@@ -978,8 +978,8 @@ export default function Menu() {
         )}
       </Modal>
 
-      <div className="fa-menu-table">
-        <div className="fa-menu-table-head">
+      <div className="fa-tree-table fa-menu-table">
+        <div className="fa-tree-table-head fa-menu-table-head">
           <Checkbox
             className="fa-menu-table-head__checkbox"
             aria-label={hasFilters ? '全选筛选匹配的菜单' : '全选当前端的菜单（含折叠节点）'}
@@ -1083,10 +1083,10 @@ export default function Menu() {
                 }}
               >
                 <div
-                  className={`fa-menu-item ${getMenuLevelClassName(item.sourceData.level)}${item.level > 1 && item.isLeaf ? ' fa-menu-item--nested-leaf' : ''}`}
+                  className={`fa-menu-item ${getMenuLevelClassName(item.sourceData.level)}`}
                   style={{ '--fa-menu-depth': Math.max(0, item.level - 1) } as CSSProperties}
                 >
-                  <div className="fa-menu-item__name-cell">
+                  <div className={`fa-menu-item__name-cell${item.level > 1 && item.isLeaf ? ' fa-tree-table-branch' : ''}`}>
                     <span className="fa-menu-item__name" title={item.name}>
                       {item.name}
                     </span>
@@ -1140,7 +1140,7 @@ export default function Menu() {
           showOprBtn={false}
           showLine={false}
           switcherIcon={({ expanded }) => (
-            <span className="fa-menu-switcher-icon" aria-hidden="true">
+            <span className="fa-tree-table-switcher-icon" aria-hidden="true">
               {expanded ? <MinusOutlined /> : <PlusOutlined />}
             </span>
           )}
