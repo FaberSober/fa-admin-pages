@@ -29,6 +29,7 @@ const numericColumns = new Set(['id', 'versionCode', 'versionName', 'reqSize', '
 const monospaceColumns = new Set([...numericColumns, 'version', 'crtTime']);
 const serviceName = '请求日志';
 const biz = 'base_log_api';
+const durationThresholdsMs = { warning: 500, slow: 2000 };
 
 export default function LogApiList() {
   const [form] = Form.useForm();
@@ -87,14 +88,21 @@ export default function LogApiList() {
       BaseTableUtils.genSimpleSorterColumn('版本号', 'versionCode', 80, sorter),
       BaseTableUtils.genSimpleSorterColumn('版本名', 'versionName', 80, sorter),
       {
-        ...BaseTableUtils.genSimpleSorterColumn('请求大小', 'reqSize', 104, sorter),
+        ...BaseTableUtils.genSimpleSorterColumn('请求大小', 'reqSize', 100, sorter),
         render: (val) => isTableEmptyValue(val) ? <TableEmptyValue /> : FaUtils.sizeToHuman(val / 8, 0),
       },
       {
-        ...BaseTableUtils.genSimpleSorterColumn('返回大小', 'retSize', 104, sorter),
+        ...BaseTableUtils.genSimpleSorterColumn('返回大小', 'retSize', 100, sorter),
         render: (val) => isTableEmptyValue(val) ? <TableEmptyValue /> : FaUtils.sizeToHuman(val / 8, 0),
       },
-      BaseTableUtils.genSimpleSorterColumn('花费时间', 'duration', 104, sorter),
+      {
+        ...BaseTableUtils.genSimpleSorterColumn('耗时 ms', 'duration', 100, sorter),
+        onCell: ({ duration }: Admin.LogApi) => {
+          if (duration >= durationThresholdsMs.slow) return { style: { color: 'var(--fa-color-error)' } };
+          if (duration >= durationThresholdsMs.warning) return { style: { color: 'var(--fa-color-warning)' } };
+          return {};
+        },
+      },
       BaseTableUtils.genSimpleSorterColumn('省', 'pro', 70, sorter),
       BaseTableUtils.genSimpleSorterColumn('市', 'city', 70, sorter),
       BaseTableUtils.genEllipsisSorterColumn('地址', 'addr', 150, sorter),
