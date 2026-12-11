@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type ImgHTMLAttributes } from 'react';
 import { fileSaveApi } from '@features/fa-admin-pages/services';
-import { DEFAULT_SYSTEM_LOGO_URL } from '@features/fa-admin-pages/constants/staticAssets';
+import { DEFAULT_SYSTEM_LOGO_URL } from '@/configs';
 
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> & {
   fileId?: string | null;

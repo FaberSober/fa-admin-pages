@@ -6,7 +6,6 @@ import zhCN from 'antd/es/locale/zh_CN';
 import { useContext, useMemo } from 'react';
 import LangContext from '../lang/context/LangContext';
 import { PageDensityContext, pageDensityTokens } from '../menu/PageDensityLayout';
-import './AntdThemeLayout.css';
 
 // 全局表单提示校验
 const validateMessages = {

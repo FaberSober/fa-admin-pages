@@ -1,7 +1,7 @@
 import React, { type CSSProperties, useContext, useEffect, useRef } from 'react';
 import { trim } from 'lodash';
 import { type Fa, fileSaveApi } from '@fa/ui';
-import { DEFAULT_LOGIN_BACKGROUND_URL } from '@features/fa-admin-pages/constants/staticAssets';
+import { DEFAULT_LOGIN_BACKGROUND_URL } from '@/configs';
 import { ConfigLayoutContext } from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
 import styles from './LoginCuteLayout.module.scss';
 

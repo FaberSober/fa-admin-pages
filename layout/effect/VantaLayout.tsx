@@ -1,7 +1,7 @@
 import React, { type CSSProperties, useContext, useEffect, useRef } from 'react';
 import { trim } from 'lodash';
 import { type Fa, fileSaveApi } from '@fa/ui';
-import { DEFAULT_LOGIN_BACKGROUND_URL } from '@features/fa-admin-pages/constants/staticAssets';
+import { DEFAULT_LOGIN_BACKGROUND_URL } from '@/configs';
 import styles from './VantaLayout.module.scss';
 import ConfigLayoutContext from '../config/context/ConfigLayoutContext';
 // import * as THREE from 'three';
