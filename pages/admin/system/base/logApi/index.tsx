@@ -25,7 +25,7 @@ import { Button, DatePicker, Form, Input, Modal, Space } from 'antd';
 import dayjs from 'dayjs';
 import './request-method.css';
 
-const numericColumns = new Set(['id', 'versionCode', 'reqSize', 'retSize', 'duration', 'retStatus']);
+const numericColumns = new Set(['id', 'versionCode', 'versionName', 'reqSize', 'retSize', 'duration', 'retStatus']);
 const monospaceColumns = new Set([...numericColumns, 'version', 'crtTime']);
 const serviceName = '请求日志';
 const biz = 'base_log_api';
@@ -111,8 +111,8 @@ export default function LogApiList() {
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 112,
-        minWidth: 112,
+        width: 80,
+        minWidth: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
