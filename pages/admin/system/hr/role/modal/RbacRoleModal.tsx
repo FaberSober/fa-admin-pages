@@ -1,5 +1,5 @@
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { BaseBoolRadio, type CommonModalProps, DragModal, FaHref, FaUtils, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { TableActionButton, BaseBoolRadio, type CommonModalProps, DragModal, FaUtils, useApiLoading } from '@fa/ui';
 import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/UserLayoutContext';
 import { rbacRoleApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Select } from 'antd';
@@ -83,7 +83,7 @@ export default function RbacRoleModal({ children, title, record, fetchFinish, ad
             新增
           </Button>
         )}
-        {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+        {editBtn && <TableActionButton>编辑</TableActionButton>}
       </span>
       <DragModal title={title} open={open} onOk={() => form.submit()} confirmLoading={loading} onCancel={() => setOpen(false)} width={700} {...props}>
         <Form form={form} onFinish={onFinish}>

@@ -1,10 +1,10 @@
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { Button, DatePicker, Form, Input } from 'antd';
 import { get } from 'lodash';
 import { useState } from 'react';
 // 引入 dayjs（Ant Design 内置依赖，无需额外安装）
 import type { Admin } from '@/types';
-import { BaseBoolRadio, type CommonModalProps, DictDataSelector, DragModal, FaHref, FaUtils, useApiLoading } from '@fa/ui';
+import { TableActionButton, BaseBoolRadio, type CommonModalProps, DictDataSelector, DragModal, FaUtils, useApiLoading } from '@fa/ui';
 import { alertApi as api } from '@features/fa-admin-pages/services';
 import dayjs from 'dayjs';
 
@@ -78,7 +78,7 @@ export default function AlertModal({ children, title, record, fetchFinish, addBt
             新增
           </Button>
         )}
-        {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+        {editBtn && <TableActionButton>编辑</TableActionButton>}
       </span>
       <DragModal
         title={title}

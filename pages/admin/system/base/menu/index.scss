@@ -7,7 +7,6 @@
   --fa-menu-panel: color-mix(in srgb, var(--fa-bg-color) 96%, var(--fa-text-color));
   --fa-menu-divider: color-mix(in srgb, var(--fa-border-color) 80%, var(--fa-bg-color));
   --fa-menu-action-color: var(--fa-bg-color-highlight);
-  --fa-menu-danger-color: var(--ant-color-error, #b42318);
   --fa-menu-tag-module-color: #ad6800;
   --fa-menu-tag-module-background: #fff7e6;
   --fa-menu-tag-module-border: #ffd591;
@@ -263,7 +262,6 @@
 
 [data-theme='dark'] .fa-menu-div {
   --fa-menu-action-color: #b2c3ff;
-  --fa-menu-danger-color: #ffb4a9;
   --fa-menu-tag-module-color: #ffd666;
   --fa-menu-tag-module-background: rgba(250, 173, 20, 0.16);
   --fa-menu-tag-module-border: rgba(255, 214, 102, 0.45);
@@ -414,20 +412,6 @@
   min-width: 0;
   overflow: visible;
   white-space: nowrap;
-}
-
-.fa-menu-div .fa-menu-inline-actions .ant-btn {
-  padding-inline: 3px;
-  font-size: var(--fa-font-size-sm);
-  color: var(--fa-menu-action-color);
-
-  &.ant-btn-dangerous {
-    color: var(--fa-menu-danger-color);
-  }
-
-  &.fa-menu-action-trigger {
-    color: var(--fa-subtitle-color);
-  }
 }
 
 .fa-menu-item__placeholder {

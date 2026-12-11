@@ -1,5 +1,5 @@
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useExport, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useExport, useTableQueryParams } from '@fa/ui';
 import SystemUpdateLogView from '@features/fa-admin-pages/pages/admin/system/base/systemUpdateLog/cube/SystemUpdateLogView';
 import { systemUpdateLogApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, InputNumber, Select, Space, Tag } from 'antd';
@@ -48,7 +48,7 @@ export default function SystemUpdateLogList() {
         dataIndex: 'menu',
         render: (_, r) => (
           <Space>
-            <BaseDrawer triggerDom={<Button type="text" size="small">查看</Button>} size={1000}>
+            <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>} size={1000}>
               <SystemUpdateLogView record={r} />
             </BaseDrawer>
           </Space>

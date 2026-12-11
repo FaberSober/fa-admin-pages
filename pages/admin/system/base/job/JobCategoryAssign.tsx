@@ -1,4 +1,4 @@
-import { DragModal, FaHref } from '@fa/ui';
+import { TableActionButton, DragModal } from '@fa/ui';
 import { jobApi } from '@features/fa-admin-pages/services';
 import { TreeSelect } from 'antd';
 import { useState } from 'react';
@@ -10,13 +10,12 @@ export default function JobCategoryAssign({ record, nodes, onFinish }: { record:
   const [saving, setSaving] = useState(false);
   return (
     <>
-      <FaHref
-        text="分类"
+      <TableActionButton
         onClick={() => {
           setValue(record.categoryId ?? undefined);
           setOpen(true);
         }}
-      />
+      >分类</TableActionButton>
       <DragModal
         title="设置任务分类"
         open={open}

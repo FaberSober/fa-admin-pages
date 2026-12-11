@@ -1,5 +1,5 @@
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { AutoComplete, Button, ConfigProvider, Form, Input, Space, Typography, theme } from 'antd';
+import { AutoComplete, Button, Form, Input, Space, Typography } from 'antd';
 import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useExport, useTableQueryParams } from '@fa/ui';
 import type { Admin } from '@/types';
 import { logLoginApi } from '@features/fa-admin-pages/services';
@@ -11,7 +11,6 @@ const commonSystems = ['Windows', 'OSX', 'macOS', 'Linux', 'Android', 'iOS'];
 
 export default function LogLoginList() {
   const [form] = Form.useForm();
-  const { token } = theme.useToken();
 
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.LogLogin>(logLoginApi.page, {}, serviceName);
@@ -44,7 +43,8 @@ export default function LogLoginList() {
         title: '操作',
         dataIndex: 'opr',
         render: (_, record) => <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />,
-        width: 100,
+        width: 60,
+        minWidth: 60,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
@@ -53,75 +53,57 @@ export default function LogLoginList() {
   }
 
   return (
-    <ConfigProvider
-      theme={{
-        components: {
-          Table: {
-            headerBorderRadius: 0,
-            headerBg: 'var(--fa-compact-log-table-header)',
-            headerSortActiveBg: 'var(--fa-compact-log-table-header)',
-            headerSortHoverBg: token.colorFillTertiary,
-            bodySortBg: token.colorBgContainer,
-            headerColor: token.colorTextSecondary,
-            headerSplitColor: 'transparent',
-            borderColor: token.colorBorderSecondary,
-          },
-          Pagination: {
-            itemActiveBg: token.colorPrimary,
-          },
-        },
-      }}
+    <section
+      className="fa-full-content fa-log-login"
+      aria-label={serviceName}
     >
-      <section
-        className="fa-full-content fa-log-login"
-        aria-label={serviceName}
-      >
-        <header className="fa-log-login-header">
-          <Typography.Title level={5}>{serviceName}</Typography.Title>
-          <Form form={form} layout="inline" onFinish={setFormValues} colon={false} className="fa-log-login-query">
-            <Form.Item name="crtName" label="创建用户">
-              <Input placeholder="请输入创建用户" allowClear />
-            </Form.Item>
-            <Form.Item name="os" label="操作系统">
-              <AutoComplete
-                aria-label="操作系统"
-                placeholder="全部"
-                options={systemOptions}
-                filterOption={(value, option) => Boolean(option?.value.toLowerCase().includes(value.toLowerCase()))}
-                allowClear
-              />
-            </Form.Item>
-            <Space>
-              <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                查询
-              </Button>
-              <Button onClick={() => clearForm(form)}>重置</Button>
-            </Space>
-          </Form>
-        </header>
-
-        <BaseBizTable
-          biz={biz}
-          className="fa-log-login-table"
-          scrollbarPosition="bottom"
-          columnConfigInToolbar
-          topBtns={
-            <Button className="fa-log-login-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
+      <header className="fa-log-login-header">
+        <Typography.Title level={5}>{serviceName}</Typography.Title>
+        <Form form={form} layout="inline" onFinish={setFormValues} colon={false} className="fa-log-login-query">
+          <Form.Item name="crtName" label="创建用户">
+            <Input placeholder="请输入创建用户" allowClear />
+          </Form.Item>
+          <Form.Item name="os" label="操作系统">
+            <AutoComplete
+              aria-label="操作系统"
+              placeholder="全部"
+              options={systemOptions}
+              showSearch={{
+                filterOption: (value, option) => Boolean(option?.value.toLowerCase().includes(value.toLowerCase())),
+              }}
+              allowClear
+            />
+          </Form.Item>
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+              查询
             </Button>
-          }
-          columns={genColumns()}
-          pagination={paginationProps}
-          loading={loading}
-          dataSource={list}
-          rowKey={(item) => item.id}
-          onChange={handleTableChange}
-          refreshList={() => fetchPageList()}
-          batchDelete={(ids) => logLoginApi.removeBatchByIds(ids)}
-          onSceneChange={(v) => setSceneId(v)}
-          onConditionChange={(cL) => setConditionList(cL)}
-        />
-      </section>
-    </ConfigProvider>
+            <Button onClick={() => clearForm(form)}>重置</Button>
+          </Space>
+        </Form>
+      </header>
+
+      <BaseBizTable
+        biz={biz}
+        className="fa-log-login-table"
+        scrollbarPosition="bottom"
+        columnConfigInToolbar
+        topBtns={
+          <Button className="fa-log-login-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+            导出
+          </Button>
+        }
+        columns={genColumns()}
+        pagination={paginationProps}
+        loading={loading}
+        dataSource={list}
+        rowKey={(item) => item.id}
+        onChange={handleTableChange}
+        refreshList={() => fetchPageList()}
+        batchDelete={(ids) => logLoginApi.removeBatchByIds(ids)}
+        onSceneChange={(v) => setSceneId(v)}
+        onConditionChange={(cL) => setConditionList(cL)}
+      />
+    </section>
   );
 }

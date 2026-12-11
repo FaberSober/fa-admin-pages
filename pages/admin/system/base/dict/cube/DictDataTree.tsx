@@ -1,5 +1,5 @@
-import { DownloadOutlined, EditOutlined, PlusOutlined, SisternodeOutlined, UploadOutlined } from '@ant-design/icons';
-import { AuthDelBtn, BaseTree, type Fa, FaFlexRestLayout, FaHref, useApiLoading, useDelete, useExportBase } from '@fa/ui';
+import { DownloadOutlined, PlusOutlined, SisternodeOutlined, UploadOutlined } from '@ant-design/icons';
+import { AuthDelBtn, BaseTree, type Fa, FaFlexRestLayout, TableActionButton, useApiLoading, useDelete, useExportBase } from '@fa/ui';
 import { CommonExcelUploadModal } from "@features/fa-admin-pages/components";
 import DictDataIsDefaultSwitch from "@features/fa-admin-pages/pages/admin/system/base/dict/cube/DictDataIsDefaultSwitch";
 import DictDataValidSwitch from "@features/fa-admin-pages/pages/admin/system/base/dict/cube/DictDataValidSwitch";
@@ -107,7 +107,7 @@ export default function DictDataTree({ dictId }: DictDataTreeProps) {
               </div>
               <Space style={{width: 220}}>
                 <DictDataModal title="新增菜单" dictId={item.sourceData.dictId} type="tree" parentId={item.sourceData.id} fetchFinish={refreshData}>
-                  <FaHref icon={<SisternodeOutlined/>} text="新增子节点"/>
+                  <TableActionButton icon={<SisternodeOutlined />}>新增子节点</TableActionButton>
                 </DictDataModal>
                 <DictDataModal
                   dictId={dictId}
@@ -116,7 +116,7 @@ export default function DictDataTree({ dictId }: DictDataTreeProps) {
                   record={item.sourceData}
                   fetchFinish={refreshData}
                 >
-                  <FaHref icon={<EditOutlined/>} text="编辑"/>
+                  <TableActionButton>编辑</TableActionButton>
                 </DictDataModal>
                 <AuthDelBtn handleDelete={() => handleDelete(item.id)}/>
               </Space>

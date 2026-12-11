@@ -2,14 +2,13 @@ import {
   ArrowsAltOutlined,
   DeleteOutlined,
   DownloadOutlined,
-  EditOutlined,
   MinusOutlined,
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
   ShrinkOutlined,
 } from '@ant-design/icons';
-import { BaseTree, Fa, ShiroPermissionContainer, UserSearchSelect, useApiLoading, useDelete, useExportBase } from '@fa/ui';
+import { TableActionButton, BaseTree, Fa, ShiroPermissionContainer, UserSearchSelect, useApiLoading, useDelete, useExportBase } from '@fa/ui';
 import { departmentApi } from '@features/fa-admin-pages/services';
 import { Button, Input, Popconfirm, Select, Space, Tag, Tooltip } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -332,23 +331,23 @@ export default function DepartmentManage() {
                 <DepartmentTime value={item.sourceData.crtTime} />
                 <DepartmentTime value={item.sourceData.updTime} />
                 <div className="fa-department-item__actions">
-                  <Space className="fa-department-inline-actions" size={2}>
+                  <Space size={2}>
                     <DepartmentModal title="新增子部门" parentId={item.id} fetchFinish={refreshData}>
-                      <Button type="text" size="small" icon={<PlusOutlined />} aria-label="新增子部门">子部门</Button>
+                      <TableActionButton icon={<PlusOutlined />} aria-label="新增子部门">子部门</TableActionButton>
                     </DepartmentModal>
                     <DepartmentModal title="编辑部门" record={item.sourceData} fetchFinish={refreshData}>
-                      <Button type="text" size="small" icon={<EditOutlined />}>编辑</Button>
+                      <TableActionButton>编辑</TableActionButton>
                     </DepartmentModal>
                     {item.hasChildren ? (
                       <ShiroPermissionContainer>
                         <Tooltip title="该部门包含子部门，无法删除，请先处理子部门">
-                          <span><Button type="text" size="small" danger icon={<DeleteOutlined />} disabled>删除</Button></span>
+                          <span><TableActionButton danger icon={<DeleteOutlined />} disabled>删除</TableActionButton></span>
                         </Tooltip>
                       </ShiroPermissionContainer>
                     ) : (
                       <ShiroPermissionContainer>
                         <Popconfirm title={`确认删除部门“${item.name}”？`} onConfirm={() => handleDelete(String(item.id))} placement="topRight">
-                          <Button type="text" size="small" danger icon={<DeleteOutlined />}>删除</Button>
+                          <TableActionButton danger icon={<DeleteOutlined />}>删除</TableActionButton>
                         </Popconfirm>
                       </ShiroPermissionContainer>
                     )}

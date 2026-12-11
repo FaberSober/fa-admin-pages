@@ -1,5 +1,6 @@
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+  TableActionButton,
   AuthDelBtn,
   BaseBizTable,
   BaseTableUtils,
@@ -49,9 +50,9 @@ function UserIdentityCell({ record }: { record: Admin.UserWeb }) {
 function UserDetailModal({ record }: { record: Admin.UserWeb }) {
   return (
     <FaFullContentModal title="查看用户详情" triggerDom={
-        <Button className="fa-table-row-action" type="text" size="small">
+        <TableActionButton>
           查看
-        </Button>
+        </TableActionButton>
       } showOk={false} showCancel={false}>
       <UserView item={record} />
     </FaFullContentModal>

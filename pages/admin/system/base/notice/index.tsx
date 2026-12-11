@@ -3,6 +3,7 @@ import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
+  TableActionButton,
   AuthDelBtn,
   BaseBizTable,
   BaseDrawer,
@@ -55,14 +56,14 @@ export default function NoticeList() {
         dataIndex: 'opr',
         render: (_, r: Admin.Notice) => (
           <Space>
-            <BaseDrawer triggerDom={<Button type="text" size="small">查看</Button>}>
+            <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>}>
               <NoticeView item={r} />
             </BaseDrawer>
             <NoticeModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 180,
+        width: 150,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

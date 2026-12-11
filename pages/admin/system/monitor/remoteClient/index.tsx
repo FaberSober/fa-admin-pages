@@ -1,5 +1,5 @@
 import { ReloadOutlined } from '@ant-design/icons';
-import { BaseBizTable, BaseTableUtils, type Fa, type FaberTable, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, BaseBizTable, BaseTableUtils, type Fa, type FaberTable, useTableQueryParams } from '@fa/ui';
 import useAutoRefresh from '@features/fa-admin-pages/hooks/useAutoRefresh';
 import { remoteClientApi } from '@features/fa-admin-pages/services';
 import type { RemoteClient } from '@features/fa-admin-pages/types';
@@ -47,9 +47,9 @@ export default function RemoteClientList() {
       tcRequired: true,
       tcType: 'menu',
       render: (_, record) => (
-        <Button type="link" size="small" onClick={() => setSelectedClient(record)}>
+        <TableActionButton onClick={() => setSelectedClient(record)}>
           实时日志
-        </Button>
+        </TableActionButton>
       ),
     },
   ];

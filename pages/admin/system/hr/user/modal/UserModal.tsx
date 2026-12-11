@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { type CommonModalProps, DictEnumApiRadio, DictEnumApiSelector, Fa, FaFullContentModal, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
+import { TableActionButton, type CommonModalProps, DictEnumApiRadio, DictEnumApiSelector, Fa, FaFullContentModal, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
 import DepartmentCascade from '@features/fa-admin-pages/components/helper/DepartmentCascade';
 import RbacRoleSelect from '@features/fa-admin-pages/components/helper/RbacRoleSelect';
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
@@ -156,9 +156,9 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
         </Button>
       )}
       {editBtn && (
-        <Button className="fa-table-row-action" type="text" size="small" loading={rolesLoading}>
+        <TableActionButton loading={rolesLoading}>
           {rolesLoading ? '加载中' : '编辑'}
-        </Button>
+        </TableActionButton>
       )}
     </span>
   );

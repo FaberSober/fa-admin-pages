@@ -1,8 +1,8 @@
 import { clientTypes } from '@features/fa-admin-pages/components/telemetry';
 import { useState } from 'react';
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { PlusOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Select, Switch } from 'antd';
-import { type CommonModalProps, DragModal, FaHref, FaUtils, useApiLoading } from '@fa/ui';
+import { TableActionButton, type CommonModalProps, DragModal, FaUtils, useApiLoading } from '@fa/ui';
 import { telemetryAppApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
 
@@ -33,7 +33,7 @@ export default function TelemetryAppModal({ children, title, record, fetchFinish
     <span onClick={showModal}>
       {children}
       {addBtn && <Button type="primary" icon={<PlusOutlined />}>新增</Button>}
-      {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+      {editBtn && <TableActionButton>编辑</TableActionButton>}
     </span>
     <DragModal {...props} title={title} open={open} onOk={() => form.submit()} confirmLoading={loading} onCancel={() => setOpen(false)} width={600}>
       <Form form={form} layout="vertical" onFinish={onFinish}>

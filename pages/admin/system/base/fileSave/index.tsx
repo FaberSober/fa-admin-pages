@@ -1,6 +1,7 @@
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
+  TableActionButton,
   AuthDelBtn,
   BaseBizTable,
   BaseDrawer,
@@ -78,7 +79,7 @@ export default function FileSaveList() {
         render: (_, r) => (
           <Space>
             {/*<FileSaveModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />*/}
-            <BaseDrawer triggerDom={<Button type="text" size="small">查看</Button>} size={1000}>
+            <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>} size={1000}>
               <FileSaveView item={r} />
             </BaseDrawer>
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />

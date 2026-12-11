@@ -1,6 +1,7 @@
 import type { Admin } from '@/types';
 import { SearchOutlined } from '@ant-design/icons';
 import {
+  TableActionButton,
   BaseBizTable,
   BaseBoolSelector,
   BaseTableUtils,
@@ -89,7 +90,7 @@ export default function MsgList() {
         title: '操作',
         dataIndex: 'opr',
         render: (_: string, record: Admin.Msg) => (
-          <Space>{!record.isRead && <Button type="link" size="small" onClick={() => handleReadOne(record.id)}>已读</Button>}</Space>
+          <Space>{!record.isRead && <TableActionButton onClick={() => handleReadOne(record.id)}>已读</TableActionButton>}</Space>
         ),
         width: 70,
         fixed: 'right',

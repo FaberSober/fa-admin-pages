@@ -1,0 +1,3 @@
+:root {
+  --fa-table-header-bg: color-mix(in srgb, var(--fa-bg-color) 94%, var(--fa-text-color));
+}

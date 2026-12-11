@@ -39,22 +39,8 @@
   white-space: nowrap;
   margin-inline-start: -5px;
 
-  .fa-auth-del-btn.ant-btn {
-    --fa-del-padding-inline: 4px;
-
-    // 删除中由按钮文字提示，避免加载图标挤占操作列宽度。
-    .ant-btn-loading-icon {
-      display: none;
-    }
-  }
-
-  .fa-log-api-view {
-    padding-inline: 4px;
-    color: var(--ant-color-primary-text, var(--primary-color));
-
-    &:hover {
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
+  // 「删除中」文字提供反馈，避免加载图标挤占操作列宽度。
+  .fa-auth-del-btn .ant-btn-loading-icon {
+    display: none;
   }
 }

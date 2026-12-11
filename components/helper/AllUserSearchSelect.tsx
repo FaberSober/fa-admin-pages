@@ -1,6 +1,7 @@
 import React, { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { SearchOutlined } from '@ant-design/icons';
 import {
+  TableActionButton,
   BaseBizTable,
   BaseTableUtils,
   clearForm,
@@ -68,9 +69,9 @@ function SelectedAllUserList({ selectedUsers, onRemove }: { selectedUsers?: Sele
           render: (_, record) => (
             <Space>
               {disallowRemoveUserIds.indexOf(record.id) === -1 && (
-                <Button onClick={() => onRemove?.(record)} type="dashed" size="small" danger>
+                <TableActionButton onClick={() => onRemove?.(record)} danger>
                   删除
-                </Button>
+                </TableActionButton>
               )}
             </Space>
           ),
@@ -138,9 +139,9 @@ function AllUserSelectModal({
         render: (_, record) => (
           <Space>
             {innerUsers.map((i) => i.id).indexOf(record.id) === -1 && (
-              <Button type="dashed" size="small" onClick={() => handleAdd(record)}>
+              <TableActionButton onClick={() => handleAdd(record)}>
                 添加
-              </Button>
+              </TableActionButton>
             )}
           </Space>
         ),

@@ -1,3 +1,4 @@
+import { TableActionButton } from '@fa/ui';
 import { DownloadOutlined, FileTextOutlined, ReloadOutlined } from '@ant-design/icons';
 import { BaseDrawer, PageLoading, useApiLoading } from '@fa/ui';
 import { jobLogApi } from '@features/fa-admin-pages/services';
@@ -28,9 +29,9 @@ export default function JobLogDetailDrawer({ record, recordId, defaultOpen = fal
     <>
       {!hideTrigger && record && <Tooltip title={!record.logPath && record.triggerSource !== 3 ? '本次执行未记录详细日志' : undefined}>
         <span>
-          <Button type={iconOnly ? "text" : "link"} aria-label={`查看执行日志 #${record.id}`} title={iconOnly ? `查看执行日志 #${record.id}` : undefined} size="small" disabled={!record.logPath && record.triggerSource !== 3} icon={<FileTextOutlined />} onClick={() => setOpen(true)}>
+          <TableActionButton aria-label={`查看执行日志 #${record.id}`} title={iconOnly ? `查看执行日志 #${record.id}` : undefined} disabled={!record.logPath && record.triggerSource !== 3} icon={<FileTextOutlined />} onClick={() => setOpen(true)}>
             {iconOnly ? null : buttonText}
-          </Button>
+          </TableActionButton>
         </span>
       </Tooltip>}
       <BaseDrawer title={`执行日志 #${record?.id ?? recordId}`} size={1000} open={open} onClose={() => { setOpen(false); onClose?.(); }}>

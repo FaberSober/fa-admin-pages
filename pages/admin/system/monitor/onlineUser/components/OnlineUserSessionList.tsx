@@ -1,5 +1,6 @@
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+  TableActionButton,
   BaseBizTable,
   BaseDrawer,
   BaseTableUtils,
@@ -154,16 +155,14 @@ export default function OnlineUserSessionList() {
       fixed: 'right',
       render: (_, record) => (
         <ShiroPermissionContainer permission={kickPermission}>
-          <Button
-            type="link"
-            size="small"
+          <TableActionButton
             danger
             disabled={kickingSession || record.current}
             title={record.current ? '不能撤销当前登录会话' : undefined}
             onClick={() => confirmKickoutSession(record)}
           >
             失效
-          </Button>
+          </TableActionButton>
         </ShiroPermissionContainer>
       ),
     },
@@ -193,9 +192,9 @@ export default function OnlineUserSessionList() {
           <BaseDrawer
             title={`${record.name || record.username}（${record.username}）的后台登录会话`}
             triggerDom={
-              <Button type="link" size="small" onClick={() => openSessions(record)}>
+              <TableActionButton onClick={() => openSessions(record)}>
                 会话明细
-              </Button>
+              </TableActionButton>
             }
             size={1450}
             onClose={closeSessions}
@@ -218,16 +217,14 @@ export default function OnlineUserSessionList() {
             )}
           </BaseDrawer>
           <ShiroPermissionContainer permission={kickPermission}>
-            <Button
-              type="link"
-              size="small"
+            <TableActionButton
               danger
               disabled={kickingUser || record.currentUser}
               title={record.currentUser ? '不能下线当前管理员账号' : undefined}
               onClick={() => confirmKickoutUser(record)}
             >
               全部失效
-            </Button>
+            </TableActionButton>
           </ShiroPermissionContainer>
         </Space>
       ),

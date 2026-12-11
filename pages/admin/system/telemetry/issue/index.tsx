@@ -3,11 +3,11 @@ import { useRef, useState } from 'react';
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Select, Space, Tooltip, message } from 'antd';
 import {
+  TableActionButton,
   BaseBizTable,
   BaseDrawer,
   BaseTableUtils,
   type FaberTable,
-  FaHref,
   FaUtils,
   useTableQueryParams,
 } from '@fa/ui';
@@ -67,11 +67,11 @@ function TelemetryIssueListContent() {
         tcRequired: true,
         tcType: 'menu',
         render: (_, record) => <Space>
-          <BaseDrawer triggerDom={<FaHref text="详情" />}><IssueView record={record} /></BaseDrawer>
-          {issueStatuses.map(option => <Button key={option.value} size="small"
+          <BaseDrawer triggerDom={<TableActionButton>详情</TableActionButton>}><IssueView record={record} /></BaseDrawer>
+          {issueStatuses.map(option => <TableActionButton key={option.value}
             disabled={record.status === option.value || loading || Boolean(pending[record.id])}
             loading={pending[record.id] === option.value}
-            onClick={() => updateStatus(record, option.value)}>{option.action}</Button>)}
+            onClick={() => updateStatus(record, option.value)}>{option.action}</TableActionButton>)}
         </Space>,
       },
     ];

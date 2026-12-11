@@ -1,4 +1,5 @@
-import { CalendarOutlined, CheckCircleOutlined, CloudSyncOutlined, CloudUploadOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { TableActionButton } from '@fa/ui';
+import { CalendarOutlined, CheckCircleOutlined, CloudSyncOutlined, CloudUploadOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { calendarApi, calendarDayApi } from '@features/fa-admin-pages/services';
 import {
   Alert,
@@ -373,17 +374,14 @@ export default function CalendarMaintenance() {
       title: '操作',
       width: 80,
       render: (_, record) => (
-        <Button
-          type="link"
-          size="small"
-          icon={<EditOutlined />}
+        <TableActionButton
           onClick={(event) => {
             event.stopPropagation();
             openCalendarModal(record);
           }}
         >
           编辑
-        </Button>
+        </TableActionButton>
       ),
     },
   ];
@@ -405,9 +403,9 @@ export default function CalendarMaintenance() {
       title: '操作',
       width: 70,
       render: (_, record) => (
-        <Button type="link" size="small" onClick={() => openDayModal(record)}>
+        <TableActionButton onClick={() => openDayModal(record)}>
           修正
-        </Button>
+        </TableActionButton>
       ),
     },
   ];

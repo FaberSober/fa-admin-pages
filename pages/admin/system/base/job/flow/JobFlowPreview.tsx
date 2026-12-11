@@ -1,5 +1,6 @@
+import { TableActionButton } from '@fa/ui';
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { CronModal, FaHref, FaResizeHorizontal, FaUtils, ThemeLayoutContext, useApiLoading } from '@fa/ui';
+import { CronModal, FaResizeHorizontal, FaUtils, ThemeLayoutContext, useApiLoading } from '@fa/ui';
 import { createPortal } from 'react-dom';
 import { Alert, Button, Collapse, Form, Input, InputNumber, Popconfirm, Select, Space, Switch, Tag, Tooltip, TreeSelect, Typography, message, theme } from 'antd';
 import {
@@ -212,14 +213,13 @@ function JobFlowEditor({ demo, record, fetchFinish, categories }: { demo: boolea
     <>
       {contextHolder}
       {!demo && record ? (
-        <FaHref
+        <TableActionButton
           icon={<ApartmentOutlined />}
-          text="编排"
           onClick={() => {
             loadedRecord.current = false;
             setOpen(true);
           }}
-        />
+        >编排</TableActionButton>
       ) : (
         <Button
           onClick={() => {

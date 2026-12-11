@@ -1,7 +1,8 @@
-import React, { Suspense } from 'react';
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { ApiEffectLayout, PageLoading, ThemeLayout } from '@fa/ui';
 import { SITE_INFO } from '@/configs';
+import AntdThemeLayout from '../theme/AntdThemeLayout';
 import LangLayout from '../lang/LangLayout';
 import ConfigLayout from '../config/ConfigLayout';
 
@@ -14,13 +15,15 @@ export default function CommonContainer() {
   return (
     <ThemeLayout colorPrimary={SITE_INFO.PRIMARY_COLOR}>
       <LangLayout>
-        <ApiEffectLayout>
-          <ConfigLayout>
-            <Suspense fallback={<PageLoading />}>
-              <Outlet />
-            </Suspense>
-          </ConfigLayout>
-        </ApiEffectLayout>
+        <AntdThemeLayout>
+          <ApiEffectLayout>
+            <ConfigLayout>
+              <Suspense fallback={<PageLoading />}>
+                <Outlet />
+              </Suspense>
+            </ConfigLayout>
+          </ApiEffectLayout>
+        </AntdThemeLayout>
       </LangLayout>
     </ThemeLayout>
   );

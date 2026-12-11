@@ -1,5 +1,5 @@
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { BaseBoolRadio, type CommonModalProps, Fa, FaFullContentModal, FaHref, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { TableActionButton, BaseBoolRadio, type CommonModalProps, Fa, FaFullContentModal, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
 import { tenantApi as api, rbacMenuApi, tenantPermissionApi } from '@features/fa-admin-pages/services';
 import { Button, DatePicker, Form, Input, InputNumber, Spin } from 'antd';
@@ -122,7 +122,7 @@ export default function TenantModal({ children, title, record, fetchFinish, addB
           新增
         </Button>
       )}
-      {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+      {editBtn && <TableActionButton>编辑</TableActionButton>}
     </span>
   );
 

@@ -1,5 +1,5 @@
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { BaseTinyMCE, type CommonModalProps, FaFullContentModal, FaHref, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { TableActionButton, BaseTinyMCE, type CommonModalProps, FaFullContentModal, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
 import { sysNewsApi as api } from '@features/fa-admin-pages/services';
 import { Button, DatePicker, Form, Input } from 'antd';
 import { get } from 'lodash';
@@ -75,7 +75,7 @@ export default function SysNewsModal({ children, title, record, fetchFinish, add
               新增
             </Button>
           )}
-          {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+          {editBtn && <TableActionButton>编辑</TableActionButton>}
         </span>
       }
       open={open}

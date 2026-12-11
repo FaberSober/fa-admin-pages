@@ -1,6 +1,7 @@
 import type { Admin } from '@/types';
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+  TableActionButton,
   AuthDelBtn,
   BaseBizTable,
   BaseDrawer,
@@ -17,7 +18,7 @@ import {
 import { SearchGrid } from '@features/fa-admin-pages/components';
 import LogApiView from '@features/fa-admin-pages/pages/admin/system/base/logApi/cube/LogApiView';
 import { logApiApi as api } from '@features/fa-admin-pages/services';
-import { Button, ConfigProvider, DatePicker, Form, Input, Modal, Space, theme, Typography } from 'antd';
+import { Button, DatePicker, Form, Input, Modal, Space, Typography } from 'antd';
 import dayjs from 'dayjs';
 import './index.scss';
 
@@ -27,7 +28,6 @@ const biz = 'base_log_api';
 
 export default function LogApiList() {
   const [form] = Form.useForm();
-  const { token } = theme.useToken();
 
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, dicts, paginationProps } =
     useTableQueryParams<Admin.LogApi>(api.page, {}, serviceName);
@@ -96,14 +96,14 @@ export default function LogApiList() {
         dataIndex: 'menu',
         render: (_, record) => (
           <Space size={2} className="fa-log-api-row-actions">
-            <BaseDrawer triggerDom={<Button size="small" type="text" className="fa-log-api-view">查看</Button>}>
+            <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>}>
               <LogApiView record={record} />
             </BaseDrawer>
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 100,
-        minWidth: 100,
+        width: 80,
+        minWidth: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
@@ -117,96 +117,78 @@ export default function LogApiList() {
   }
 
   return (
-    <ConfigProvider
-      theme={{
-        components: {
-          Table: {
-            headerBorderRadius: 0,
-            headerBg: 'var(--fa-compact-log-table-header)',
-            headerSortActiveBg: 'var(--fa-compact-log-table-header)',
-            headerSortHoverBg: token.colorFillTertiary,
-            bodySortBg: token.colorBgContainer,
-            headerColor: token.colorTextSecondary,
-            headerSplitColor: 'transparent',
-            borderColor: token.colorBorderSecondary,
-          },
-          Pagination: { itemActiveBg: token.colorPrimary },
-        },
-      }}
-    >
-      <section className="fa-full-content fa-log-api" aria-label={serviceName}>
-        <header className="fa-log-api-header">
-          <Typography.Title level={5}>{serviceName}</Typography.Title>
-          <SearchGrid
-            form={form}
-            onFinish={handleSearch}
-            btns={
-              <>
-                <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
-                  查询
-                </Button>
-                <Button onClick={() => clearForm(form)}>重置</Button>
-              </>
-            }
-            layout="inline"
-            labelCol={{}}
-            colon={false}
-            className="fa-log-api-query"
-          >
-            <Form.Item name="crud" label="类型">
-              <DictEnumApiSelector enumName="LogCrudEnum" />
-            </Form.Item>
-            <Form.Item name="biz" label="模块">
-              <Input placeholder="请输入模块" allowClear />
-            </Form.Item>
-            <Form.Item name="opr" label="操作">
-              <Input placeholder="请输入操作" allowClear />
-            </Form.Item>
-            <Form.Item name="url" label="URL">
-              <Input placeholder="请输入请求URL" allowClear />
-            </Form.Item>
-            <Form.Item name="crtTimeRange" label="请求时间" className="fa-log-api-time-range">
-              <DatePicker.RangePicker
-                showTime
-                format="YYYY-MM-DD HH:mm:ss"
-                presets={[
-                  { label: '今天', value: [dayjs().startOf('day'), dayjs()] },
-                  { label: '最近7天', value: [dayjs().subtract(6, 'day').startOf('day'), dayjs()] },
-                  { label: '本月', value: [dayjs().startOf('month'), dayjs()] },
-                  { label: '上月', value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
-                ]}
-              />
-            </Form.Item>
-          </SearchGrid>
-        </header>
-
-        <BaseBizTable
-          biz={biz}
-          className="fa-log-api-table"
-          scrollbarPosition="bottom"
-          columnConfigInToolbar
-          topBtns={
-            <Button className="fa-log-api-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+    <section className="fa-full-content fa-log-api" aria-label={serviceName}>
+      <header className="fa-log-api-header">
+        <Typography.Title level={5}>{serviceName}</Typography.Title>
+        <SearchGrid
+          form={form}
+          onFinish={handleSearch}
+          btns={
+            <>
+              <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
+                查询
+              </Button>
+              <Button onClick={() => clearForm(form)}>重置</Button>
+            </>
           }
-          columns={genColumns()}
-          pagination={paginationProps}
-          loading={loading}
-          dataSource={list}
-          rowKey={(item) => item.id}
-          onChange={handleTableChange}
-          refreshList={() => fetchPageList()}
-          batchDelete={(ids) => api.removeBatchByIds(ids)}
-          onSceneChange={(v) => setSceneId(v)}
-          onConditionChange={(cL) => setConditionList(cL)}
-          showDeleteByQuery
-          onDeleteByQuery={deleteByQuery}
-          renderQueryAll={() => (
-            <Button type="primary" danger onClick={handleDeleteAll}>清空日志</Button>
-          )}
-        />
-      </section>
-    </ConfigProvider>
+          layout="inline"
+          labelCol={{}}
+          colon={false}
+          className="fa-log-api-query"
+        >
+          <Form.Item name="crud" label="类型">
+            <DictEnumApiSelector enumName="LogCrudEnum" />
+          </Form.Item>
+          <Form.Item name="biz" label="模块">
+            <Input placeholder="请输入模块" allowClear />
+          </Form.Item>
+          <Form.Item name="opr" label="操作">
+            <Input placeholder="请输入操作" allowClear />
+          </Form.Item>
+          <Form.Item name="url" label="URL">
+            <Input placeholder="请输入请求URL" allowClear />
+          </Form.Item>
+          <Form.Item name="crtTimeRange" label="请求时间" className="fa-log-api-time-range">
+            <DatePicker.RangePicker
+              showTime
+              format="YYYY-MM-DD HH:mm:ss"
+              presets={[
+                { label: '今天', value: [dayjs().startOf('day'), dayjs()] },
+                { label: '最近7天', value: [dayjs().subtract(6, 'day').startOf('day'), dayjs()] },
+                { label: '本月', value: [dayjs().startOf('month'), dayjs()] },
+                { label: '上月', value: [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')] },
+              ]}
+            />
+          </Form.Item>
+        </SearchGrid>
+      </header>
+
+      <BaseBizTable
+        biz={biz}
+        className="fa-log-api-table"
+        scrollbarPosition="bottom"
+        columnConfigInToolbar
+        topBtns={
+          <Button className="fa-log-api-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
+            导出
+          </Button>
+        }
+        columns={genColumns()}
+        pagination={paginationProps}
+        loading={loading}
+        dataSource={list}
+        rowKey={(item) => item.id}
+        onChange={handleTableChange}
+        refreshList={() => fetchPageList()}
+        batchDelete={(ids) => api.removeBatchByIds(ids)}
+        onSceneChange={(v) => setSceneId(v)}
+        onConditionChange={(cL) => setConditionList(cL)}
+        showDeleteByQuery
+        onDeleteByQuery={deleteByQuery}
+        renderQueryAll={() => (
+          <Button type="primary" danger onClick={handleDeleteAll}>清空日志</Button>
+        )}
+      />
+    </section>
   );
 }

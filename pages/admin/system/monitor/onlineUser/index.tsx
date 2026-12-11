@@ -1,5 +1,6 @@
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+  TableActionButton,
   BaseBizTable,
   BaseDrawer,
   BaseTableUtils,
@@ -168,9 +169,9 @@ function OnlineUserPresenceList() {
             <BaseDrawer
               title={`${record.name || record.username}（${record.username}）的在线设备`}
               triggerDom={
-                <Button type="link" size="small" onClick={() => openDevices(record)}>
+                <TableActionButton onClick={() => openDevices(record)}>
                   全部设备
-                </Button>
+                </TableActionButton>
               }
               size={1200}
               onClose={closeDevices}
@@ -193,9 +194,9 @@ function OnlineUserPresenceList() {
               )}
             </BaseDrawer>
             <ShiroPermissionContainer permission={kickPermission}>
-              <Button type="link" size="small" danger disabled={kicking} onClick={() => confirmKickout(record)}>
+              <TableActionButton danger disabled={kicking} onClick={() => confirmKickout(record)}>
                 全部后台下线
-              </Button>
+              </TableActionButton>
             </ShiroPermissionContainer>
           </Space>
         ),

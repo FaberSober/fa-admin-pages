@@ -1,4 +1,4 @@
-import { type Fa, FaUtils, useApiLoading } from '@fa/ui';
+import { TableActionButton, type Fa, FaUtils, useApiLoading } from '@fa/ui';
 import { PermissionPanel } from '@features/fa-admin-pages/components';
 import { rbacMenuApi, rbacRoleMenuApi, tenantPermissionApi } from '@features/fa-admin-pages/services';
 import { Button, Drawer, type DrawerProps } from 'antd';
@@ -62,9 +62,9 @@ export default function RbacRoleMenuDrawer({ children, record, ...props }: RbacR
   const triggerDom = isValidElement(children) ? (
     cloneElement(children as ReactElement<{ onClick?: () => void }>, { onClick: () => void showModal() })
   ) : (
-    <Button type="link" onClick={() => void showModal()}>
+    <TableActionButton onClick={() => void showModal()}>
       {children}
-    </Button>
+    </TableActionButton>
   );
 
   const loadingKeys = [rbacRoleMenuApi.getUrl('updateRoleMenu'), rbacRoleMenuApi.getUrl(`getRoleMenu/${record.id}`)];

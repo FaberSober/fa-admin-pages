@@ -1,6 +1,6 @@
 import type { Admin } from '@/types';
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { BaseBoolRadio, DragModal, FaHref, FaUtils, useApiLoading, type CommonModalProps } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { TableActionButton, BaseBoolRadio, DragModal, FaUtils, useApiLoading, type CommonModalProps } from '@fa/ui';
 import { UserSearchSelect } from '@features/fa-admin-pages/components';
 import { userDeviceApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input } from 'antd';
@@ -74,7 +74,7 @@ export default function UserDeviceModal({ children, title, record, fetchFinish, 
             新增
           </Button>
         )}
-        {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+        {editBtn && <TableActionButton>编辑</TableActionButton>}
       </span>
       <DragModal title={title} open={open} onOk={() => form.submit()} confirmLoading={loading} onCancel={() => setOpen(false)} width={700} {...props}>
         <Form form={form} onFinish={onFinish}>

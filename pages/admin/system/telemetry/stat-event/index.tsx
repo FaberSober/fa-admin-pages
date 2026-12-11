@@ -1,7 +1,7 @@
 import { TelemetryAppProvider, TelemetryAppSelect, TelemetryAppName, clientTypes, environments, eventTypes, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Form, Input, Select, Space } from 'antd';
-import { BaseBizTable, BaseDrawer, BaseTableUtils, FaHref, type FaberTable, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, type FaberTable, useTableQueryParams } from '@fa/ui';
 import type { Admin } from '@/types';
 import { telemetryStatEventApi as api } from '@features/fa-admin-pages/services';
 import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
@@ -34,7 +34,7 @@ function TelemetryStatEventListContent() {
       title: '操作', dataIndex: 'menu', width: 90, fixed: 'right',
       tcRequired: true,
       tcType: 'menu',
-      render: (_, record) => <BaseDrawer triggerDom={<FaHref text="详情" />}><EventDetail record={record} /></BaseDrawer>,
+      render: (_, record) => <BaseDrawer triggerDom={<TableActionButton>详情</TableActionButton>}><EventDetail record={record} /></BaseDrawer>,
     },
   ];
 

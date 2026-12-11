@@ -1,13 +1,13 @@
-import { DownloadOutlined, EditOutlined, SearchOutlined } from '@ant-design/icons';
+import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
+  TableActionButton,
   AuthDelBtn,
   BaseBizTable,
   BaseTableUtils,
   DictEnumApiSelector,
   clearForm,
   type FaberTable,
-  FaHref,
   useDelete,
   useExport,
   useTableQueryParams,
@@ -51,7 +51,7 @@ export default function AreaList() {
         render: (_, record) => (
           <Space>
             <AreaModal title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList}>
-              <FaHref icon={<EditOutlined />} text="编辑" />
+              <TableActionButton>编辑</TableActionButton>
             </AreaModal>
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>

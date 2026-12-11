@@ -1,7 +1,7 @@
 import { dictDataApi as api } from '@/services';
 import { Admin } from '@/types';
-import { EditOutlined, PlusOutlined } from "@ant-design/icons";
-import { BaseBoolRadio, CommonModalProps, DragModal, Fa, FaHref, FaUtils, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from "@ant-design/icons";
+import { TableActionButton, BaseBoolRadio, CommonModalProps, DragModal, Fa, FaUtils, useApiLoading } from '@fa/ui';
 import { Button, Form, Input } from 'antd';
 import { get } from 'lodash';
 import { useState } from 'react';
@@ -78,7 +78,7 @@ export default function DictDataModal({ children, title, record, fetchFinish, ad
       <span onClick={showModal}>
         {children}
         {addBtn && <Button icon={<PlusOutlined />} type="primary">新增</Button>}
-        {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+        {editBtn && <TableActionButton>编辑</TableActionButton>}
       </span>
       <DragModal
         title={title}

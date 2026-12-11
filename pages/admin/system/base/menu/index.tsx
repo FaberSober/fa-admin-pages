@@ -15,7 +15,7 @@ import {
   SisternodeOutlined,
   UploadOutlined,
 } from '@ant-design/icons';
-import { BaseTree, Fa, FaEnums, FaUtils, useApiLoading, useDelete } from '@fa/ui';
+import { TableActionButton, BaseTree, Fa, FaEnums, FaUtils, useApiLoading, useDelete } from '@fa/ui';
 import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
 import { rbacMenuApi } from '@features/fa-admin-pages/services';
 import { Alert, Button, Checkbox, Dropdown, Input, Modal, message, Segmented, Select, Space, Table, Tag, Tooltip, Upload } from 'antd';
@@ -312,15 +312,15 @@ function MenuRowActions({ item, onAction }: MenuRowActionsProps) {
   }
 
   return (
-    <Space className="fa-menu-inline-actions" size={2}>
+    <Space size={2}>
       {canAddChild && (
-        <Button type="text" size="small" aria-label="新增子节点" onClick={() => onAction('add-child')}>
+        <TableActionButton aria-label="新增子节点" onClick={() => onAction('add-child')}>
           子节点
-        </Button>
+        </TableActionButton>
       )}
-      <Button type="text" size="small" aria-label="编辑菜单" onClick={() => onAction('edit')}>
+      <TableActionButton aria-label="编辑菜单" onClick={() => onAction('edit')}>
         编辑
-      </Button>
+      </TableActionButton>
       {item.sourceData.level === FaEnums.RbacMenuLevelEnum.APP ? (
         <Dropdown
           trigger={['click']}
@@ -341,14 +341,14 @@ function MenuRowActions({ item, onAction }: MenuRowActionsProps) {
             onClick: handleMenuClick,
           }}
         >
-          <Button className="fa-menu-action-trigger" type="text" size="small" aria-label="更多操作" title="更多操作">
+          <TableActionButton neutral aria-label="更多操作" title="更多操作">
             更多
-          </Button>
+          </TableActionButton>
         </Dropdown>
       ) : (
-        <Button type="text" size="small" danger aria-label="删除菜单" onClick={() => onAction('delete')}>
+        <TableActionButton danger aria-label="删除菜单" onClick={() => onAction('delete')}>
           删除
-        </Button>
+        </TableActionButton>
       )}
     </Space>
   );

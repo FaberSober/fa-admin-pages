@@ -1,5 +1,5 @@
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { type Admin, BaseBoolRadio, BaseTinyMCE, type CommonModalProps, FaFullContentModal, FaHref, FaUtils, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { TableActionButton, type Admin, BaseBoolRadio, BaseTinyMCE, type CommonModalProps, FaFullContentModal, FaUtils, useApiLoading } from '@fa/ui';
 import { noticeApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input } from 'antd';
 import { get } from 'lodash';
@@ -82,7 +82,7 @@ export default function NoticeModal({ children, title, record, fetchFinish, addB
           新增
         </Button>
       )}
-      {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+      {editBtn && <TableActionButton>编辑</TableActionButton>}
     </span>
   );
 

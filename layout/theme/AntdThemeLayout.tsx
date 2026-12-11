@@ -1,0 +1,101 @@
+import { SmileOutlined } from '@ant-design/icons';
+import { type Fa, ThemeLayoutContext } from '@fa/ui';
+import { App as AntdApp, ConfigProvider, type ThemeConfig, theme } from 'antd';
+import enUS from 'antd/es/locale/en_US';
+import zhCN from 'antd/es/locale/zh_CN';
+import { useContext, useMemo } from 'react';
+import LangContext from '../lang/context/LangContext';
+import { PageDensityContext, pageDensityTokens } from '../menu/PageDensityLayout';
+import './AntdThemeLayout.css';
+
+// 全局表单提示校验
+const validateMessages = {
+  required: `'\${label}' 是必选字段`,
+};
+
+// 自定义Empty组件内容
+const customizeRenderEmpty = () => (
+  <div style={{ textAlign: 'center' }}>
+    <SmileOutlined style={{ fontSize: 20 }} />
+    <div>暂无数据</div>
+  </div>
+);
+
+export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
+  const { locale } = useContext(LangContext);
+  const { colorPrimary, themeDark } = useContext(ThemeLayoutContext);
+  const { pageDensity } = useContext(PageDensityContext);
+
+  const themeConfig = useMemo<ThemeConfig>(() => {
+    const { formItemMarginBottom, ...densityTokens } = pageDensityTokens[pageDensity];
+    const algorithm = themeDark ? theme.darkAlgorithm : theme.defaultAlgorithm;
+    const token = {
+      fontFamily: 'var(--s-font-family)',
+      fontFamilyCode: 'var(--s-font-family-mono)',
+      ...densityTokens,
+      borderRadiusSM: 4,
+      borderRadius: 4,
+      borderRadiusLG: 4,
+      colorPrimary,
+      colorBgContainer: themeDark ? 'var(--fa-bg-color)' : '#FFF',
+    };
+    const colors = theme.getDesignToken({ algorithm, token });
+
+    return {
+      algorithm,
+      token,
+      components: {
+        Form: { itemMarginBottom: formItemMarginBottom },
+        Button: {
+          fontWeight: 500,
+          paddingInlineSM: 8,
+          paddingInline: 12,
+          paddingInlineLG: 16,
+          contentFontSizeSM: densityTokens.fontSizeSM,
+          contentFontSize: densityTokens.fontSize,
+          contentFontSizeLG: densityTokens.fontSizeLG,
+          iconGap: 6,
+          defaultShadow: 'none',
+          primaryShadow: 'none',
+          dangerShadow: 'none',
+        },
+        Segmented: { trackBg: themeDark ? '#000' : '#e1e1e1' },
+        Table: {
+          headerBorderRadius: 0,
+          headerBg: 'var(--fa-table-header-bg)',
+          headerSortActiveBg: 'var(--fa-table-header-bg)',
+          headerSortHoverBg: colors.colorFillTertiary,
+          bodySortBg: colors.colorBgContainer,
+          headerColor: colors.colorTextSecondary,
+          headerSplitColor: 'transparent',
+          borderColor: colors.colorBorderSecondary,
+          cellPaddingBlockSM: (densityTokens.controlHeightSM - 14) / 2,
+          cellPaddingInlineSM: pageDensity === 'compact' ? 8 : 12,
+        },
+        Pagination: { itemActiveBg: colors.colorPrimary },
+        Menu: {
+          itemColor: 'var(--fa-text-color)',
+          itemHoverColor: 'var(--fa-text-color-hover)',
+          itemHoverBg: `var(--fa-side-menu-hover, ${colors.colorFillTertiary})`,
+          itemActiveBg: `var(--fa-side-menu-selected-bg, ${colors.colorPrimaryBg})`,
+          itemSelectedBg: `var(--fa-side-menu-selected-bg, ${colors.colorPrimaryBg})`,
+          itemSelectedColor: `var(--fa-side-menu-selected-color, ${colors.colorPrimary})`,
+          subMenuItemSelectedColor: `var(--fa-side-menu-selected-color, ${colors.colorPrimary})`,
+          itemDisabledColor: 'var(--fa-text-color-disable)',
+        },
+      },
+    };
+  }, [colorPrimary, pageDensity, themeDark]);
+
+  return (
+    <ConfigProvider
+      locale={locale === 'en_US' ? enUS : zhCN}
+      form={{ validateMessages }}
+      button={{ styles: { icon: { fontSize: 'var(--fa-control-icon-size)' } } }}
+      renderEmpty={customizeRenderEmpty}
+      theme={themeConfig}
+    >
+      <AntdApp style={{ height: '100%' }}>{children}</AntdApp>
+    </ConfigProvider>
+  );
+}

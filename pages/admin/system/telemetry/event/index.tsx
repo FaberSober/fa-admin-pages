@@ -1,7 +1,7 @@
 import { TelemetryAppProvider, TelemetryAppSelect, TelemetryAppName, clientTypes, environments, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Select, Space } from 'antd';
-import { BaseBizTable, BaseDrawer, BaseTableUtils, type FaberTable, FaHref, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, type FaberTable, useTableQueryParams } from '@fa/ui';
 import type { Admin } from '@/types';
 import { SearchGrid } from '@features/fa-admin-pages/components';
 import { telemetryErrorEventApi as api } from '@features/fa-admin-pages/services';
@@ -44,7 +44,7 @@ function TelemetryErrorEventListContent() {
       tcType: 'menu',
       render: (_, record) => (
         <Space>
-          <BaseDrawer triggerDom={<FaHref text="详情" />}>
+          <BaseDrawer triggerDom={<TableActionButton>详情</TableActionButton>}>
             <ErrorEventView record={record} />
           </BaseDrawer>
         </Space>

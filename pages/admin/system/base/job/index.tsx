@@ -1,3 +1,4 @@
+import { TableActionButton } from '@fa/ui';
 import { useEffect, useState } from 'react';
 import { DownloadOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip } from 'antd';
@@ -173,7 +174,7 @@ export default function JobList() {
               <Popconfirm title={record.status ? '暂停定时调度？' : '按已保存的 Cron 启用调度？'}
                 description={record.status ? '仅停止未来触发，当前运行继续完成。' : '将真实执行流程；已有执行中或未确认运行时跳过触发。'}
                 onConfirm={() => handleJobStatus(record)}>
-                <a>{record.status ? <PauseCircleOutlined /> : <PlayCircleOutlined />}{record.status ? '停止' : '启动'}</a>
+                <TableActionButton>{record.status ? <PauseCircleOutlined /> : <PlayCircleOutlined />}{record.status ? '停止' : '启动'}</TableActionButton>
               </Popconfirm>
               <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
             </Space>
@@ -181,22 +182,22 @@ export default function JobList() {
             <Space>
               <JobCategoryAssign record={record} nodes={categories} onFinish={fetchPageList} />
               <Popconfirm title="确定立即执行一次该任务" onConfirm={() => handleRunOneTime(record.id)}>
-                <a>
+                <TableActionButton>
                   <ThunderboltOutlined />
                   执行
-                </a>
+                </TableActionButton>
               </Popconfirm>
               <Popconfirm title={!record.status ? '确定启动任务?' : '确定停止任务?'} onConfirm={() => handleJobStatus(record)}>
                 {!record.status ? (
-                  <a>
+                  <TableActionButton>
                     <PlayCircleOutlined />
                     启动
-                  </a>
+                  </TableActionButton>
                 ) : (
-                  <a>
+                  <TableActionButton>
                     <PauseCircleOutlined />
                     停止
-                  </a>
+                  </TableActionButton>
                 )}
               </Popconfirm>
               {!record.status && <JobModal editBtn title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList} categories={categories} />}

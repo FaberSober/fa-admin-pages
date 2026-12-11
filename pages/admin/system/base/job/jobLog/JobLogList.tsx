@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CopyOutlined, DownloadOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Modal, Space, theme, Typography } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, FaUtils, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, FaUtils, useDelete, useExport, useTableQueryParams } from '@fa/ui';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Admin } from '@/types';
 import { jobLogApi } from '@features/fa-admin-pages/services';
@@ -88,7 +88,7 @@ export default function JobLogList({ jobId }: JobLogListProps) {
         render: (_, record) => (
           <Space size={4} style={{ whiteSpace: 'nowrap' }}>
             <JobLogDetailDrawer record={record} />
-            <Button type="link" size="small" disabled={!historyTimelinePath(jobId, record.beginTime)} onClick={() => { const path = historyTimelinePath(jobId, record.beginTime); if (path) navigate(path); }}>时间轴</Button>
+            <TableActionButton disabled={!historyTimelinePath(jobId, record.beginTime)} onClick={() => { const path = historyTimelinePath(jobId, record.beginTime); if (path) navigate(path); }}>时间轴</TableActionButton>
             <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),

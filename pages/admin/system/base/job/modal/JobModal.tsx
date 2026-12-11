@@ -1,6 +1,6 @@
 import type { Admin } from '@/types';
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { type CommonModalProps, CronModal, DragModal, FaHref, FaUtils, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { TableActionButton, type CommonModalProps, CronModal, DragModal, FaUtils, useApiLoading } from '@fa/ui';
 import { jobApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Select, Switch, TreeSelect } from 'antd';
 import { categoryOptions, type CategoryNode } from '@features/fa-admin-pages/components';
@@ -110,7 +110,7 @@ export default function JobModal({ children, title, record, fetchFinish, addBtn,
             新增
           </Button>
         )}
-        {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+        {editBtn && <TableActionButton>编辑</TableActionButton>}
       </span>
       <DragModal title={title} open={open} onOk={() => form.submit()} confirmLoading={loading} onCancel={() => setOpen(false)} width={700} {...props}>
         <Form

@@ -1,5 +1,5 @@
 import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, FaHref, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, useExport, useTableQueryParams } from '@fa/ui';
 import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/UserLayoutContext';
 import { rbacRoleApi } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Space, Tag } from 'antd';
@@ -75,9 +75,9 @@ export default function RbacRoleList() {
               <>
                 <RbacRoleModal editBtn title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList} />
                 <RbacRoleMenuDrawer record={record}>
-                  <FaHref text="权限" />
+                  <TableActionButton>权限</TableActionButton>
                 </RbacRoleMenuDrawer>
-                <BaseDrawer title="角色用户列表" triggerDom={<FaHref text="用户" />}>
+                <BaseDrawer title="角色用户列表" triggerDom={<TableActionButton>用户</TableActionButton>}>
                   <RbacUserRoleList rbacRole={record} />
                 </BaseDrawer>
                 <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />

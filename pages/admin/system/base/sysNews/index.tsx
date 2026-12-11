@@ -1,6 +1,6 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Image, Input, Space } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, useTableQueryParams } from '@fa/ui';
 import { fileSaveApi, sysNewsApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
 import SysNewsModal from './modal/SysNewsModal';
@@ -50,7 +50,7 @@ export default function SysNewsList() {
         dataIndex: 'menu',
         render: (_, r) => (
           <Space>
-            <BaseDrawer triggerDom={<Button type="text" size="small">查看</Button>}>
+            <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>}>
               <SysNewsView item={r} />
             </BaseDrawer>
             <SysNewsModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />

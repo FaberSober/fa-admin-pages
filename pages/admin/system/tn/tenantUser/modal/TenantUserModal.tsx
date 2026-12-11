@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { BaseBoolRadio, type CommonModalProps, DragModal, FaHref, FaUtils, useApiLoading } from '@fa/ui';
+import { PlusOutlined } from '@ant-design/icons';
+import { TableActionButton, BaseBoolRadio, type CommonModalProps, DragModal, FaUtils, useApiLoading } from '@fa/ui';
 import { Button, Form, Input, InputNumber } from 'antd';
 import { get } from 'lodash';
 import { tenantUserApi as api } from '@features/fa-admin-pages/services';
@@ -66,7 +66,7 @@ export default function TenantUserModal({ children, title, record, fetchFinish, 
             新增
           </Button>
         )}
-        {editBtn && <FaHref icon={<EditOutlined />} text="编辑" />}
+        {editBtn && <TableActionButton>编辑</TableActionButton>}
       </span>
       <DragModal title={title} open={open} onOk={() => form.submit()} confirmLoading={loading} onCancel={() => setOpen(false)} width={800} {...props}>
         <Form form={form} onFinish={onFinish}>
