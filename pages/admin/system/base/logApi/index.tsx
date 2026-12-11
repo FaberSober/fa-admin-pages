@@ -1,5 +1,5 @@
 import type { Admin } from '@/types';
-import { SearchOutlined } from '@ant-design/icons';
+import { DeleteOutlined, SearchOutlined } from '@ant-design/icons';
 import {
   TableActionButton,
   AuthDelBtn,
@@ -10,6 +10,8 @@ import {
   clearForm,
   DictEnumApiSelector,
   type FaberTable,
+  isTableEmptyValue,
+  TableEmptyValue,
   FaUtils,
   useDelete,
   useDeleteByQuery,
@@ -21,8 +23,10 @@ import LogApiView from '@features/fa-admin-pages/pages/admin/system/base/logApi/
 import { logApiApi as api } from '@features/fa-admin-pages/services';
 import { Button, DatePicker, Form, Input, Modal, Space } from 'antd';
 import dayjs from 'dayjs';
+import './request-method.css';
 
-const numericColumns = new Set(['id', 'version', 'versionCode', 'reqSize', 'retSize', 'duration', 'retStatus', 'crtTime']);
+const numericColumns = new Set(['id', 'versionCode', 'reqSize', 'retSize', 'duration', 'retStatus']);
+const monospaceColumns = new Set([...numericColumns, 'version', 'crtTime']);
 const serviceName = '请求日志';
 const biz = 'base_log_api';
 
@@ -67,7 +71,13 @@ export default function LogApiList() {
       BaseTableUtils.genEllipsisSorterColumn('操作', 'opr', 100, sorter),
       BaseTableUtils.genEllipsisSorterColumn('操作备注', 'oprRemark', 120, sorter),
       BaseTableUtils.genEllipsisSorterColumn('请求URL', 'url', 260, sorter, false),
-      BaseTableUtils.genSimpleSorterColumn('请求', 'method', 70, sorter),
+      {
+        ...BaseTableUtils.genSimpleSorterColumn('请求', 'method', 70, sorter),
+        onCell: (record: Admin.LogApi) => ({
+          className: record.method === 'GET' ? 'fa-log-api-method-get'
+            : record.method === 'POST' ? 'fa-log-api-method-post' : undefined,
+        }),
+      },
       BaseTableUtils.genEllipsisSorterColumn('客户端', 'agent', 160, sorter, false),
       BaseTableUtils.genSimpleSorterColumn('操作系统', 'os', 100, sorter, false),
       BaseTableUtils.genSimpleSorterColumn('浏览器', 'browser', 100, sorter),
@@ -78,11 +88,11 @@ export default function LogApiList() {
       BaseTableUtils.genSimpleSorterColumn('版本名', 'versionName', 80, sorter),
       {
         ...BaseTableUtils.genSimpleSorterColumn('请求大小', 'reqSize', 104, sorter),
-        render: (val) => FaUtils.sizeToHuman(val / 8, 0),
+        render: (val) => isTableEmptyValue(val) ? <TableEmptyValue /> : FaUtils.sizeToHuman(val / 8, 0),
       },
       {
         ...BaseTableUtils.genSimpleSorterColumn('返回大小', 'retSize', 104, sorter),
-        render: (val) => FaUtils.sizeToHuman(val / 8, 0),
+        render: (val) => isTableEmptyValue(val) ? <TableEmptyValue /> : FaUtils.sizeToHuman(val / 8, 0),
       },
       BaseTableUtils.genSimpleSorterColumn('花费时间', 'duration', 104, sorter),
       BaseTableUtils.genSimpleSorterColumn('省', 'pro', 70, sorter),
@@ -109,8 +119,13 @@ export default function LogApiList() {
       },
     ] as FaberTable.ColumnsProp<Admin.LogApi>[];
     return columns.map((column) =>
-      typeof column.dataIndex === 'string' && numericColumns.has(column.dataIndex)
-        ? { ...column, className: 'fa-system-list-number', width: column.dataIndex === 'crtTime' ? 184 : column.width }
+      typeof column.dataIndex === 'string' && monospaceColumns.has(column.dataIndex)
+        ? {
+            ...column,
+            className: 'fa-system-list-number',
+            width: column.dataIndex === 'crtTime' ? 184 : column.width,
+            align: numericColumns.has(column.dataIndex) ? 'right' as const : column.align,
+          }
         : column,
     );
   }
@@ -186,7 +201,7 @@ export default function LogApiList() {
         showDeleteByQuery
         onDeleteByQuery={deleteByQuery}
         renderQueryAll={() => (
-          <Button type="primary" danger onClick={handleDeleteAll}>清空日志</Button>
+          <Button danger icon={<DeleteOutlined />} onClick={handleDeleteAll}>清空日志</Button>
         )}
       />
     </CompactSystemList>

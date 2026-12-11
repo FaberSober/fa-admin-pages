@@ -1,5 +1,5 @@
 import { BgColorsOutlined, ColumnHeightOutlined, LayoutOutlined, MoonOutlined, TableOutlined, ReloadOutlined } from '@ant-design/icons';
-import { DEFAULT_TABLE_TEXT_ELLIPSIS, InputColor, TableTextEllipsisContext, ThemeLayoutContext } from '@fa/ui';
+import { DEFAULT_TABLE_EMPTY_DISPLAY, DEFAULT_TABLE_TEXT_ELLIPSIS, InputColor, type TableEmptyDisplay, TableTextEllipsisContext, ThemeLayoutContext } from '@fa/ui';
 import { Button, Drawer, Segmented, Switch } from 'antd';
 import { useContext, useId } from 'react';
 import { useIntl } from 'react-intl';
@@ -22,7 +22,7 @@ export default function UserAppearanceSettings({ open, onClose }: UserAppearance
   const { showTabs, setShowTabs } = useContext(MenuLayoutContext);
   const { pageDensity, setPageDensity } = useContext(PageDensityContext);
 
-  const { tableTextEllipsis, setTableTextEllipsis } = useContext(TableTextEllipsisContext);
+  const { tableTextEllipsis, setTableTextEllipsis, tableEmptyDisplay, setTableEmptyDisplay } = useContext(TableTextEllipsisContext);
 
   function handleReset() {
     setColorPrimary(SITE_INFO.PRIMARY_COLOR);
@@ -30,6 +30,7 @@ export default function UserAppearanceSettings({ open, onClose }: UserAppearance
     setShowTabs(SITE_INFO.SHOW_TABS ?? true);
     setPageDensity(DEFAULT_PAGE_DENSITY);
     setTableTextEllipsis(DEFAULT_TABLE_TEXT_ELLIPSIS);
+    setTableEmptyDisplay(DEFAULT_TABLE_EMPTY_DISPLAY);
   }
 
   return (
@@ -111,6 +112,25 @@ export default function UserAppearanceSettings({ open, onClose }: UserAppearance
               </div>
             </div>
             <Switch aria-labelledby={`${settingsId}-table-ellipsis`} checked={tableTextEllipsis} onChange={setTableTextEllipsis} />
+          </div>
+          <div className="fa-user-appearance-settings__row">
+            <div className="fa-user-appearance-settings__row-info">
+              <TableOutlined className="fa-user-appearance-settings__row-icon" aria-hidden="true" />
+              <div id={`${settingsId}-table-empty`} className="fa-user-appearance-settings__row-label">
+                {intl.formatMessage({ id: 'settings.layout.tableEmpty' })}
+              </div>
+            </div>
+            <Segmented<TableEmptyDisplay>
+              aria-labelledby={`${settingsId}-table-empty`}
+              name={`${settingsId}-table-empty`}
+              size="small"
+              value={tableEmptyDisplay}
+              options={[
+                { value: 'dash', label: intl.formatMessage({ id: 'settings.layout.tableEmpty.dash' }) },
+                { value: 'blank', label: intl.formatMessage({ id: 'settings.layout.tableEmpty.blank' }) },
+              ]}
+              onChange={setTableEmptyDisplay}
+            />
           </div>
         </section>
       </div>

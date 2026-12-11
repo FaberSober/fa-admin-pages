@@ -1,9 +1,9 @@
 import { SmileOutlined } from '@ant-design/icons';
-import { DEFAULT_TABLE_TEXT_ELLIPSIS, type Fa, TableTextEllipsisContext, TableTextEllipsisProvider, ThemeLayoutContext } from '@fa/ui';
+import { DEFAULT_TABLE_EMPTY_DISPLAY, DEFAULT_TABLE_TEXT_ELLIPSIS, type Fa, type TableEmptyDisplay, TableTextEllipsisContext, TableTextEllipsisProvider, ThemeLayoutContext } from '@fa/ui';
 import { App as AntdApp, ConfigProvider, type ThemeConfig, theme } from 'antd';
 import enUS from 'antd/es/locale/en_US';
 import zhCN from 'antd/es/locale/zh_CN';
-import { useContext, useMemo } from 'react';
+import { type ContextType, useContext, useMemo } from 'react';
 import { useLocalStorage } from 'react-use';
 import LangContext from '../lang/context/LangContext';
 import { PageDensityContext, pageDensityTokens } from '../menu/PageDensityLayout';
@@ -30,10 +30,16 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
     'MenuLayout.tableTextEllipsis',
     DEFAULT_TABLE_TEXT_ELLIPSIS,
   );
-  const tableTextSettings = useMemo(() => ({
+  const [storedEmptyDisplay, setTableEmptyDisplay] = useLocalStorage<TableEmptyDisplay>(
+    'MenuLayout.tableEmptyDisplay',
+    DEFAULT_TABLE_EMPTY_DISPLAY,
+  );
+  const tableTextSettings = useMemo<ContextType<typeof TableTextEllipsisContext>>(() => ({
     tableTextEllipsis: storedEllipsis ?? DEFAULT_TABLE_TEXT_ELLIPSIS,
     setTableTextEllipsis,
-  }), [storedEllipsis, setTableTextEllipsis]);
+    tableEmptyDisplay: storedEmptyDisplay === 'blank' ? storedEmptyDisplay : DEFAULT_TABLE_EMPTY_DISPLAY,
+    setTableEmptyDisplay,
+  }), [storedEllipsis, setTableTextEllipsis, storedEmptyDisplay, setTableEmptyDisplay]);
 
   const themeConfig = useMemo<ThemeConfig>(() => {
     const { formItemMarginBottom, ...densityTokens } = pageDensityTokens[pageDensity];

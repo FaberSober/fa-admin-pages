@@ -1,0 +1,15 @@
+.fa-log-api-method-get {
+  color: #326b5b;
+}
+
+.fa-log-api-method-post {
+  color: #3c6398;
+}
+
+[data-theme='dark'] .fa-log-api-method-get {
+  color: #7abca8;
+}
+
+[data-theme='dark'] .fa-log-api-method-post {
+  color: #83a9dc;
+}
