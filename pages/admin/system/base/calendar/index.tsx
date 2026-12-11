@@ -1,29 +1,28 @@
-import { TableActionButton } from '@fa/ui';
-import { CalendarOutlined, CheckCircleOutlined, CloudSyncOutlined, CloudUploadOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DragModal, TableActionButton } from '@fa/ui';
+import { CalendarOutlined, CloudSyncOutlined, CloudUploadOutlined, InfoCircleOutlined, LeftOutlined, PlusOutlined, ReloadOutlined, RightOutlined, TableOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { calendarApi, calendarDayApi } from '@features/fa-admin-pages/services';
 import {
   Alert,
+  AutoComplete,
   Button,
-  Card,
-  Col,
   DatePicker,
   Empty,
   Form,
   Input,
-  InputNumber,
-  Modal,
   message,
-  Row,
+  Segmented,
   Select,
   Space,
+  Spin,
   Switch,
   Table,
   Tag,
+  Tooltip,
   Typography,
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Admin } from '@/types';
 import './calendar.css';
 
@@ -35,6 +34,35 @@ const DAY_TYPE_OPTIONS: { value: Admin.CalendarDayType; label: string; open: boo
   { value: 'EXCHANGE_CLOSED', label: '交易所休市日', open: false },
   { value: 'SPECIAL_TRADING_DAY', label: '特殊交易日', open: true },
 ];
+
+const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+const MIN_YEAR = 1970;
+const MAX_YEAR = 2200;
+
+const DEFAULT_TIMEZONE = 'Asia/Shanghai';
+const COMMON_TIMEZONES = [
+  DEFAULT_TIMEZONE,
+  'Asia/Hong_Kong',
+  'Asia/Singapore',
+  'Asia/Tokyo',
+  'Asia/Kolkata',
+  'UTC',
+  'Europe/London',
+  'Europe/Paris',
+  'America/New_York',
+  'America/Los_Angeles',
+  'Australia/Sydney',
+];
+
+function getTimezoneOptions() {
+  const now = new Date();
+  return COMMON_TIMEZONES.map((value) => {
+    const offset = new Intl.DateTimeFormat('en-US', { timeZone: value, timeZoneName: 'shortOffset' })
+      .formatToParts(now)
+      .find((part) => part.type === 'timeZoneName')?.value.replace('GMT', 'UTC');
+    return { value, label: offset ? `${value} · ${offset}` : value };
+  });
+}
 
 const OA_DAY_TYPES: Admin.CalendarDayType[] = ['HOLIDAY', 'MAKEUP_WORKDAY'];
 const TRADING_DAY_TYPES: Admin.CalendarDayType[] = ['EXCHANGE_CLOSED', 'SPECIAL_TRADING_DAY'];
@@ -153,12 +181,17 @@ export default function CalendarMaintenance() {
   const [importForm] = Form.useForm<ImportFormValues>();
   const [calendars, setCalendars] = useState<Admin.BaseCalendar[]>([]);
   const [selectedCode, setSelectedCode] = useState<string>();
-  const [days, setDays] = useState<Admin.BaseCalendarDay[]>([]);
-  const [year, setYear] = useState(dayjs().year());
+  const [dayResult, setDayResult] = useState<{ calendarCode: string; year: number; rows: Admin.BaseCalendarDay[] }>();
+  const latestDayRequest = useRef(0);
+  const [month, setMonth] = useState(() => dayjs().startOf('month'));
+  const year = month.year();
+  const [view, setView] = useState<'month' | 'list'>('month');
+  const [dayFilter, setDayFilter] = useState<Admin.CalendarDayType>();
   const [calendarLoading, setCalendarLoading] = useState(false);
   const [dayLoading, setDayLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [calendarModalOpen, setCalendarModalOpen] = useState(false);
+  const timezoneOptions = useMemo(() => calendarModalOpen ? getTimezoneOptions() : [], [calendarModalOpen]);
   const [editingCalendar, setEditingCalendar] = useState<Admin.BaseCalendar>();
   const [dayModalOpen, setDayModalOpen] = useState(false);
   const [editingDay, setEditingDay] = useState<Admin.BaseCalendarDay>();
@@ -176,6 +209,15 @@ export default function CalendarMaintenance() {
   const selectedCalendar = useMemo(() => calendars.find((item) => item.calendarCode === selectedCode), [calendars, selectedCode]);
   const dayTypeOptions = useMemo(() => getDayTypeOptions(selectedCalendar, editingDay?.dayType), [selectedCalendar, editingDay?.dayType]);
 
+  const canMaintainDays = selectedCalendar?.enabled === true;
+  const currentDayResult = dayResult && dayResult.calendarCode === selectedCode && dayResult.year === year;
+  const days = currentDayResult ? dayResult.rows : [];
+  const dayByDate = new Map(days.map((record) => [record.calendarDate, record]));
+  const firstGridDate = month.subtract((month.day() + 6) % 7, 'day');
+  const weekCount = Math.ceil(((month.day() + 6) % 7 + month.daysInMonth()) / 7);
+  const visibleDays = dayFilter ? days.filter((record) => record.dayType === dayFilter) : days;
+  const isTrading = selectedCalendar?.calendarType === 'TRADING';
+
   function loadCalendars() {
     setCalendarLoading(true);
     calendarApi
@@ -190,16 +232,24 @@ export default function CalendarMaintenance() {
   }
 
   function loadDays(calendarCode = selectedCode, targetYear = year) {
+    const request = ++latestDayRequest.current;
     if (!calendarCode) {
-      setDays([]);
+      setDayResult(undefined);
+      setDayLoading(false);
       return;
     }
     setDayLoading(true);
     calendarDayApi
       .year(calendarCode, targetYear)
-      .then((response) => setDays(response.data ?? []))
-      .catch(() => message.error('加载年度日期事实失败'))
-      .finally(() => setDayLoading(false));
+      .then((response) => {
+        if (request === latestDayRequest.current) setDayResult({ calendarCode, year: targetYear, rows: response.data ?? [] });
+      })
+      .catch(() => {
+        if (request === latestDayRequest.current) message.error('加载年度日期事实失败');
+      })
+      .finally(() => {
+        if (request === latestDayRequest.current) setDayLoading(false);
+      });
   }
 
   useEffect(() => {
@@ -213,7 +263,7 @@ export default function CalendarMaintenance() {
   function openCalendarModal(record?: Admin.BaseCalendar) {
     setEditingCalendar(record);
     calendarForm.setFieldsValue(
-      record ? { ...record } : { calendarCode: '', name: '', calendarType: 'OA', market: '', timezone: 'Asia/Shanghai', enabled: true },
+      record ? { ...record } : { calendarCode: '', name: '', calendarType: 'OA', market: '', timezone: DEFAULT_TIMEZONE, enabled: true },
     );
     setCalendarModalOpen(true);
   }
@@ -233,12 +283,12 @@ export default function CalendarMaintenance() {
       .finally(() => setSaving(false));
   }
 
-  function openDayModal(record?: Admin.BaseCalendarDay) {
-    if (!selectedCode) return;
+  function openDayModal(record?: Admin.BaseCalendarDay, date = month.date(1)) {
+    if (!selectedCode || !canMaintainDays) return;
     setEditingDay(record);
     const dayType = record?.dayType ?? (selectedCalendar?.calendarType === 'TRADING' ? 'EXCHANGE_CLOSED' : 'HOLIDAY');
     dayForm.setFieldsValue({
-      calendarDate: dayjs(record?.calendarDate ?? `${year}-01-01`),
+      calendarDate: record ? dayjs(record.calendarDate) : date,
       dayType,
       isOpen: record?.isOpen ?? getDayTypeMeta(dayType).open,
       holidayName: record?.holidayName,
@@ -250,7 +300,7 @@ export default function CalendarMaintenance() {
   }
 
   async function saveDay() {
-    if (!selectedCode) return;
+    if (!selectedCode || !canMaintainDays) return;
     const values = await dayForm.validateFields();
     setSaving(true);
     calendarDayApi
@@ -279,7 +329,7 @@ export default function CalendarMaintenance() {
   }
 
   function openImportModal() {
-    if (!selectedCode) return;
+    if (!selectedCode || !canMaintainDays) return;
     importForm.setFieldsValue({
       source: 'MANUAL',
       sourceVersion: '',
@@ -289,7 +339,7 @@ export default function CalendarMaintenance() {
   }
 
   async function previewImport() {
-    if (!selectedCode) return;
+    if (!selectedCode || !canMaintainDays) return;
     const values = await importForm.validateFields();
     let request: Admin.CalendarDayImportRequest;
     try {
@@ -349,62 +399,33 @@ export default function CalendarMaintenance() {
         if (!response.data) return;
         message.success('年度日历已发布；如影响关联业务数据，请按需重建');
         setExternalPreviewModalOpen(false);
-        setYear(externalPreview.year);
-        loadDays(selectedCode, externalPreview.year);
+        if (externalPreview.year === year) loadDays();
+        else setMonth((current) => current.year(externalPreview.year));
       })
       .catch(() => message.error('发布外部年度日历失败'))
       .finally(() => setExternalPublishLoading(false));
   }
 
-  const calendarColumns: ColumnsType<Admin.BaseCalendar> = [
-    {
-      title: '编码',
-      dataIndex: 'calendarCode',
-      width: 120,
-      render: (value: string) => <Typography.Text code>{value}</Typography.Text>,
-    },
-    { title: '名称', dataIndex: 'name', ellipsis: true },
-    {
-      title: '状态',
-      dataIndex: 'enabled',
-      width: 78,
-      render: (value: boolean) => <Tag color={value ? 'success' : 'default'}>{value ? '启用' : '停用'}</Tag>,
-    },
-    {
-      title: '操作',
-      width: 80,
-      render: (_, record) => (
-        <TableActionButton
-          onClick={(event) => {
-            event.stopPropagation();
-            openCalendarModal(record);
-          }}
-        >
-          编辑
-        </TableActionButton>
-      ),
-    },
-  ];
-
   const dayColumns: ColumnsType<Admin.BaseCalendarDay> = [
-    { title: '日期', dataIndex: 'calendarDate', width: 120 },
+    { title: '日期', dataIndex: 'calendarDate', width: 116, className: 'calendarMono' },
+    { title: '星期', width: 60, render: (_, record) => WEEKDAYS[dayjs(record.calendarDate).day()] },
     {
       title: '类型',
       dataIndex: 'dayType',
       width: 130,
-      render: (value: Admin.CalendarDayType) => <Tag color={getDayTypeMeta(value).open ? 'success' : 'default'}>{getDayTypeMeta(value).label}</Tag>,
+      render: (value: Admin.CalendarDayType) => getDayTypeMeta(value).label,
     },
-    { title: '开放', dataIndex: 'isOpen', width: 70, render: (value: boolean) => (value ? <CheckCircleOutlined style={{ color: '#52c41a' }} /> : '否') },
+    { title: '开放状态', dataIndex: 'isOpen', width: 92, render: (value: boolean) => <Tag color={value ? 'success' : 'error'}>{value ? '开放' : '关闭'}</Tag> },
     { title: '节日/说明', dataIndex: 'holidayName', ellipsis: true, render: (value?: string) => value || '—' },
     { title: '来源', dataIndex: 'source', width: 100, ellipsis: true, render: (value?: string) => value || '—' },
-    { title: '版本', dataIndex: 'sourceVersion', width: 100, ellipsis: true, render: (value?: string) => value || '—' },
-    { title: '最后更新', dataIndex: 'updTime', width: 160, render: (value?: string) => formatDateTime(value) },
+    { title: '版本', dataIndex: 'sourceVersion', width: 100, className: 'calendarMono', ellipsis: true, render: (value?: string) => value || '—' },
+    { title: '最后更新', dataIndex: 'updTime', width: 170, className: 'calendarMono', render: (value?: string) => formatDateTime(value) },
     {
       title: '操作',
       width: 70,
       render: (_, record) => (
-        <TableActionButton onClick={() => openDayModal(record)}>
-          修正
+        <TableActionButton disabled={!canMaintainDays} onClick={() => openDayModal(record)}>
+          编辑
         </TableActionButton>
       ),
     },
@@ -435,35 +456,21 @@ export default function CalendarMaintenance() {
 
   return (
     <div className="calendarMaintenancePage">
-      <section className="calendarMaintenanceHero">
-        <div>
-          <Typography.Title level={2}>统一日历</Typography.Title>
-          <Typography.Paragraph>
-            维护各业务使用的日历定义和日期例外事实。日历编码彼此独立，未录入日期按默认规则处理；发布后可供业务模块和外部端共享。
-          </Typography.Paragraph>
-        </div>
-        <Space wrap>
-          <Button type="primary" icon={<CloudSyncOutlined />} loading={externalPreviewLoading} onClick={previewExternalImport}>
-            同步今年日历
+      <header className="calendarPageHeader">
+        <h1>统一日历</h1>
+        <Tooltip title="日历只维护例外日期，未录入日期按默认规则处理。日期事实可修正，修改历史日期后请按需重建关联业务数据。">
+          <Button type="text" size="small" icon={<InfoCircleOutlined />} aria-label="日历维护说明" />
+        </Tooltip>
+        <Space wrap className="calendarHeaderActions">
+          <Button icon={<CloudSyncOutlined />} loading={externalPreviewLoading} onClick={previewExternalImport}>
+            {year === dayjs().year() ? '同步今年日历' : `同步 ${year} 年日历`}
           </Button>
-          <Button icon={<ReloadOutlined />} loading={calendarLoading} onClick={loadCalendars}>
-            刷新定义
-          </Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => openCalendarModal()}>
-            新增日历
-          </Button>
+          <Button icon={<ReloadOutlined />} loading={calendarLoading} onClick={loadCalendars}>刷新定义</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => openCalendarModal()}>新增日历</Button>
         </Space>
-      </section>
+      </header>
 
-      <Alert
-        className="calendarMaintenanceImportHint"
-        type="info"
-        showIcon
-        title="维护提示"
-        description="日历只维护覆盖默认规则的例外日期；未录入日期由日历类型按工作日/周末规则推导。日期事实不支持删除，需要撤销时请修正为关闭日期；修改历史日期不会自动覆盖已生成的业务数据，请按需重建。"
-      />
-
-      <Modal
+      <DragModal
         title={`同步 ${externalPreview?.year ?? year} 年外部日历`}
         open={externalPreviewModalOpen}
         width={820}
@@ -473,109 +480,198 @@ export default function CalendarMaintenance() {
         onCancel={() => setExternalPreviewModalOpen(false)}
         destroyOnHidden
       >
-        <Alert
-          type="warning"
-          showIcon
-          title="请确认数据来源后发布"
-          description="系统将按配置的数据源生成年度日历例外日期；确认后将一次性幂等更新本次数据。"
-        />
-        <Table
-          style={{ marginTop: 16 }}
-          size="small"
-          rowKey="calendarCode"
-          columns={externalPreviewColumns}
-          dataSource={externalPreview?.calendars ?? []}
-          pagination={false}
-          scroll={{ x: 680 }}
-        />
-        <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
-          发布不会删除已有日期事实；若来源修正了已生成业务数据使用的日期，请按需重建对应日期。
-        </Typography.Paragraph>
-      </Modal>
+        <>
+          <Alert
+            type="warning"
+            showIcon
+            title="请确认数据来源后发布"
+            description="系统将按配置的数据源生成年度日历例外日期；确认后将一次性幂等更新本次数据。"
+          />
+          <Table
+            style={{ marginTop: 16 }}
+            size="small"
+            rowKey="calendarCode"
+            columns={externalPreviewColumns}
+            dataSource={externalPreview?.calendars ?? []}
+            pagination={false}
+            scroll={{ x: 680 }}
+          />
+          <Typography.Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>
+            发布不会删除已有日期事实；若来源修正了已生成业务数据使用的日期，请按需重建对应日期。
+          </Typography.Paragraph>
+        </>
+      </DragModal>
 
-      <Row gutter={[16, 16]} align="stretch">
-        <Col xs={24} lg={9} xl={8}>
-          <Card
-            className="calendarMaintenanceCard"
-            title={
-              <Space>
-                <CalendarOutlined />
-                日历定义
-              </Space>
-            }
-            loading={calendarLoading}
-          >
-            {calendars.length === 0 ? (
-              <Empty description="暂无启用或已维护的日历" />
-            ) : (
-              <Table
-                className="calendarMaintenanceCalendarTable"
-                size="small"
-                rowKey="id"
-                columns={calendarColumns}
-                dataSource={calendars}
-                pagination={false}
-                rowClassName={(record) => (record.calendarCode === selectedCode ? 'calendarMaintenanceSelectedRow' : '')}
-                onRow={(record) => ({ onClick: () => setSelectedCode(record.calendarCode) })}
-              />
-            )}
-          </Card>
-        </Col>
-        <Col xs={24} lg={15} xl={16}>
-          <Card
-            className="calendarMaintenanceCard"
-            title={
-              <Space wrap>
-                <span>日期事实</span>
-                {selectedCalendar && <Tag color={selectedCalendar.calendarType === 'TRADING' ? 'blue' : 'gold'}>{selectedCalendar.name}</Tag>}
-              </Space>
-            }
-            extra={
-              <Space wrap>
-                <InputNumber min={1970} max={2200} value={year} onChange={(value) => value && setYear(value)} addonBefore="年份" />
-                <Button icon={<ReloadOutlined />} loading={dayLoading} disabled={!selectedCode} onClick={() => loadDays()}>
-                  刷新
-                </Button>
-                <Button icon={<CloudUploadOutlined />} disabled={!selectedCode} onClick={openImportModal}>
-                  年度导入
-                </Button>
-                <Button type="primary" icon={<PlusOutlined />} disabled={!selectedCode} onClick={() => openDayModal()}>
-                  新增日期
-                </Button>
-              </Space>
-            }
-          >
-            {!selectedCode ? (
-              <Empty description="请先选择一个日历" />
-            ) : (
-              <>
-                {selectedCalendar && (
-                  <div className="calendarMaintenanceMeta">
-                    <span>编码：{selectedCalendar.calendarCode}</span>
-                    <span>时区：{selectedCalendar.timezone}</span>
-                    <span>市场：{selectedCalendar.market || '—'}</span>
-                    <span>已维护例外：{days.length} 条</span>
+      <div className="calendarWorkspace">
+        <aside className="calendarDefinitions" aria-label="日历定义">
+          <header className="calendarDefinitionHeader">
+            <CalendarOutlined />
+            <h2>日历定义</h2>
+            <span className="calendarDefinitionCount">{calendars.length}</span>
+          </header>
+          <div className="calendarDefinitionList" aria-busy={calendarLoading}>
+            <Spin spinning={calendarLoading}>
+              {calendars.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无日历定义" />
+              ) : calendars.map((record) => (
+                <div
+                  key={record.calendarCode}
+                  className="calendarDefinition"
+                  data-selected={record.calendarCode === selectedCode}
+                >
+                  <button
+                    type="button"
+                    className="calendarDefinitionSelect"
+                    aria-pressed={record.calendarCode === selectedCode}
+                    onClick={() => {
+                      setSelectedCode(record.calendarCode);
+                      setDayFilter(undefined);
+                    }}
+                  >
+                    <strong>{record.name}</strong>
+                    <span className="calendarMono">{record.calendarCode}</span>
+                  </button>
+                  <div className="calendarDefinitionActions">
+                    <Tag color={record.enabled ? 'success' : 'default'}>{record.enabled ? '启用' : '停用'}</Tag>
+                    <TableActionButton onClick={() => openCalendarModal(record)} aria-label={`编辑${record.name}`}>编辑</TableActionButton>
                   </div>
-                )}
-                <Table
-                  className="calendarMaintenanceDayTable"
-                  style={{ marginTop: 12 }}
-                  size="small"
-                  rowKey={(record) => record.id || `${record.calendarCode}-${record.calendarDate}`}
-                  columns={dayColumns}
-                  dataSource={days}
-                  loading={dayLoading}
-                  pagination={{ pageSize: 15, showSizeChanger: true }}
-                  locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`暂无 ${year} 年例外日期，未录入日期按默认规则处理`} /> }}
-                  scroll={{ x: 850 }}
-                />
-              </>
-            )}
-          </Card>
-        </Col>
-      </Row>
+                </div>
+              ))}
+            </Spin>
+          </div>
+        </aside>
 
-      <Modal
+        <section className="calendarFacts" aria-label="日期事实">
+          <header className="calendarFactsHeader" data-view={view}>
+            <div className="calendarFactsTitle">
+              <h2>日期事实</h2>
+              {selectedCalendar && <Tag color={isTrading ? 'blue' : 'gold'}>{selectedCalendar.name}</Tag>}
+              <Segmented
+                aria-label="日期视图"
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'month', label: '月历视图', icon: <TableOutlined /> },
+                  { value: 'list', label: '列表视图', icon: <UnorderedListOutlined /> },
+                ]}
+              />
+            </div>
+            <Space wrap className="calendarFactsActions">
+              <label htmlFor="calendar-year">年份</label>
+              <DatePicker
+                id="calendar-year"
+                picker="year"
+                allowClear={false}
+                value={month}
+                minDate={dayjs(`${MIN_YEAR}-01-01`)}
+                maxDate={dayjs(`${MAX_YEAR}-12-31`)}
+                onChange={(value) => value && setMonth((current) => current.year(value.year()))}
+              />
+              {view === 'list' && (
+                <>
+                  <label htmlFor="calendar-day-type">类型</label>
+                  <Select<Admin.CalendarDayType | ''>
+                    id="calendar-day-type"
+                    className="calendarDayFilter"
+                    value={dayFilter ?? ''}
+                    options={[{ value: '', label: '全部类型' }, ...DAY_TYPE_OPTIONS.filter((option) =>
+                      dayTypeOptions.some((allowed) => allowed.value === option.value) || days.some((record) => record.dayType === option.value)
+                    )]}
+                    onChange={(value) => setDayFilter(value || undefined)}
+                  />
+                </>
+              )}
+              <Button icon={<ReloadOutlined />} loading={dayLoading} disabled={!selectedCode} onClick={() => loadDays()}>刷新</Button>
+              <Button icon={<CloudUploadOutlined />} disabled={!canMaintainDays} onClick={openImportModal}>年度导入</Button>
+              <Button type="primary" icon={<PlusOutlined />} disabled={!canMaintainDays} onClick={() => openDayModal()}>新增日期</Button>
+            </Space>
+          </header>
+
+          {selectedCalendar ? (
+            <>
+              <div className="calendarMaintenanceMeta">
+                <div className="calendarFactsDetails">
+                  <span>编码 <b className="calendarMono">{selectedCalendar.calendarCode}</b></span>
+                  <span>时区 <b className="calendarMono">{selectedCalendar.timezone}</b></span>
+                  <span>市场 <b>{selectedCalendar.market || '—'}</b></span>
+                  <span>已维护例外 <b className="calendarFactCount">{currentDayResult ? `${days.length} 条` : '—'}</b></span>
+                </div>
+                <div className="calendarLegend">
+                  <span data-kind="closed">{isTrading ? '休市' : '节假日关闭'}</span>
+                  <span data-kind="open">{isTrading ? '特殊交易日' : '调休补班'}</span>
+                  <span data-kind="weekend">默认周末</span>
+                </div>
+              </div>
+              {view === 'month' ? (
+                <>
+                  <div className="calendarMonthBar">
+                    <Button icon={<LeftOutlined />} aria-label="上个月" disabled={year === MIN_YEAR && month.month() === 0} onClick={() => setMonth(month.subtract(1, 'month'))} />
+                    <h3>{month.format('YYYY年 M月')}</h3>
+                    <Button icon={<RightOutlined />} aria-label="下个月" disabled={year === MAX_YEAR && month.month() === 11} onClick={() => setMonth(month.add(1, 'month'))} />
+                    <span>{canMaintainDays ? '点击本年度日期可新增或修正例外' : '日历已停用，仅供查看'}</span>
+                  </div>
+                  <div className="calendarMonthViewport" aria-busy={dayLoading}>
+                    <Spin spinning={dayLoading}>
+                      <div className="calendarMonthGrid">
+                        {WEEKDAYS.slice(1).concat(WEEKDAYS[0]).map((label, index) => (
+                          <div key={label} className="calendarWeekday" data-weekend={index >= 5}>{label}</div>
+                        ))}
+                        {Array.from({ length: weekCount * 7 }, (_, index) => {
+                          const date = firstGridDate.add(index, 'day');
+                          const key = date.format('YYYY-MM-DD');
+                          const record = dayByDate.get(key);
+                          const outside = date.month() !== month.month();
+                          const weekend = date.day() === 0 || date.day() === 6;
+                          const kind = record ? (record.isOpen ? 'open' : 'closed') : weekend ? 'weekend' : 'normal';
+                          const status = record?.isOpen ? record.dayType === 'MAKEUP_WORKDAY' ? '补班' : '开放' : '关闭';
+                          const note = record ? record.holidayName || record.remark || getDayTypeMeta(record.dayType).label : weekend && !outside ? '默认周末' : '';
+                          return (
+                            <button
+                              type="button"
+                              key={key}
+                              className="calendarDay"
+                              data-kind={kind}
+                              data-outside={outside}
+                              disabled={!canMaintainDays || !currentDayResult || dayLoading || date.year() !== year}
+                              aria-label={[key, record && status, note].filter(Boolean).join(' ')}
+                              aria-current={date.isSame(dayjs(), 'day') ? 'date' : undefined}
+                              onClick={() => openDayModal(record, date)}
+                            >
+                              <span className="calendarDayTop">
+                                <span className="calendarMono">{date.date()}</span>
+                                {record && <span className="calendarDayStatus">{status}</span>}
+                              </span>
+                              {note && <span className="calendarDayNote" title={note}>{note}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </Spin>
+                  </div>
+                </>
+              ) : (
+                <div className="calendarListViewport">
+                  <Table
+                    className="calendarMaintenanceDayTable"
+                    size="small"
+                    rowKey={(record) => record.id || `${record.calendarCode}-${record.calendarDate}`}
+                    columns={dayColumns}
+                    dataSource={visibleDays}
+                    loading={dayLoading}
+                    pagination={{ pageSize: 15, showSizeChanger: true, hideOnSinglePage: true }}
+                    locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={dayFilter ? '暂无符合类型的例外日期' : `暂无 ${year} 年例外日期`} /> }}
+                    scroll={{ x: 900 }}
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <Empty description="请先选择一个日历" />
+          )}
+        </section>
+      </div>
+
+      <DragModal
         title={editingCalendar ? '编辑日历定义' : '新增日历定义'}
         open={calendarModalOpen}
         confirmLoading={saving}
@@ -595,19 +691,29 @@ export default function CalendarMaintenance() {
               <Select options={CALENDAR_TYPE_OPTIONS} />
             </Form.Item>
             <Form.Item name="market" label="市场" style={{ flex: 1 }}>
-              <Input placeholder="A_SHARE / HK" />
+              <Input placeholder="CN_OA" />
             </Form.Item>
           </Space>
           <Form.Item name="timezone" label="时区" rules={[{ required: true, whitespace: true, max: 64 }]}>
-            <Input placeholder="Asia/Shanghai" />
+            <AutoComplete
+              placeholder={DEFAULT_TIMEZONE}
+              options={timezoneOptions}
+              showSearch={{
+                filterOption: (input, option) => {
+                  const query = input.trim().toLowerCase();
+                  return COMMON_TIMEZONES.some((zone) => zone.toLowerCase() === query)
+                    || Boolean(option?.label.toLowerCase().includes(query));
+                },
+              }}
+            />
           </Form.Item>
           <Form.Item name="enabled" label="启用" valuePropName="checked">
             <Switch />
           </Form.Item>
         </Form>
-      </Modal>
+      </DragModal>
 
-      <Modal
+      <DragModal
         title={editingDay ? '修正日期事实' : '新增日期事实'}
         open={dayModalOpen}
         confirmLoading={saving}
@@ -644,9 +750,9 @@ export default function CalendarMaintenance() {
             <Input.TextArea rows={3} placeholder="补充说明" />
           </Form.Item>
         </Form>
-      </Modal>
+      </DragModal>
 
-      <Modal
+      <DragModal
         title={`导入 ${selectedCode ?? ''} 年度日历`}
         open={importModalOpen}
         width={760}
@@ -656,28 +762,30 @@ export default function CalendarMaintenance() {
         onCancel={() => setImportModalOpen(false)}
         destroyOnHidden
       >
-        <Alert
-          type="info"
-          showIcon
-          title="只导入例外日期数组 JSON"
-          description="请按当前日历配置选择对应的例外类型；普通日期无需导入，预览确认后才会发布。"
-        />
-        <Form form={importForm} layout="vertical" style={{ marginTop: 16 }}>
-          <Space style={{ display: 'flex' }} align="start">
-            <Form.Item name="source" label="来源" style={{ flex: 1 }}>
-              <Input placeholder="OFFICIAL" />
+        <>
+          <Alert
+            type="info"
+            showIcon
+            title="只导入例外日期数组 JSON"
+            description="请按当前日历配置选择对应的例外类型；普通日期无需导入，预览确认后才会发布。"
+          />
+          <Form form={importForm} layout="vertical" style={{ marginTop: 16 }}>
+            <Space style={{ display: 'flex' }} align="start">
+              <Form.Item name="source" label="来源" style={{ flex: 1 }}>
+                <Input placeholder="OFFICIAL" />
+              </Form.Item>
+              <Form.Item name="sourceVersion" label="来源版本" style={{ flex: 1 }}>
+                <Input placeholder="例如 2026-v1" />
+              </Form.Item>
+            </Space>
+            <Form.Item name="json" label="日期 JSON" rules={[{ required: true }]}>
+              <Input.TextArea rows={14} spellCheck={false} />
             </Form.Item>
-            <Form.Item name="sourceVersion" label="来源版本" style={{ flex: 1 }}>
-              <Input placeholder="例如 2026-v1" />
-            </Form.Item>
-          </Space>
-          <Form.Item name="json" label="日期 JSON" rules={[{ required: true }]}>
-            <Input.TextArea rows={14} spellCheck={false} />
-          </Form.Item>
-        </Form>
-      </Modal>
+          </Form>
+        </>
+      </DragModal>
 
-      <Modal
+      <DragModal
         title={`发布 ${preview?.calendarCode ?? ''} 日历差异`}
         open={previewModalOpen}
         width={820}
@@ -712,7 +820,7 @@ export default function CalendarMaintenance() {
             />
           </>
         )}
-      </Modal>
+      </DragModal>
     </div>
   );
 }
