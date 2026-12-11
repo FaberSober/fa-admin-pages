@@ -45,9 +45,20 @@
   touch-action: none;
   outline: none;
 
-  &:is(:hover, :focus-visible),
-  .fa-menu-layout[data-sidebar-resizing] & {
-    background: color-mix(in srgb, var(--primary-color) 45%, transparent);
+  &::after {
+    position: absolute;
+    inset: 1px;
+    border-radius: 999px;
+    pointer-events: none;
+    content: '';
+  }
+
+  &:is(:hover, :focus-visible)::after {
+    background-color: color-mix(in srgb, var(--primary-color) 72%, var(--fa-bg-color));
+  }
+
+  .fa-menu-layout[data-sidebar-resizing] &::after {
+    background-color: var(--primary-color);
   }
 }
 
