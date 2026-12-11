@@ -98,8 +98,8 @@ export default function LogApiList() {
       {
         ...BaseTableUtils.genSimpleSorterColumn('耗时 ms', 'duration', 100, sorter),
         onCell: ({ duration }: Admin.LogApi) => {
-          if (duration >= durationThresholdsMs.slow) return { style: { color: 'var(--fa-color-error)' } };
-          if (duration >= durationThresholdsMs.warning) return { style: { color: 'var(--fa-color-warning)' } };
+          if (duration >= durationThresholdsMs.slow) return { className: 'fa-log-api-duration-slow' };
+          if (duration >= durationThresholdsMs.warning) return { className: 'fa-log-api-duration-warning' };
           return {};
         },
       },

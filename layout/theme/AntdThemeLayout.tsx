@@ -55,11 +55,21 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
       colorBgContainer: themeDark ? 'var(--fa-bg-color)' : '#FFF',
     };
     const colors = theme.getDesignToken({ algorithm, token });
+    const lightInputTokens = {
+      colorBorder: '#cbd5e1',
+      colorTextPlaceholder: '#737b89',
+      hoverBorderColor: colors.colorPrimary,
+    };
 
     return {
       algorithm,
       token,
       components: {
+        ...(!themeDark && {
+          Input: lightInputTokens,
+          Select: lightInputTokens,
+          Checkbox: { colorBorder: '#818c9d' },
+        }),
         Form: { itemMarginBottom: formItemMarginBottom },
         Button: {
           fontWeight: 500,
@@ -81,9 +91,10 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
           headerSortActiveBg: 'var(--fa-table-header-bg)',
           headerSortHoverBg: colors.colorFillTertiary,
           bodySortBg: colors.colorBgContainer,
+          ...(!themeDark && { rowHoverBg: 'var(--fa-bg-table-hover)' }),
           headerColor: colors.colorTextSecondary,
           headerSplitColor: 'transparent',
-          borderColor: colors.colorBorderSecondary,
+          borderColor: themeDark ? colors.colorBorderSecondary : 'var(--fa-border-color)',
           cellPaddingBlockSM: (densityTokens.controlHeightSM - 14) / 2,
           cellPaddingInlineSM: pageDensity === 'compact' ? 8 : 12,
         },

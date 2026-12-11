@@ -33,7 +33,7 @@
   height: 32px;
   padding-inline: 6px;
   border-bottom: 1px solid var(--fa-border-color);
-  background: var(--fa-bg-color);
+  background: var(--fa-bg-tabs, var(--fa-bg-color));
   color: var(--fa-text-color2);
 }
 

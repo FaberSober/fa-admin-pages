@@ -1,15 +1,31 @@
 .fa-log-api-method-get {
-  color: #326b5b;
+  color: #15803d;
 }
 
 .fa-log-api-method-post {
-  color: #3c6398;
+  color: #1d4ed8;
+}
+
+.fa-log-api-duration-warning {
+  color: #b45309;
+}
+
+.fa-log-api-duration-slow {
+  color: var(--fa-color-error, #dc2626);
 }
 
 [data-theme='dark'] .fa-log-api-method-get {
-  color: #7abca8;
+  color: #79bba0;
 }
 
 [data-theme='dark'] .fa-log-api-method-post {
-  color: #83a9dc;
+  color: #83adf2;
+}
+
+[data-theme='dark'] .fa-log-api-duration-warning {
+  color: #e5b65b;
+}
+
+[data-theme='dark'] .fa-log-api-duration-slow {
+  color: #f08080;
 }

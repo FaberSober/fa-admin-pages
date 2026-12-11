@@ -1,5 +1,5 @@
 :is(.fa-side-nav, .fa-side-menu-popup) {
-  --fa-side-menu-surface: var(--fa-bg-color);
+  --fa-side-menu-surface: var(--fa-bg-sidebar, var(--fa-bg-color));
   --fa-side-menu-hover: var(--fa-bg-color-hover);
   --fa-side-menu-divider: var(--fa-border-color);
   --fa-side-menu-selected-bg: color-mix(in srgb, var(--primary-color) 12%, transparent);
