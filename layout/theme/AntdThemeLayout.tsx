@@ -93,7 +93,7 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
           headerSortHoverBg: colors.colorFillTertiary,
           bodySortBg: colors.colorBgContainer,
           ...(!themeDark && { rowHoverBg: 'var(--fa-bg-table-hover)' }),
-          headerColor: themeDark ? colors.colorTextSecondary : 'var(--fa-text-color2)',
+          headerColor: 'var(--fa-table-header-color)',
           headerSplitColor: 'transparent',
           borderColor: 'var(--fa-border-color)',
           cellPaddingBlockSM: (densityTokens.controlHeightSM - 14) / 2,
