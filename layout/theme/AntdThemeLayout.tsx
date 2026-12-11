@@ -1,9 +1,10 @@
 import { SmileOutlined } from '@ant-design/icons';
-import { type Fa, ThemeLayoutContext } from '@fa/ui';
+import { DEFAULT_TABLE_TEXT_ELLIPSIS, type Fa, TableTextEllipsisContext, TableTextEllipsisProvider, ThemeLayoutContext } from '@fa/ui';
 import { App as AntdApp, ConfigProvider, type ThemeConfig, theme } from 'antd';
 import enUS from 'antd/es/locale/en_US';
 import zhCN from 'antd/es/locale/zh_CN';
 import { useContext, useMemo } from 'react';
+import { useLocalStorage } from 'react-use';
 import LangContext from '../lang/context/LangContext';
 import { PageDensityContext, pageDensityTokens } from '../menu/PageDensityLayout';
 
@@ -24,6 +25,15 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
   const { locale } = useContext(LangContext);
   const { colorPrimary, themeDark } = useContext(ThemeLayoutContext);
   const { pageDensity } = useContext(PageDensityContext);
+
+  const [storedEllipsis, setTableTextEllipsis] = useLocalStorage<boolean>(
+    'MenuLayout.tableTextEllipsis',
+    DEFAULT_TABLE_TEXT_ELLIPSIS,
+  );
+  const tableTextSettings = useMemo(() => ({
+    tableTextEllipsis: storedEllipsis ?? DEFAULT_TABLE_TEXT_ELLIPSIS,
+    setTableTextEllipsis,
+  }), [storedEllipsis, setTableTextEllipsis]);
 
   const themeConfig = useMemo<ThemeConfig>(() => {
     const { formItemMarginBottom, ...densityTokens } = pageDensityTokens[pageDensity];
@@ -73,8 +83,8 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
         },
         Pagination: {
           itemActiveBg: colors.colorPrimary,
-          itemActiveColor: 'var(--fa-on-primary-color, #fff)',
-          itemActiveColorHover: 'var(--fa-on-primary-color, #fff)',
+          itemActiveColor: '#fff',
+          itemActiveColorHover: '#fff',
         },
         Modal: { paddingMD: 12, paddingContentHorizontalLG: 12 },
         Drawer: { padding: 11, paddingLG: 12 },
@@ -100,7 +110,11 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
       renderEmpty={customizeRenderEmpty}
       theme={themeConfig}
     >
-      <AntdApp style={{ height: '100%' }}>{children}</AntdApp>
+      <AntdApp style={{ height: '100%' }}>
+        <TableTextEllipsisContext.Provider value={tableTextSettings}>
+          <TableTextEllipsisProvider>{children}</TableTextEllipsisProvider>
+        </TableTextEllipsisContext.Provider>
+      </AntdApp>
     </ConfigProvider>
   );
 }

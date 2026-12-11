@@ -1,5 +1,5 @@
-import { BgColorsOutlined, ColumnHeightOutlined, LayoutOutlined, MoonOutlined, ReloadOutlined } from '@ant-design/icons';
-import { InputColor, ThemeLayoutContext } from '@fa/ui';
+import { BgColorsOutlined, ColumnHeightOutlined, LayoutOutlined, MoonOutlined, TableOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DEFAULT_TABLE_TEXT_ELLIPSIS, InputColor, TableTextEllipsisContext, ThemeLayoutContext } from '@fa/ui';
 import { Button, Drawer, Segmented, Switch } from 'antd';
 import { useContext, useId } from 'react';
 import { useIntl } from 'react-intl';
@@ -22,11 +22,14 @@ export default function UserAppearanceSettings({ open, onClose }: UserAppearance
   const { showTabs, setShowTabs } = useContext(MenuLayoutContext);
   const { pageDensity, setPageDensity } = useContext(PageDensityContext);
 
+  const { tableTextEllipsis, setTableTextEllipsis } = useContext(TableTextEllipsisContext);
+
   function handleReset() {
     setColorPrimary(SITE_INFO.PRIMARY_COLOR);
     setThemeDark(SITE_INFO.THEME === 'dark');
     setShowTabs(SITE_INFO.SHOW_TABS ?? true);
     setPageDensity(DEFAULT_PAGE_DENSITY);
+    setTableTextEllipsis(DEFAULT_TABLE_TEXT_ELLIPSIS);
   }
 
   return (
@@ -99,6 +102,15 @@ export default function UserAppearanceSettings({ open, onClose }: UserAppearance
               options={pageDensityOptions.map((value) => ({ value, label: intl.formatMessage({ id: `settings.layout.density.${value}` }) }))}
               onChange={setPageDensity}
             />
+          </div>
+          <div className="fa-user-appearance-settings__row">
+            <div className="fa-user-appearance-settings__row-info">
+              <TableOutlined className="fa-user-appearance-settings__row-icon" aria-hidden="true" />
+              <div id={`${settingsId}-table-ellipsis`} className="fa-user-appearance-settings__row-label">
+                {intl.formatMessage({ id: 'settings.layout.tableEllipsis' })}
+              </div>
+            </div>
+            <Switch aria-labelledby={`${settingsId}-table-ellipsis`} checked={tableTextEllipsis} onChange={setTableTextEllipsis} />
           </div>
         </section>
       </div>
