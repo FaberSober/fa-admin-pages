@@ -1,4 +1,4 @@
-import { DragModal, TableActionButton } from '@fa/ui';
+import { AuthDelBtn, DragModal, TableActionButton, useDelete } from '@fa/ui';
 import { CalendarOutlined, CloudSyncOutlined, CloudUploadOutlined, InfoCircleOutlined, LeftOutlined, PlusOutlined, ReloadOutlined, RightOutlined, TableOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { calendarApi, calendarDayApi } from '@features/fa-admin-pages/services';
 import {
@@ -217,6 +217,8 @@ export default function CalendarMaintenance() {
   const weekCount = Math.ceil(((month.day() + 6) % 7 + month.daysInMonth()) / 7);
   const visibleDays = dayFilter ? days.filter((record) => record.dayType === dayFilter) : days;
   const isTrading = selectedCalendar?.calendarType === 'TRADING';
+
+  const [deleteCalendar] = useDelete<number>(calendarApi.remove, loadCalendars, '日历');
 
   function loadCalendars() {
     setCalendarLoading(true);
@@ -533,7 +535,14 @@ export default function CalendarMaintenance() {
                   </button>
                   <div className="calendarDefinitionActions">
                     <Tag color={record.enabled ? 'success' : 'default'}>{record.enabled ? '启用' : '停用'}</Tag>
-                    <TableActionButton onClick={() => openCalendarModal(record)} aria-label={`编辑${record.name}`}>编辑</TableActionButton>
+                    <Space size={2}>
+                      <TableActionButton onClick={() => openCalendarModal(record)} aria-label={`编辑${record.name}`}>编辑</TableActionButton>
+                      <AuthDelBtn
+                        showIcon={false}
+                        confirmTitle={`确定永久删除「${record.name}」及其全部日期例外？依赖此日历的业务将无法继续查询。`}
+                        handleDelete={() => deleteCalendar(record.id)}
+                      />
+                    </Space>
                   </div>
                 </div>
               ))}
@@ -762,27 +771,19 @@ export default function CalendarMaintenance() {
         onCancel={() => setImportModalOpen(false)}
         destroyOnHidden
       >
-        <>
-          <Alert
-            type="info"
-            showIcon
-            title="只导入例外日期数组 JSON"
-            description="请按当前日历配置选择对应的例外类型；普通日期无需导入，预览确认后才会发布。"
-          />
-          <Form form={importForm} layout="vertical" style={{ marginTop: 16 }}>
-            <Space style={{ display: 'flex' }} align="start">
-              <Form.Item name="source" label="来源" style={{ flex: 1 }}>
-                <Input placeholder="OFFICIAL" />
-              </Form.Item>
-              <Form.Item name="sourceVersion" label="来源版本" style={{ flex: 1 }}>
-                <Input placeholder="例如 2026-v1" />
-              </Form.Item>
-            </Space>
-            <Form.Item name="json" label="日期 JSON" rules={[{ required: true }]}>
-              <Input.TextArea rows={14} spellCheck={false} />
+        <Form form={importForm} layout="vertical">
+          <Space style={{ display: 'flex' }} align="start">
+            <Form.Item name="source" label="来源" style={{ flex: 1 }}>
+              <Input placeholder="OFFICIAL" />
             </Form.Item>
-          </Form>
-        </>
+            <Form.Item name="sourceVersion" label="来源版本" style={{ flex: 1 }}>
+              <Input placeholder="例如 2026-v1" />
+            </Form.Item>
+          </Space>
+          <Form.Item name="json" label="日期 JSON" rules={[{ required: true }]}>
+            <Input.TextArea rows={14} spellCheck={false} />
+          </Form.Item>
+        </Form>
       </DragModal>
 
       <DragModal

@@ -180,6 +180,19 @@
   border-radius: 999px;
 }
 
+/* 状态标签：半透明主题色底 + 同色细边，明暗主题下都柔和。 */
+.calendarDefinitionActions .ant-tag-success {
+  color: var(--ant-color-success);
+  background: color-mix(in srgb, var(--ant-color-success) 12%, transparent);
+  border-color: color-mix(in srgb, var(--ant-color-success) 28%, transparent);
+}
+
+/* 让标签内的文字（而非标签外框）与"删除"文字右对齐：
+   按钮文字内缩 = 内边距 + 1px 边框，标签文字内缩 = 内边距 7px + 1px 边框 = 8px。 */
+.calendarDefinitionActions .ant-tag {
+  margin-inline-end: calc(var(--fa-table-action-padding-inline, 4px) + 1px - 8px);
+}
+
 .calendarFactsTitle,
 .calendarFactsDetails,
 .calendarLegend {
