@@ -40,12 +40,12 @@ export default function TenantList() {
         title: '操作',
         dataIndex: 'opr',
         render: (_, r: Tn.Tenant) => (
-          <Space>
+          <Space size={2}>
             <TenantModal editBtn title={`编辑${entityName}`} record={r} fetchFinish={fetchPageList} />
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 120,
+        width: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

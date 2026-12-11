@@ -52,12 +52,14 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
       borderRadius: 4,
       borderRadiusLG: 4,
       colorPrimary,
-      colorBgContainer: themeDark ? 'var(--fa-bg-color)' : '#FFF',
+      colorBgContainer: 'var(--fa-bg-color)',
+      colorText: 'var(--fa-text-color)',
+      colorTextSecondary: 'var(--fa-subtitle-color)',
     };
     const colors = theme.getDesignToken({ algorithm, token });
-    const lightInputTokens = {
-      colorBorder: '#cbd5e1',
-      colorTextPlaceholder: '#737b89',
+    const inputTokens = {
+      colorBorder: 'var(--fa-input-border-color)',
+      colorTextPlaceholder: 'var(--fa-text-placeholder-color)',
       hoverBorderColor: colors.colorPrimary,
     };
 
@@ -65,13 +67,12 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
       algorithm,
       token,
       components: {
-        ...(!themeDark && {
-          Input: lightInputTokens,
-          Select: lightInputTokens,
-          Checkbox: { colorBorder: '#818c9d' },
-        }),
+        Input: inputTokens,
+        Select: inputTokens,
+        Checkbox: { colorBorder: 'var(--fa-checkbox-border-color)' },
         Form: { itemMarginBottom: formItemMarginBottom },
         Button: {
+          primaryColor: 'var(--fa-on-primary-color, #fff)',
           fontWeight: 500,
           paddingInlineSM: 8,
           paddingInline: 12,
@@ -92,16 +93,16 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
           headerSortHoverBg: colors.colorFillTertiary,
           bodySortBg: colors.colorBgContainer,
           ...(!themeDark && { rowHoverBg: 'var(--fa-bg-table-hover)' }),
-          headerColor: colors.colorTextSecondary,
+          headerColor: themeDark ? colors.colorTextSecondary : 'var(--fa-text-color2)',
           headerSplitColor: 'transparent',
-          borderColor: themeDark ? colors.colorBorderSecondary : 'var(--fa-border-color)',
+          borderColor: 'var(--fa-border-color)',
           cellPaddingBlockSM: (densityTokens.controlHeightSM - 14) / 2,
           cellPaddingInlineSM: pageDensity === 'compact' ? 8 : 12,
         },
         Pagination: {
           itemActiveBg: colors.colorPrimary,
-          itemActiveColor: '#fff',
-          itemActiveColorHover: '#fff',
+          itemActiveColor: 'var(--fa-on-primary-color, #fff)',
+          itemActiveColorHover: 'var(--fa-on-primary-color, #fff)',
         },
         Modal: { paddingMD: 12, paddingContentHorizontalLG: 12 },
         Drawer: { padding: 11, paddingLG: 12 },

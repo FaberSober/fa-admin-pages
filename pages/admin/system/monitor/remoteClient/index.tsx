@@ -42,13 +42,13 @@ export default function RemoteClientList() {
     {
       title: '操作',
       dataIndex: 'opr',
-      width: 110,
+      width: 40,
       fixed: 'right',
       tcRequired: true,
       tcType: 'menu',
       render: (_, record) => (
-        <TableActionButton onClick={() => setSelectedClient(record)}>
-          实时日志
+        <TableActionButton title="实时日志" onClick={() => setSelectedClient(record)}>
+          日志
         </TableActionButton>
       ),
     },

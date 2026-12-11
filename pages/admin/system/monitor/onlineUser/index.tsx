@@ -160,17 +160,17 @@ function OnlineUserPresenceList() {
       {
         title: '操作',
         dataIndex: 'opr',
-        width: 150,
+        width: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
         render: (_, record) => (
-          <Space>
+          <Space size={2}>
             <BaseDrawer
               title={`${record.name || record.username}（${record.username}）的在线设备`}
               triggerDom={
-                <TableActionButton onClick={() => openDevices(record)}>
-                  全部设备
+              <TableActionButton title="全部设备" onClick={() => openDevices(record)}>
+                设备
                 </TableActionButton>
               }
               size={1200}
@@ -194,8 +194,8 @@ function OnlineUserPresenceList() {
               )}
             </BaseDrawer>
             <ShiroPermissionContainer permission={kickPermission}>
-              <TableActionButton danger disabled={kicking} onClick={() => confirmKickout(record)}>
-                全部后台下线
+            <TableActionButton danger title="全部后台下线" disabled={kicking} onClick={() => confirmKickout(record)}>
+              下线
               </TableActionButton>
             </ShiroPermissionContainer>
           </Space>

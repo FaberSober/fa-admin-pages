@@ -84,7 +84,7 @@ export default function RbacRoleList() {
             )}
           </Space>
         ),
-        width: 200,
+        width: 160,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

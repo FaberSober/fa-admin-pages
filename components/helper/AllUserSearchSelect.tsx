@@ -75,7 +75,7 @@ function SelectedAllUserList({ selectedUsers, onRemove }: { selectedUsers?: Sele
               )}
             </Space>
           ),
-          width: 80,
+          width: 40,
           fixed: 'right',
         },
       ]}
@@ -145,7 +145,7 @@ function AllUserSelectModal({
             )}
           </Space>
         ),
-        width: 80,
+        width: 40,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

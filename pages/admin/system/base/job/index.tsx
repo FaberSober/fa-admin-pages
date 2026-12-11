@@ -1,6 +1,6 @@
 import { TableActionButton } from '@fa/ui';
 import { useEffect, useState } from 'react';
-import { PauseCircleOutlined, PlayCircleOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip } from 'antd';
 import {
   AuthDelBtn,
@@ -167,34 +167,31 @@ export default function JobList() {
         dataIndex: 'opr',
         render: (_: string, record: Admin.Job) =>
           record.jobType === 1 ? (
-            <Space>
+            <Space size={2}>
               <JobCategoryAssign record={record} nodes={categories} onFinish={fetchPageList} />
               <JobFlowPreview record={record} fetchFinish={fetchPageList} categories={categories} />
               <Popconfirm title={record.status ? '暂停定时调度？' : '按已保存的 Cron 启用调度？'}
                 description={record.status ? '仅停止未来触发，当前运行继续完成。' : '将真实执行流程；已有执行中或未确认运行时跳过触发。'}
                 onConfirm={() => handleJobStatus(record)}>
-                <TableActionButton>{record.status ? <PauseCircleOutlined /> : <PlayCircleOutlined />}{record.status ? '停止' : '启动'}</TableActionButton>
+                <TableActionButton>{record.status ? '停止' : '启动'}</TableActionButton>
               </Popconfirm>
               <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
             </Space>
           ) : (
-            <Space>
+            <Space size={2}>
               <JobCategoryAssign record={record} nodes={categories} onFinish={fetchPageList} />
               <Popconfirm title="确定立即执行一次该任务" onConfirm={() => handleRunOneTime(record.id)}>
                 <TableActionButton>
-                  <ThunderboltOutlined />
                   执行
                 </TableActionButton>
               </Popconfirm>
               <Popconfirm title={!record.status ? '确定启动任务?' : '确定停止任务?'} onConfirm={() => handleJobStatus(record)}>
                 {!record.status ? (
                   <TableActionButton>
-                    <PlayCircleOutlined />
                     启动
                   </TableActionButton>
                 ) : (
                   <TableActionButton>
-                    <PauseCircleOutlined />
                     停止
                   </TableActionButton>
                 )}
@@ -203,7 +200,7 @@ export default function JobList() {
               <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
             </Space>
           ),
-        width: 260,
+        width: 200,
         onCell: () => ({ style: { whiteSpace: 'nowrap' } }),
         fixed: 'right',
         tcRequired: true,

@@ -169,10 +169,7 @@
   isolation: isolate;
 }
 
-// 选中页签：中性底色 + 顶部圆角 + 底部 2px 主色下划线。
 :is(.fa-menu-pinned-tabs, .fa-tab-menu-item-container) > .fa-tab-menu-item.active {
-  --fa-tab-selected-fill: color-mix(in srgb, var(--primary-color) 8%, var(--fa-bg-color1, var(--fa-bg-color)));
-
   border-color: transparent;
   background: transparent;
 
@@ -187,13 +184,32 @@
   &::before {
     inset: -1px -1px -5px;
     border-radius: 6px 6px 0 0;
-    background: var(--fa-tab-selected-fill);
+    background: var(--fa-primary-selection-bg);
   }
 
   &::after {
     inset: auto -1px -5px;
     height: 2px;
     background: var(--primary-color);
+  }
+}
+
+[data-theme='light'] .fa-menu-open-tabs {
+  .fa-tab-menu-item-label {
+    font-weight: 500;
+  }
+
+  .fa-tab-menu-item:not(.active):is(:hover, :focus-within) {
+    background: var(--fa-bg-grey3);
+    color: var(--fa-text-color2);
+  }
+
+  :is(.fa-menu-pinned-tabs, .fa-tab-menu-item-container) > .fa-tab-menu-item.active {
+    color: var(--fa-color-info-emphasis);
+
+    &::before {
+      background: var(--fa-bg-nav-selected);
+    }
   }
 }
 

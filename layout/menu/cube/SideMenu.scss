@@ -2,15 +2,20 @@
   --fa-side-menu-surface: var(--fa-bg-sidebar, var(--fa-bg-color));
   --fa-side-menu-hover: var(--fa-bg-color-hover);
   --fa-side-menu-divider: var(--fa-border-color);
-  --fa-side-menu-selected-bg: color-mix(in srgb, var(--primary-color) 12%, transparent);
-  --fa-side-menu-selected-color: var(--fa-text-color-selected);
+  --fa-side-menu-selected-bg: var(--fa-primary-selection-bg);
+  --fa-side-menu-selected-color: var(--primary-color);
+}
+
+[data-theme='light'] :is(.fa-side-nav, .fa-side-menu-popup) {
+  --fa-side-menu-hover: var(--fa-bg-side-menu-hover);
+  --fa-side-menu-selected-bg: var(--fa-bg-nav-selected);
+  --fa-side-menu-selected-color: var(--fa-color-info-emphasis);
 }
 
 [data-theme='dark'] :is(.fa-side-nav, .fa-side-menu-popup) {
   --fa-side-menu-surface: #0e1018;
   --fa-side-menu-hover: #1d1f27;
   --fa-side-menu-divider: #252833;
-  --fa-side-menu-selected-bg: color-mix(in srgb, var(--primary-color) 30%, var(--fa-side-menu-surface));
   --fa-side-menu-selected-color: #b2c3ff;
 }
 

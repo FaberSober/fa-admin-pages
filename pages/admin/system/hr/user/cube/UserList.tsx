@@ -166,7 +166,7 @@ export default function UserList({ departmentId, departmentName, superMode = fal
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 196,
+        width: 120,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

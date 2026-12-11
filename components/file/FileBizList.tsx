@@ -82,7 +82,7 @@ export default function FileBizList({ mainBizId, bizId, type, showUpload }: File
                 <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
               </Space>
             ),
-            width: 80,
+            width: 40,
             fixed: 'right',
           },
         ]}

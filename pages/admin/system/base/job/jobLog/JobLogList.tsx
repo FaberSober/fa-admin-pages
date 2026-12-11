@@ -91,7 +91,7 @@ export default function JobLogList({ jobId }: JobLogListProps) {
             <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 200,
+        width: 120,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

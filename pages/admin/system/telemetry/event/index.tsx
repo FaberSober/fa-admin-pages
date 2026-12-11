@@ -38,7 +38,7 @@ function TelemetryErrorEventListContent() {
     {
       title: '操作',
       dataIndex: 'menu',
-      width: 90,
+      width: 40,
       fixed: 'right',
       tcRequired: true,
       tcType: 'menu',

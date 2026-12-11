@@ -92,7 +92,7 @@ export default function MsgList() {
         render: (_: string, record: Admin.Msg) => (
           <Space>{!record.isRead && <TableActionButton onClick={() => handleReadOne(record.id)}>已读</TableActionButton>}</Space>
         ),
-        width: 70,
+        width: 40,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

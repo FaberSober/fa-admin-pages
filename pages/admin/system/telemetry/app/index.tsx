@@ -27,8 +27,8 @@ export default function TelemetryAppPage() {
       BaseTableUtils.genEllipsisSorterColumn('备注', 'remark', 200, sorter),
       ...BaseTableUtils.genCtrColumns(sorter),
       {
-        title: '操作', dataIndex: 'opr', width: 120, fixed: 'right', tcRequired: true, tcType: 'menu',
-        render: (_, record) => <Space>
+        title: '操作', dataIndex: 'opr', width: 80, fixed: 'right', tcRequired: true, tcType: 'menu',
+        render: (_, record) => <Space size={2}>
           <TelemetryAppModal editBtn title="编辑 Telemetry 应用" record={record} fetchFinish={fetchPageList} />
           <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
         </Space>,

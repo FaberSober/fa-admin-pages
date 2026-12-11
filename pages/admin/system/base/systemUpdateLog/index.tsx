@@ -52,7 +52,7 @@ export default function SystemUpdateLogList() {
             </BaseDrawer>
           </Space>
         ),
-        width: 70,
+        width: 40,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

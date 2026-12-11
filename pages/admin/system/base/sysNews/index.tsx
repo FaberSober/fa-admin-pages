@@ -49,7 +49,7 @@ export default function SysNewsList() {
         title: '操作',
         dataIndex: 'menu',
         render: (_, r) => (
-          <Space>
+          <Space size={2}>
             <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>}>
               <SysNewsView item={r} />
             </BaseDrawer>
@@ -57,7 +57,7 @@ export default function SysNewsList() {
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 170,
+        width: 120,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

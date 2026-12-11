@@ -62,11 +62,11 @@ function TelemetryIssueListContent() {
       {
         title: '操作',
         dataIndex: 'menu',
-        width: 268,
+        width: 160,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
-        render: (_, record) => <Space>
+        render: (_, record) => <Space size={2}>
           <BaseDrawer triggerDom={<TableActionButton>详情</TableActionButton>}><IssueView record={record} /></BaseDrawer>
           {issueStatuses.map(option => <TableActionButton key={option.value}
             disabled={record.status === option.value || loading || Boolean(pending[record.id])}

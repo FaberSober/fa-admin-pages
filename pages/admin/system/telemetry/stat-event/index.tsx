@@ -31,7 +31,7 @@ function TelemetryStatEventListContent() {
     BaseTableUtils.genEllipsisSorterColumn('会话', 'sessionId', 260, sorter),
     BaseTableUtils.genSimpleSorterColumn('发生时间', 'occurTime', 184, sorter),
     {
-      title: '操作', dataIndex: 'menu', width: 90, fixed: 'right',
+      title: '操作', dataIndex: 'menu', width: 40, fixed: 'right',
       tcRequired: true,
       tcType: 'menu',
       render: (_, record) => <BaseDrawer triggerDom={<TableActionButton>详情</TableActionButton>}><EventDetail record={record} /></BaseDrawer>,

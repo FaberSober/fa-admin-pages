@@ -76,7 +76,7 @@ export default function FileSaveList() {
         title: '操作',
         dataIndex: 'menu',
         render: (_, r) => (
-          <Space>
+          <Space size={2}>
             {/*<FileSaveModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />*/}
             <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>} size={1000}>
               <FileSaveView item={r} />

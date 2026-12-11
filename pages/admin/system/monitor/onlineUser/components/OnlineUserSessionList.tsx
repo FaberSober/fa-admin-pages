@@ -151,7 +151,7 @@ export default function OnlineUserSessionList() {
     },
     {
       title: '操作',
-      width: 90,
+      width: 40,
       fixed: 'right',
       render: (_, record) => (
         <ShiroPermissionContainer permission={kickPermission}>
@@ -183,17 +183,17 @@ export default function OnlineUserSessionList() {
     {
       title: '操作',
       dataIndex: 'opr',
-      width: 190,
+      width: 80,
       fixed: 'right',
       tcRequired: true,
       tcType: 'menu',
       render: (_, record) => (
-        <Space>
+        <Space size={2}>
           <BaseDrawer
             title={`${record.name || record.username}（${record.username}）的后台登录会话`}
             triggerDom={
-              <TableActionButton onClick={() => openSessions(record)}>
-                会话明细
+              <TableActionButton title="会话明细" onClick={() => openSessions(record)}>
+                会话
               </TableActionButton>
             }
             size={1450}
@@ -220,10 +220,10 @@ export default function OnlineUserSessionList() {
             <TableActionButton
               danger
               disabled={kickingUser || record.currentUser}
-              title={record.currentUser ? '不能下线当前管理员账号' : undefined}
+              title={record.currentUser ? '不能下线当前管理员账号' : '全部会话失效'}
               onClick={() => confirmKickoutUser(record)}
             >
-              全部失效
+              失效
             </TableActionButton>
           </ShiroPermissionContainer>
         </Space>

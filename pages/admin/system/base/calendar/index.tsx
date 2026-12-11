@@ -424,7 +424,7 @@ export default function CalendarMaintenance() {
     { title: '最后更新', dataIndex: 'updTime', width: 170, className: 'calendarMono', render: (value?: string) => formatDateTime(value) },
     {
       title: '操作',
-      width: 70,
+      width: 40,
       render: (_, record) => (
         <TableActionButton disabled={!canMaintainDays} onClick={() => openDayModal(record)}>
           编辑

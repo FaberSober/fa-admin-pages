@@ -69,7 +69,7 @@ export default function RbacUserRoleList({ rbacRole }: RbacUserRoleListProps) {
             <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 80,
+        width: 40,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

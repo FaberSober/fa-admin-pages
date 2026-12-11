@@ -59,7 +59,7 @@ export default function DictDataList() {
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 120,
+        width: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

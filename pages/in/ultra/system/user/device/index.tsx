@@ -72,12 +72,12 @@ export default function UserDeviceList() {
         title: '操作',
         dataIndex: 'menu',
         render: (_, r) => (
-          <Space>
+          <Space size={2}>
             <UserDeviceModal editBtn title={`编辑${serviceName}信息`} record={r} fetchFinish={fetchPageList} />
             <AuthDelBtn handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 120,
+        width: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

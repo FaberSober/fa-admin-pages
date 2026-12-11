@@ -48,14 +48,14 @@ export default function AreaList() {
         title: '操作',
         dataIndex: 'opr',
         render: (_, record) => (
-          <Space>
+          <Space size={2}>
             <AreaModal title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList}>
               <TableActionButton>编辑</TableActionButton>
             </AreaModal>
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>
         ),
-        width: 120,
+        width: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',

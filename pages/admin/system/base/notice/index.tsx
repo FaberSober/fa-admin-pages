@@ -54,7 +54,7 @@ export default function NoticeList() {
         title: '操作',
         dataIndex: 'opr',
         render: (_, r: Admin.Notice) => (
-          <Space>
+          <Space size={2}>
             <BaseDrawer triggerDom={<TableActionButton>查看</TableActionButton>}>
               <NoticeView item={r} />
             </BaseDrawer>
@@ -62,7 +62,7 @@ export default function NoticeList() {
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 150,
+        width: 120,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
