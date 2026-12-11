@@ -48,6 +48,19 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('跟随鼠标的提示卡', () => {
+  it('只在触发元素通过溢出判断后展示提示', () => {
+    const element = card();
+    const cell = Object.assign(button(240), { scrollWidth: 120, clientWidth: 120 });
+    const canShow = (target: HTMLButtonElement) => target.scrollWidth > target.clientWidth;
+    const hint = render(element);
+    hint.bindTrigger('完整文本', canShow).onPointerEnter?.(pointer(cell, 240));
+    expect(render(element).active).toBeUndefined();
+
+    cell.clientWidth = 80;
+    hint.bindTrigger('被截断文本', canShow).onPointerEnter?.(pointer(cell, 240));
+    expect(render(element).active).toBe('被截断文本');
+  });
+
   it('打开时先定位，后续移动才启用过渡，隐藏后再打开仍直接定位', () => {
     const element = card();
     const cell = button(240);
