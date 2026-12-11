@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState } from 'react';
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
 import SystemLogo from '@features/fa-admin-pages/components/icons/SystemLogo';
 import VantaLayout from '@features/fa-admin-pages/layout/effect/VantaLayout';
@@ -13,38 +13,31 @@ import './login.scss';
  */
 export default function Login() {
   const { systemConfig } = useContext(ConfigLayoutContext);
-
-  switch (systemConfig.loginPageType) {
-    case 'cute':
-  }
-
-  if (systemConfig.loginPageType === 'cute') {
-    return (
-      <LoginCuteLayout>
-        <div className="fa-login-cute-main">
-          <div className="fa-login-cute-main-top">
-            <SystemLogo fileId={systemConfig.logoWithText} alt={systemConfig.title} style={{ height: '100%' }} />
-          </div>
-
-          <LoginForm />
-
-          <div className="fa-login-cute-main-bottom">{systemConfig.cop}</div>
-        </div>
-      </LoginCuteLayout>
-    );
-  }
+  const [failedLogoId, setFailedLogoId] = useState<string>();
+  const logoWithText = systemConfig.logoWithText?.trim();
+  const Layout = systemConfig.loginPageType === 'cute' ? LoginCuteLayout : VantaLayout;
 
   return (
-    <VantaLayout>
+    <Layout>
       <div className="fa-login-cute-main">
         <div className="fa-login-cute-main-top">
-          <SystemLogo fileId={systemConfig.logoWithText} alt={systemConfig.title} style={{ height: '100%' }} />
+          {logoWithText && logoWithText !== failedLogoId ? (
+            <SystemLogo
+              key={logoWithText}
+              fileId={logoWithText}
+              alt={systemConfig.title}
+              onError={() => setFailedLogoId(logoWithText)}
+            />
+          ) : (
+            <>
+              <SystemLogo fileId={systemConfig.logo} alt="" />
+              <span className="fa-login-system-title">{systemConfig.title}</span>
+            </>
+          )}
         </div>
 
         <LoginForm />
-
-        <div className="fa-login-cute-main-bottom">{systemConfig.cop}</div>
       </div>
-    </VantaLayout>
+    </Layout>
   );
 }

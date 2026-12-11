@@ -45,12 +45,12 @@ export default function ConfigSystem() {
       <Form form={form} onFinish={onFinish} layout="vertical">
         <Row gutter={12}>
           <Col md={8}>
-            <Form.Item name="logo" label="系统LOGO" rules={[{ required: true }]}>
+            <Form.Item name="logo" label="系统LOGO">
               <UploadImgLocal />
             </Form.Item>
           </Col>
           <Col md={8}>
-            <Form.Item name="logoWithText" label="系统LOGO（带文字）" rules={[{ required: true }]}>
+            <Form.Item name="logoWithText" label="系统LOGO（带文字）">
               <UploadImgLocal />
             </Form.Item>
           </Col>

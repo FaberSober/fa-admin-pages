@@ -97,6 +97,14 @@
   text-overflow: ellipsis;
 }
 
+[data-theme='dark'] .fa-menu-logo-title {
+  color: var(--fa-text-color-highlight);
+}
+
+[data-theme='dark'] .fa-menu-logo:hover {
+  background-color: var(--fa-bg-color-hover);
+}
+
 .fa-menu-header {
   --fa-menu-header-gap: 12px;
 

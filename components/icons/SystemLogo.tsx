@@ -2,11 +2,11 @@ import React, { useEffect, useState, type ImgHTMLAttributes } from 'react';
 import { fileSaveApi } from '@features/fa-admin-pages/services';
 import { DEFAULT_SYSTEM_LOGO_URL } from '@/configs';
 
-type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> & {
+type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> & {
   fileId?: string | null;
 };
 
-export default function SystemLogo({ fileId, ...imgProps }: Props) {
+export default function SystemLogo({ fileId, onError, ...imgProps }: Props) {
   const normalizedFileId = fileId?.trim();
   const configuredUrl = normalizedFileId ? fileSaveApi.genLocalGetFile(normalizedFileId) : '';
   const preferredUrl = configuredUrl || DEFAULT_SYSTEM_LOGO_URL;
@@ -20,8 +20,9 @@ export default function SystemLogo({ fileId, ...imgProps }: Props) {
     <img
       {...imgProps}
       src={src}
-      onError={() => {
+      onError={(event) => {
         if (src !== DEFAULT_SYSTEM_LOGO_URL) setSrc(DEFAULT_SYSTEM_LOGO_URL);
+        onError?.(event);
       }}
     />
   );

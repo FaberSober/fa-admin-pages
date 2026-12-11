@@ -9,7 +9,23 @@
   height: 80px;
   margin-bottom: 24px;
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 12px;
+
+  > img {
+    height: 100%;
+    max-width: 100%;
+    min-width: 0;
+    object-fit: contain;
+  }
+}
+
+.fa-login-system-title {
+  color: #1f2937;
+  font-size: 28px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .fa-login-cute-main-form .submit {
