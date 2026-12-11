@@ -72,6 +72,9 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
         Checkbox: { colorBorder: 'var(--fa-checkbox-border-color)' },
         Form: { itemMarginBottom: formItemMarginBottom },
         Button: {
+          colorPrimary: `var(--fa-primary-solid-bg, ${colors.colorPrimary})`,
+          colorPrimaryHover: `var(--fa-primary-solid-hover-bg, ${colors.colorPrimaryHover})`,
+          colorPrimaryActive: `var(--fa-primary-solid-active-bg, ${colors.colorPrimaryActive})`,
           primaryColor: 'var(--fa-on-primary-color, #fff)',
           fontWeight: 500,
           paddingInlineSM: 8,
@@ -100,7 +103,7 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
           cellPaddingInlineSM: pageDensity === 'compact' ? 8 : 12,
         },
         Pagination: {
-          itemActiveBg: colors.colorPrimary,
+          itemActiveBg: `var(--fa-primary-solid-bg, ${colors.colorPrimary})`,
           itemActiveColor: 'var(--fa-on-primary-color, #fff)',
           itemActiveColorHover: 'var(--fa-on-primary-color, #fff)',
         },
