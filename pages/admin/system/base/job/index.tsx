@@ -1,6 +1,6 @@
 import { TableActionButton } from '@fa/ui';
 import { useEffect, useState } from 'react';
-import { DownloadOutlined, PauseCircleOutlined, PlayCircleOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
+import { PauseCircleOutlined, PlayCircleOutlined, SearchOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip } from 'antd';
 import {
   AuthDelBtn,
@@ -11,7 +11,7 @@ import {
   type FaberTable,
   FaUtils,
   useDelete,
-  useExport,
+  ExportExcelButton,
   useTableQueryParams
 } from '@fa/ui';
 import { useNavigate } from 'react-router-dom';
@@ -46,7 +46,6 @@ export default function JobList() {
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, setExtraParams, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.Job>(jobApi.page, { sorter: { field: 'id', order: 'descend' } }, serviceName);
 
-  const [exporting, fetchExportExcel] = useExport(jobApi.exportExcel, queryParams);
   const [handleDelete] = useDelete<number>(jobApi.remove, fetchPageList, serviceName);
 
   /** 确定立即执行一次该任务 */
@@ -269,9 +268,7 @@ export default function JobList() {
                   <JobFlowPreview fetchFinish={fetchPageList} categories={categories} />
                   <JobModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} categories={categories} />
                   <JobImportModal fetchFinish={fetchPageList} />
-                  <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-                    导出
-                  </Button>
+                  <ExportExcelButton exportApi={jobApi.exportExcel} queryParams={queryParams} />
                 </Space>
               }
               biz={biz}

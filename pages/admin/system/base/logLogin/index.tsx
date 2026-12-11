@@ -1,6 +1,6 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { AutoComplete, Button, Form, Input, Space, Typography } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import type { Admin } from '@/types';
 import { logLoginApi } from '@features/fa-admin-pages/services';
 import './index.scss';
@@ -16,7 +16,6 @@ export default function LogLoginList() {
     useTableQueryParams<Admin.LogLogin>(logLoginApi.page, {}, serviceName);
 
   const [handleDelete] = useDelete<number>(logLoginApi.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(logLoginApi.exportExcel, queryParams);
 
   const systemOptions = [...new Set([...commonSystems, ...list.map((record) => record.os)])]
     .filter(Boolean)
@@ -89,9 +88,7 @@ export default function LogLoginList() {
         scrollbarPosition="bottom"
         columnConfigInToolbar
         topBtns={
-          <Button className="fa-log-login-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-            导出
-          </Button>
+          <ExportExcelButton exportApi={logLoginApi.exportExcel} queryParams={queryParams} />
         }
         columns={genColumns()}
         pagination={paginationProps}

@@ -1,6 +1,6 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { userTokenApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
 import UserTokenModal from './modal/UserTokenModal';
@@ -20,7 +20,6 @@ export default function UserTokenList() {
     useTableQueryParams<Admin.UserToken>(api.minePage, {}, serviceName);
 
   const [handleDelete] = useDelete<number>(api.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams);
 
   /** 生成表格字段List */
   function genColumns() {
@@ -72,9 +71,7 @@ export default function UserTokenList() {
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
             <UserTokenModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
           </Space>
         }
         rowKey="id"

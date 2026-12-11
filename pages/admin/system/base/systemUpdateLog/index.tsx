@@ -1,5 +1,5 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useExport, useTableQueryParams } from '@fa/ui';
+import { SearchOutlined } from '@ant-design/icons';
+import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import SystemUpdateLogView from '@features/fa-admin-pages/pages/admin/system/base/systemUpdateLog/cube/SystemUpdateLogView';
 import { systemUpdateLogApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, InputNumber, Select, Space, Tag } from 'antd';
@@ -18,7 +18,6 @@ export default function SystemUpdateLogList() {
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.SystemUpdateLog>(api.page, {}, serviceName);
 
-  const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams);
 
   /** 生成表格字段List */
   function genColumns() {
@@ -99,9 +98,7 @@ export default function SystemUpdateLogList() {
         className="fa-system-list-table"
         columnConfigInToolbar
         topBtns={
-          <Button icon={<DownloadOutlined />} loading={exporting} onClick={fetchExportExcel}>
-            导出
-          </Button>
+          <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
         }
         rowKey="id"
         biz={biz}

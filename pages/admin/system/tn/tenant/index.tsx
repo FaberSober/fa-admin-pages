@@ -1,5 +1,5 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseTableUtils, clearForm, type FaberTable, TableImage, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { SearchOutlined } from '@ant-design/icons';
+import { AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseTableUtils, clearForm, type FaberTable, TableImage, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { tenantApi } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Space } from 'antd';
 import type { Tn } from '@/types';
@@ -17,7 +17,6 @@ export default function TenantList() {
     useTableQueryParams<Tn.Tenant>(tenantApi.page, { sorter: { field: 'crtTime', order: 'descend' } }, serviceName);
 
   const [handleDelete] = useDelete<string>(tenantApi.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(tenantApi.exportExcel, queryParams);
 
   function genColumns() {
     const { sorter } = queryParams;
@@ -83,9 +82,7 @@ export default function TenantList() {
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
             <TenantModal addBtn title={`新增${entityName}`} fetchFinish={fetchPageList} />
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton exportApi={tenantApi.exportExcel} queryParams={queryParams} />
           </Space>
         }
         biz={biz}

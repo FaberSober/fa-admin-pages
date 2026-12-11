@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
   TableActionButton,
@@ -12,7 +12,7 @@ import {
   DictDataSelector,
   type FaberTable,
   useDelete,
-  useExport,
+  ExportExcelButton,
   useTableQueryParams,
 } from '@fa/ui';
 import type { Admin } from '@/types';
@@ -31,7 +31,6 @@ export default function NoticeList() {
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.Notice>(noticeApi.page, { sorter: { field: 'crtTime', order: 'descend' } }, serviceName);
 
-  const [exporting, fetchExportExcel] = useExport(noticeApi.exportExcel, queryParams);
   const [handleDelete] = useDelete<number>(noticeApi.remove, fetchPageList, serviceName);
 
   /** 生成表格字段List */
@@ -99,9 +98,7 @@ export default function NoticeList() {
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
             <NoticeModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton exportApi={noticeApi.exportExcel} queryParams={queryParams} />
           </Space>
         }
         biz={biz}

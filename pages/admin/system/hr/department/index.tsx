@@ -1,14 +1,13 @@
 import {
   ArrowsAltOutlined,
   DeleteOutlined,
-  DownloadOutlined,
   MinusOutlined,
   PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
   ShrinkOutlined,
 } from '@ant-design/icons';
-import { TableActionButton, BaseTree, Fa, ShiroPermissionContainer, UserSearchSelect, useApiLoading, useDelete, useExportBase } from '@fa/ui';
+import { TableActionButton, BaseTree, Fa, ShiroPermissionContainer, UserSearchSelect, useApiLoading, useDelete, ExportExcelButton } from '@fa/ui';
 import { departmentApi } from '@features/fa-admin-pages/services';
 import { Button, Input, Popconfirm, Select, Space, Tag, Tooltip } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -144,7 +143,6 @@ export default function DepartmentManage() {
 
   const loadingTree = useApiLoading([departmentApi.getUrl('getTree')]);
   const sortingLoading = useApiLoading([departmentApi.getUrl('changePos')]);
-  const [exporting, fetchExportExcel] = useExportBase(departmentApi.exportExcel, { query });
 
   function refreshData() {
     setSourceTree(undefined);
@@ -255,9 +253,7 @@ export default function DepartmentManage() {
               展开
             </Button>
           </div>
-          <Button type="text" icon={<DownloadOutlined />} loading={exporting} onClick={() => fetchExportExcel()} disabled={sortingLoading}>
-            导出
-          </Button>
+          <ExportExcelButton exportApi={departmentApi.exportExcel} params={{ query }} type="text" disabled={sortingLoading} />
           <DepartmentImportModal fetchFinish={refreshData} />
           <Tooltip title="刷新部门树">
             <Button type="text" icon={<ReloadOutlined />} onClick={refreshData} loading={loadingTree} disabled={sortingLoading} aria-label="刷新部门树" />

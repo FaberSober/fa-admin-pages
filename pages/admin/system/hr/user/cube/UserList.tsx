@@ -1,4 +1,4 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import {
   TableActionButton,
   AuthDelBtn,
@@ -9,7 +9,7 @@ import {
   type FaberTable,
   FaFullContentModal,
   useDelete,
-  useExport,
+  ExportExcelButton,
   useTableQueryParams,
 } from '@fa/ui';
 import DepartmentCascade from '@features/fa-admin-pages/components/helper/DepartmentCascade';
@@ -87,10 +87,6 @@ export default function UserList({ departmentId, departmentName, superMode = fal
   } = useTableQueryParams<Admin.UserWeb>(pageApi, { extraParams, sorter: { field: 'crtTime', order: 'descend' } }, serviceName);
 
   const exportApi = superMode ? userApi.exportExcelSuper : userApi.exportExcel;
-  const [exporting, fetchExportExcel] = useExport(exportApi, {
-    ...queryParams,
-    extraParams,
-  });
   const [handleDelete] = useDelete<string>(userApi.remove, fetchPageList, serviceName);
 
   useEffect(() => setExtraParams(extraParams), [departmentId, superMode]);
@@ -234,9 +230,13 @@ export default function UserList({ departmentId, departmentName, superMode = fal
           <Space className="fa-system-list-top-actions" wrap>
             <UserModal addBtn title="新增用户" defaultDepartmentId={departmentId} fetchFinish={fetchPageList} />
             <UserImportModal departmentId={departmentId} superMode={superMode} scopeDescription={scopeDescription} fetchFinish={fetchPageList} />
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton
+              exportApi={exportApi}
+              queryParams={{
+                ...queryParams,
+                extraParams,
+              }}
+            />
           </Space>
         }
       />

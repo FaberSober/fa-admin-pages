@@ -1,5 +1,5 @@
-import { DownloadOutlined, UploadOutlined } from "@ant-design/icons";
-import { Fa, FaFlexRestLayout, FaSortList, FaUtils, useApiLoading, useExportBase } from "@fa/ui";
+import { UploadOutlined } from "@ant-design/icons";
+import { Fa, FaFlexRestLayout, FaSortList, FaUtils, useApiLoading, ExportExcelButton } from "@fa/ui";
 import { CommonExcelUploadModal } from "@features/fa-admin-pages/components";
 import { dictDataApi } from "@features/fa-admin-pages/services";
 import { Admin } from "@features/fa-admin-pages/types";
@@ -19,7 +19,6 @@ export interface DictDataOptionsProps {
 export default function DictDataOptions({ dictId }: DictDataOptionsProps) {
   const [array, setArray] = useState<Admin.DictData[]>([])
 
-  const [exporting, fetchExportExcel] = useExportBase(dictDataApi.exportExcel, { query: { dictId } })
 
   useEffect(() => {
     fetchData()
@@ -72,7 +71,7 @@ export default function DictDataOptions({ dictId }: DictDataOptionsProps) {
         <Button onClick={fetchData} loading={loading}>
           刷新
         </Button>
-        <Button icon={<DownloadOutlined />} onClick={fetchExportExcel} loading={exporting}>导出</Button>
+        <ExportExcelButton exportApi={dictDataApi.exportExcel} params={{ query: { dictId } }} />
         <CommonExcelUploadModal
           fetchFinish={fetchData}
           apiDownloadTplExcel={dictDataApi.exportTplExcel}

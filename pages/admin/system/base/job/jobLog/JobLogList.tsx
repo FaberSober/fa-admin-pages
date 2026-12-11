@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { CopyOutlined, DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { CopyOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Modal, Space, theme, Typography } from 'antd';
-import { TableActionButton, AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, FaUtils, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { TableActionButton, AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, FaUtils, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Admin } from '@/types';
 import { jobLogApi } from '@features/fa-admin-pages/services';
@@ -28,7 +28,6 @@ export default function JobLogList({ jobId }: JobLogListProps) {
     useTableQueryParams<Admin.JobLog>(jobLogApi.page, { extraParams: { jobId } }, serviceName);
 
   const [handleDelete] = useDelete<number>(jobLogApi.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(jobLogApi.exportExcel, queryParams);
 
   useEffect(() => {
     setExtraParams({ jobId });
@@ -116,9 +115,7 @@ export default function JobLogList({ jobId }: JobLogListProps) {
               查询
             </Button>
             <Button onClick={() => clearForm(form)}>重置</Button>
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton exportApi={jobLogApi.exportExcel} queryParams={queryParams} />
           </Space>
         </div>
       </div>

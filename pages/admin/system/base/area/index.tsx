@@ -1,4 +1,4 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
   TableActionButton,
@@ -9,7 +9,7 @@ import {
   clearForm,
   type FaberTable,
   useDelete,
-  useExport,
+  ExportExcelButton,
   useTableQueryParams,
 } from '@fa/ui';
 import type { Admin } from '@/types';
@@ -26,7 +26,6 @@ export default function AreaList() {
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, dicts, paginationProps } =
     useTableQueryParams<Admin.Area>(areaApi.page, { sorter: { field: 'areaCode', order: 'ascend' } }, serviceName);
 
-  const [exporting, fetchExportExcel] = useExport(areaApi.exportExcel, queryParams);
   const [handleDelete] = useDelete<number>(areaApi.remove, fetchPageList, serviceName);
 
   /** 生成表格字段List */
@@ -92,9 +91,7 @@ export default function AreaList() {
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
             <AreaModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton exportApi={areaApi.exportExcel} queryParams={queryParams} />
           </Space>
         }
         biz={biz}

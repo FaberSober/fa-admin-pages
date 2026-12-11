@@ -1,5 +1,5 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
-import { TableActionButton, AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { SearchOutlined } from '@ant-design/icons';
+import { TableActionButton, AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/UserLayoutContext';
 import { rbacRoleApi } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Space, Tag } from 'antd';
@@ -27,7 +27,6 @@ export default function RbacRoleList() {
     useTableQueryParams<Rbac.RbacRole>(rbacRoleApi.page, { sorter: { field: 'crtTime', order: 'descend' } }, serviceName);
 
   const [handleDelete] = useDelete<string>(rbacRoleApi.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(rbacRoleApi.exportExcel, queryParams);
 
   function getRoleType(record: Rbac.RbacRole): 1 | 2 | 3 {
     if (record.type) return record.type;
@@ -118,9 +117,7 @@ export default function RbacRoleList() {
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
             {canCreateRole() && <RbacRoleModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />}
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton exportApi={rbacRoleApi.exportExcel} queryParams={queryParams} />
           </Space>
         }
         columns={genColumns()}

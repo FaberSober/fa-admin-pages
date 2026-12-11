@@ -1,5 +1,5 @@
-import { DownloadOutlined, PlusOutlined, SisternodeOutlined, UploadOutlined } from '@ant-design/icons';
-import { AuthDelBtn, BaseTree, type Fa, FaFlexRestLayout, TableActionButton, useApiLoading, useDelete, useExportBase } from '@fa/ui';
+import { PlusOutlined, SisternodeOutlined, UploadOutlined } from '@ant-design/icons';
+import { AuthDelBtn, BaseTree, type Fa, FaFlexRestLayout, TableActionButton, useApiLoading, useDelete, ExportExcelButton } from '@fa/ui';
 import { CommonExcelUploadModal } from "@features/fa-admin-pages/components";
 import DictDataIsDefaultSwitch from "@features/fa-admin-pages/pages/admin/system/base/dict/cube/DictDataIsDefaultSwitch";
 import DictDataValidSwitch from "@features/fa-admin-pages/pages/admin/system/base/dict/cube/DictDataValidSwitch";
@@ -27,7 +27,6 @@ export default function DictDataTree({ dictId }: DictDataTreeProps) {
   }
 
   const [handleDelete] = useDelete<number>(dictDataApi.remove, refreshData, '菜单');
-  const [exporting, fetchExportExcel] = useExportBase(api.exportExcel, { query: { dictId } })
 
   const loadingTree = useApiLoading([dictDataApi.getUrl('allTree')]);
   return (
@@ -41,7 +40,7 @@ export default function DictDataTree({ dictId }: DictDataTreeProps) {
             新增字典
           </Button>
         </DictDataModal>
-        <Button icon={<DownloadOutlined />} onClick={fetchExportExcel} loading={exporting}>导出</Button>
+        <ExportExcelButton exportApi={api.exportExcel} params={{ query: { dictId } }} />
         <CommonExcelUploadModal
           fetchFinish={refreshData}
           apiDownloadTplExcel={api.exportTplExcel}

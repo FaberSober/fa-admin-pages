@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { DownloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
+import { SearchOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space, Switch } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useExport, useTableQueryParams } from '@fa/ui';
+import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { userDeviceApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
 import UserDeviceModal from './modal/UserDeviceModal';
@@ -38,7 +38,6 @@ export default function UserDeviceList() {
     useTableQueryParams<Admin.UserDevice>(api.page, {}, serviceName);
 
   const [handleDelete] = useDelete<number>(api.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams);
 
   /** 生成表格字段List */
   function genColumns() {
@@ -102,9 +101,7 @@ export default function UserDeviceList() {
               </Button>
               <Button onClick={() => clearForm(form)}>重置</Button>
               <UserDeviceModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-              <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-                导出
-              </Button>
+              <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
               <CommonExcelUploadModal fetchFinish={fetchPageList} apiDownloadTplExcel={api.exportTplExcel} apiImportExcel={api.importExcel}>
                 <Button icon={<UploadOutlined />}>上传</Button>
               </CommonExcelUploadModal>

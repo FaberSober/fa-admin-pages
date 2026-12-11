@@ -1,6 +1,6 @@
-import { DownloadOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons';
+import { SearchOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useDeleteByQuery, useExport, useTableQueryParams } from '@fa/ui';
+import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useDeleteByQuery, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { CommonExcelUploadModal } from '@/components';
 import { dictDataApi as api } from '@/services';
 import type { Admin } from '@/types';
@@ -22,7 +22,6 @@ export default function DictDataList() {
     useTableQueryParams<Admin.DictData>(api.page, {}, serviceName);
 
   const [handleDelete] = useDelete<number>(api.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams);
   const [, deleteByQuery] = useDeleteByQuery(api.removeByQuery, queryParams, fetchPageList);
 
   /** 生成表格字段List */
@@ -91,7 +90,7 @@ export default function DictDataList() {
         columnConfigInToolbar
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>导出</Button>
+            <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
             <CommonExcelUploadModal fetchFinish={fetchPageList} apiDownloadTplExcel={api.exportTplExcel} apiImportExcel={api.importExcel} type={biz}>
               <Button icon={<UploadOutlined />}>上传</Button>
             </CommonExcelUploadModal>

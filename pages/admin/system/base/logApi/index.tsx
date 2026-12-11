@@ -1,5 +1,5 @@
 import type { Admin } from '@/types';
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import {
   TableActionButton,
   AuthDelBtn,
@@ -12,7 +12,7 @@ import {
   FaUtils,
   useDelete,
   useDeleteByQuery,
-  useExport,
+  ExportExcelButton,
   useTableQueryParams,
 } from '@fa/ui';
 import { SearchGrid } from '@features/fa-admin-pages/components';
@@ -34,7 +34,6 @@ export default function LogApiList() {
 
   const [handleDelete] = useDelete<string>(api.remove, fetchPageList, serviceName);
   const [, deleteByQuery] = useDeleteByQuery(api.removeByQuery, queryParams, fetchPageList);
-  const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams);
 
   function handleSearch(values: any) {
     const [startTime, endTime] = values.crtTimeRange || [];
@@ -169,9 +168,7 @@ export default function LogApiList() {
         scrollbarPosition="bottom"
         columnConfigInToolbar
         topBtns={
-          <Button className="fa-log-api-export" loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-            导出
-          </Button>
+          <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
         }
         columns={genColumns()}
         pagination={paginationProps}

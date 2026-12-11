@@ -1,4 +1,4 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
   AuthDelBtn,
@@ -9,7 +9,7 @@ import {
   DictDataSelector,
   type FaberTable,
   useDelete,
-  useExport,
+  ExportExcelButton,
   useTableQueryParams
 } from '@fa/ui';
 import { alertApi as api } from '@features/fa-admin-pages/services';
@@ -33,7 +33,6 @@ export default function AlertList() {
     });
 
   const [handleDelete] = useDelete<number>(api.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams);
 
   /** 生成表格列 */
   function genColumns() {
@@ -98,9 +97,7 @@ export default function AlertList() {
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
             <AlertModal addBtn title={`新增${serviceName}信息`} fetchFinish={fetchPageList} />
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
           </Space>
         }
         rowKey="id"

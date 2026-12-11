@@ -1,4 +1,4 @@
-import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
   TableActionButton,
@@ -10,7 +10,7 @@ import {
   type FaberTable,
   FaUtils,
   useDelete,
-  useExport,
+  ExportExcelButton,
   useTableQueryParams
 } from '@fa/ui';
 import { fileSaveApi as api } from '@features/fa-admin-pages/services';
@@ -33,7 +33,6 @@ export default function FileSaveList() {
     useTableQueryParams<Admin.FileSave>(api.page, { sorter: { field: 'crtTime', order: 'descend' } }, serviceName);
 
   const [handleDelete] = useDelete<string>(api.remove, fetchPageList, serviceName);
-  const [exporting, fetchExportExcel] = useExport(api.exportExcel, queryParams);
 
   /** 生成表格字段List */
   function genColumns() {
@@ -124,9 +123,7 @@ export default function FileSaveList() {
         topBtns={
           <Space className="fa-system-list-top-actions" wrap>
             <FileSaveModal addBtn title="上传附件" fetchFinish={fetchPageList} />
-            <Button loading={exporting} icon={<DownloadOutlined />} onClick={fetchExportExcel}>
-              导出
-            </Button>
+            <ExportExcelButton exportApi={api.exportExcel} queryParams={queryParams} />
           </Space>
         }
         rowKey="id"
