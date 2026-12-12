@@ -1,7 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { DragModal, type DragModalProps, FaUtils, type Fa, UploadFileLocal, BaseDrawer } from '@fa/ui';
 import { Alert, Button, Col, Form, Row } from 'antd';
-import { FileBizList } from "@features/fa-admin-pages/components";
+import FileBizList from '../file/FileBizList';
 import WebSocketPlainTextCube from "../socket/WebSocketPlainTextCube";
 import WebSocketTaskProgress from "../socket/WebSocketTaskProgress";
 import { sendMessage } from '@features/fa-admin-pages/layout/websocket';

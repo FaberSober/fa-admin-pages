@@ -23,7 +23,7 @@ interface WebSocketState {
 }
 
 // 2. 定义 Store
-export const useWsStore = create<WebSocketState>((set, get) => ({
+export const useWsStore = create<WebSocketState>((set) => ({
     readyState: ReadyState.Closed,
     latestMessageObj: undefined,
     messageHistory: [],
