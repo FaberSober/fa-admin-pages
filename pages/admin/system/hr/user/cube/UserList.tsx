@@ -1,4 +1,4 @@
-import { SearchOutlined } from '@ant-design/icons';
+import { EditOutlined, SearchOutlined } from '@ant-design/icons';
 import {
   TableActionButton,
   AuthDelBtn,
@@ -47,13 +47,30 @@ function UserIdentityCell({ record }: { record: Admin.UserWeb }) {
   );
 }
 
-function UserDetailModal({ record }: { record: Admin.UserWeb }) {
+function UserDetailModal({ record, refresh }: { record: Admin.UserWeb; refresh: () => void }) {
   return (
-    <FaFullContentModal title="查看用户详情" triggerDom={
-        <TableActionButton>
-          查看
-        </TableActionButton>
-      } showOk={false} showCancel={false}>
+    <FaFullContentModal
+      title={
+        <Space className="user-view-heading">
+          查看用户详情
+          <code title={record.username}>@{record.username}</code>
+          <span>ID: {record.id}</span>
+        </Space>
+      }
+      triggerDom={<TableActionButton>查看</TableActionButton>}
+      showOk={false}
+      showCancel={false}
+      headerExtra={
+        <Space>
+          <UsersChangePwdModal userIds={[record.id]} title={`重置密码 · ${record.username}`} fetchFinish={refresh}>
+            <span>重置密码</span>
+          </UsersChangePwdModal>
+          <UserModal title="编辑用户" record={record} fetchFinish={refresh}>
+            <Button type="primary" icon={<EditOutlined />}>编辑用户</Button>
+          </UserModal>
+        </Space>
+      }
+    >
       <UserView item={record} />
     </FaFullContentModal>
   );
@@ -161,7 +178,7 @@ export default function UserList({ departmentId, departmentName, superMode = fal
         dataIndex: 'opr',
         render: (_, record) => (
           <Space size={4} style={{ whiteSpace: 'nowrap' }}>
-            <UserDetailModal record={record} />
+            <UserDetailModal record={record} refresh={fetchPageList} />
             <UserModal editBtn title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList} />
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />
           </Space>

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
@@ -7,6 +7,7 @@ import {
   BaseTableUtils,
   BizUserSelect,
   clearForm,
+  CompactSystemList,
   type FaberTable,
   FaUtils,
   type SelectedUser,
@@ -57,19 +58,18 @@ export default function RbacUserRoleList({ rbacRole }: RbacUserRoleListProps) {
   function genColumns() {
     const { sorter } = queryParams;
     return [
-      BaseTableUtils.genSimpleSorterColumn('用户名称', 'name', 150, sorter),
-      BaseTableUtils.genSimpleSorterColumn('用户账户', 'username', undefined, sorter),
-      ...BaseTableUtils.genCtrColumns(sorter),
+      BaseTableUtils.genEllipsisSorterColumn('用户名称', 'name', 150, sorter),
+      BaseTableUtils.genEllipsisSorterColumn('用户账户', 'username', undefined, sorter),
+      ...BaseTableUtils.genCtrColumns(sorter).map((column) =>
+        column.dataIndex === 'crtTime' ? { ...column, width: 184, className: 'fa-system-list-number' } : column,
+      ),
       ...BaseTableUtils.genUpdateColumns(sorter),
       {
         title: '操作',
         dataIndex: 'opr',
-        render: (_, record) => (
-          <Space>
-            <AuthDelBtn handleDelete={() => handleDelete(record.id)} />
-          </Space>
-        ),
+        render: (_, record) => <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(record.id)} />,
         width: 40,
+        minWidth: 40,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
@@ -78,31 +78,34 @@ export default function RbacUserRoleList({ rbacRole }: RbacUserRoleListProps) {
   }
 
   return (
-    <div className="fa-full-content fa-flex-column fa-bg-white">
-      <div className="fa-flex-row-center fa-p8">
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-end' }}>
-          <Form form={form} layout="inline" onFinish={setFormValues}>
-            <Form.Item name="name" label="用户名称">
-              <Input placeholder="请输入用户名称" />
-            </Form.Item>
-          </Form>
-
+    <CompactSystemList
+      aria-label="角色用户列表"
+      query={
+        <Form form={form} layout="inline" onFinish={setFormValues} colon={false} className="fa-system-list-query">
+          <Form.Item name="name" label="用户名称">
+            <Input placeholder="请输入用户名称" allowClear />
+          </Form.Item>
           <Space>
-            <Button onClick={() => form.submit()} loading={loading} icon={<SearchOutlined />}>
+            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>
               查询
             </Button>
             <Button onClick={() => clearForm(form)}>重置</Button>
-            <BizUserSelect onChange={handleAddUsers}>
-              <Button icon={<PlusOutlined />} type="primary">
-                新增用户
-              </Button>
-            </BizUserSelect>
           </Space>
-        </div>
-      </div>
-
+        </Form>
+      }
+    >
       <BaseBizTable
         biz={biz}
+        className="fa-system-list-table"
+        scrollbarPosition="bottom"
+        columnConfigInToolbar
+        topBtns={
+          <BizUserSelect onChange={handleAddUsers}>
+            <Button icon={<PlusOutlined />} type="primary">
+              新增用户
+            </Button>
+          </BizUserSelect>
+        }
         columns={genColumns()}
         pagination={paginationProps}
         loading={loading}
@@ -113,6 +116,6 @@ export default function RbacUserRoleList({ rbacRole }: RbacUserRoleListProps) {
         batchDelete={(ids) => api.removeBatchByIds(ids)}
         showComplexQuery={false}
       />
-    </div>
+    </CompactSystemList>
   );
 }

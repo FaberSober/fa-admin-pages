@@ -1,0 +1,158 @@
+.role-permissions {
+  container-type: inline-size;
+  max-width: 1440px;
+  margin-inline: auto;
+
+  .tenant-permission-panel {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  .tenant-permission-panel__toolbar {
+    border: 1px solid var(--fa-border-color);
+    border-radius: 8px;
+    background: var(--fa-bg-color);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .tenant-permission-panel__toolbar-summary,
+  .tenant-permission-panel__module-hint,
+  .tenant-permission-panel__current-count,
+  .tenant-permission-panel__row-label {
+    display: none;
+  }
+
+  .tenant-permission-panel__filter-row {
+    margin: 0;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tenant-permission-panel__filter-actions {
+    flex-wrap: wrap;
+  }
+
+  .tenant-permission-panel__scope-tab {
+    min-width: auto;
+    padding: 4px 10px;
+    border-radius: 16px;
+  }
+
+  .tenant-permission-panel__module-row {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--fa-border-color);
+  }
+
+  .tenant-permission-panel__module-list {
+    padding-bottom: 0;
+  }
+
+  .tenant-permission-panel__module-tab {
+    padding-block: 4px;
+    line-height: 20px;
+  }
+
+  .tenant-permission-panel__module-count {
+    line-height: 16px;
+  }
+
+  .ant-checkbox-wrapper {
+    align-items: center;
+  }
+
+  .tenant-permission-panel__check-label {
+    display: flex;
+    line-height: 20px;
+  }
+
+  .tenant-permission-panel__module-tab:not(.is-active):not(:hover) {
+    border-color: var(--fa-border-color);
+  }
+
+  .tenant-permission-panel__module-count,
+  .tenant-permission-panel__module-actions > span {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  .tenant-permission-panel__module-actions > span,
+  .ant-btn-link:not(:disabled):not(:hover) {
+    color: color-mix(in srgb, var(--ant-color-link) 75%, var(--fa-text-color));
+  }
+
+  .ant-btn-link.ant-btn-dangerous:not(:disabled):not(:hover) {
+    color: color-mix(in srgb, var(--ant-color-error) 80%, var(--fa-text-color));
+  }
+
+  .is-active > .tenant-permission-panel__scope-count,
+  .is-active > .tenant-permission-panel__module-count {
+    color: inherit;
+  }
+
+  .tenant-permission-panel__content {
+    overflow: visible;
+    padding: 0 0 12px;
+    background: transparent;
+  }
+
+  .tenant-permission-panel__module-header {
+    top: -12px;
+    margin: 0;
+    padding: 14px 4px 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    border: 0;
+    background: var(--fa-bg-grey);
+  }
+
+  .tenant-permission-panel__group-header {
+    border-inline-start: 1px solid transparent;
+    padding-inline-start: 10px;
+  }
+
+  .tenant-permission-panel__card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  }
+
+  .tenant-permission-panel__page-header {
+    flex-wrap: wrap;
+  }
+
+  .tenant-permission-panel__page-header > .ant-checkbox-wrapper {
+    flex-basis: max-content;
+  }
+
+  .tenant-permission-panel__button-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 10px;
+  }
+
+  .tenant-permission-panel__button-list .ant-checkbox-wrapper {
+    min-width: 0;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .tenant-permission-panel__button-title {
+    white-space: normal;
+  }
+
+  @container (max-width: 900px) {
+    .tenant-permission-panel__toolbar {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

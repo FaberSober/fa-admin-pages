@@ -23,7 +23,7 @@ export default function UsersChangePwdModal({ children, userIds, fetchFinish, ..
   /** 提交表单 */
   function onFinish(fieldsValue: any) {
     Modal.confirm({
-      title: '确认批量修改密码？',
+      title: userIds.length === 1 ? '确认重置密码？' : '确认批量修改密码？',
       content: `将立即重置 ${userIds.length} 位用户的登录密码，是否继续？`,
       okText: '确认重置',
       okType: 'danger',
@@ -77,16 +77,16 @@ export default function UsersChangePwdModal({ children, userIds, fetchFinish, ..
   return (
     <>
       <Button danger icon={<KeyOutlined />} onClick={showModal}>
-        修改密码
+        {children ?? '修改密码'}
       </Button>
       <DragModal title={`批量修改密码（${userIds.length}人）`} open={open} onOk={() => form.submit()} confirmLoading={loading} onCancel={handleCancel} width={700} {...props}>
-        <Alert
-          type="warning"
-          showIcon
-          title={`将重置 ${userIds.length} 位用户的登录密码，操作成功后立即生效。`}
-          style={{ marginBottom: 16 }}
-        />
         <Form form={form} onFinish={onFinish}>
+          <Alert
+            type="warning"
+            showIcon
+            title={`将重置 ${userIds.length} 位用户的登录密码，操作成功后立即生效。`}
+            style={{ marginBottom: 16 }}
+          />
           <Form.Item name="passwordCheck" label="本账户密码" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
             <Input.Password placeholder="请输入本账户密码，即自己的登录密码" />
           </Form.Item>

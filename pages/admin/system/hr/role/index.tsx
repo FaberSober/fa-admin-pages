@@ -7,7 +7,7 @@ import { useContext } from 'react';
 import type { Rbac } from '@/types';
 import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import RbacUserRoleList from './list/RbacUserRoleList';
-import RbacRoleMenuDrawer from './modal/RbacRoleMenuDrawer';
+import RbacRoleMenuModal from './modal/RbacRoleMenuModal';
 import RbacRoleModal from './modal/RbacRoleModal';
 
 const serviceName = '角色';
@@ -73,9 +73,9 @@ export default function RbacRoleList() {
             {canManageRole(record) && (
               <>
                 <RbacRoleModal editBtn title={`编辑${serviceName}信息`} record={record} fetchFinish={fetchPageList} />
-                <RbacRoleMenuDrawer record={record}>
+                <RbacRoleMenuModal record={record}>
                   <TableActionButton>权限</TableActionButton>
-                </RbacRoleMenuDrawer>
+                </RbacRoleMenuModal>
                 <BaseDrawer title="角色用户列表" triggerDom={<TableActionButton>用户</TableActionButton>}>
                   <RbacUserRoleList rbacRole={record} />
                 </BaseDrawer>

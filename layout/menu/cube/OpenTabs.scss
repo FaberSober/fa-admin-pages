@@ -182,7 +182,7 @@
   }
 
   &::before {
-    inset: -1px -1px -5px;
+    inset: -3px -1px;
     border-radius: 6px 6px 0 0;
     background: var(--fa-primary-selection-bg);
   }
@@ -245,6 +245,7 @@
 
 .fa-tab-menu-item-label {
   min-width: 0;
+  line-height: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
