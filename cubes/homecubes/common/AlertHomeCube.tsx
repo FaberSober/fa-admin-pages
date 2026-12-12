@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { Admin } from '@features/fa-admin-pages/types';
 import { alertApi } from '@features/fa-admin-pages/services';
 import AlertModal from '@features/fa-admin-pages/pages/admin/system/base/alert/modal/AlertModal';
@@ -86,6 +86,14 @@ export function AlertHomeCube() {
 }
 
 AlertHomeCube.displayName = 'AlertHomeCube';
+AlertHomeCube.libraryIcon = (
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="#ffb020" opacity=".15" />
+    <path d="M14 7a2.3 2.3 0 0 1 4 0l10 16a2 2 0 0 1-2 3H6a2 2 0 0 1-2-3z" fill="#ff9c32" />
+    <path d="M14 7a2.3 2.3 0 0 1 4 0l7 11-20 4z" fill="#ffcd56" />
+    <path d="M16 12v5m0 4v.2" stroke="#733610" strokeWidth="3" strokeLinecap="round" />
+  </svg>
+);
 AlertHomeCube.title = "预警信息";
 AlertHomeCube.titleRender = () => <TitleClickTab title="预警信息" url="/admin/system/base/alert" />;
 AlertHomeCube.description = '展示系统中未处理的预警信息（每1.5秒向上滚动一条）';

@@ -1,15 +1,15 @@
-import React, { useContext, useMemo } from 'react';
-import { Avatar } from 'antd';
+import { AppstoreAddOutlined } from '@ant-design/icons';
+import { Avatar, Button } from 'antd';
+import { useContext, useEffect, useState } from 'react';
 import { UserLayoutContext } from '@features/fa-admin-pages/layout';
-import { fileSaveApi } from '@features/fa-admin-pages/services';
-import { CloudOutlined } from '@ant-design/icons';
+import { alertApi, fileSaveApi } from '@features/fa-admin-pages/services';
 import './HelloBanner.scss';
 
-export type HelloBannerProps = {};
+export interface HelloBannerProps {
+  onCustomize?: () => void;
+}
 
-/** 根据当前小时返回问候语 */
-function getGreeting(): string {
-  const hour = new Date().getHours();
+function getGreeting(hour: number) {
   if (hour < 6) return '凌晨好';
   if (hour < 12) return '早安';
   if (hour < 14) return '中午好';
@@ -17,61 +17,67 @@ function getGreeting(): string {
   return '晚上好';
 }
 
-export function HelloBanner() {
-  const { user } = useContext(UserLayoutContext);
+export function HelloBanner({ onCustomize }: HelloBannerProps) {
+  const { user, unreadCount, selectedTenant } = useContext(UserLayoutContext);
+  const [now, setNow] = useState(() => new Date());
+  const [alertCount, setAlertCount] = useState<number>();
 
-  const greeting = useMemo(() => getGreeting(), []);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
-  // 今日天气（模拟数据，可替换为真实天气 API）
-  const weather = '20°C ~ 10°C';
+  useEffect(() => {
+    let active = true;
+    setAlertCount(undefined);
+    alertApi.count({ query: { deal: false } }).then(({ data }) => {
+      if (active) setAlertCount(data);
+    }).catch(() => {
+      if (active) setAlertCount(undefined);
+    });
+    return () => { active = false; };
+  }, [selectedTenant?.tenantId]);
 
   return (
     <div className="fa-admin-hello-banner">
-      {/* 左侧：头像 + 问候语 + 天气 */}
-      <div className="fa-admin-hello-banner__left">
-        <Avatar
-          className="fa-admin-hello-banner__avatar"
-          size={66}
-          src={<img src={fileSaveApi.genLocalGetFilePreview(user.img)} alt={user.name} />}
-        >
-          {user.name?.charAt(0)}
-        </Avatar>
-        <div className="fa-admin-hello-banner__info">
-          <div className="fa-admin-hello-banner__title">
-            {greeting}，{user.name}，开始您一天的工作吧！
-          </div>
-          <div className="fa-admin-hello-banner__subtitle">
-            <CloudOutlined className="fa-admin-hello-banner__weather-icon" />
-            今日{weather}
-          </div>
+      <Avatar shape="square" size={42} src={user.img ? fileSaveApi.genLocalGetFilePreview(user.img) : undefined}>
+        {(user.name || user.username)?.charAt(0)}
+      </Avatar>
+      <div className="fa-admin-hello-banner__info">
+        <div className="fa-admin-hello-banner__heading">
+          <strong title={user.name}>{getGreeting(now.getHours())}，{user.name || user.username}</strong>
+          {user.username && user.name && user.name !== user.username && <span title={user.username}>@{user.username}</span>}
         </div>
+        <time>{now.toLocaleDateString('zh-CN', { dateStyle: 'long' })} {now.toLocaleDateString('zh-CN', { weekday: 'long' })}</time>
       </div>
-
-      {/* 右侧：统计数据 */}
-      <div className="fa-admin-hello-banner__stats">
-        <div className="fa-admin-hello-banner__stat-item">
-          <span className="fa-admin-hello-banner__stat-value">2/10</span>
-          <span className="fa-admin-hello-banner__stat-label">待办</span>
+      <dl>
+        <div><dt>未读消息</dt><dd>{unreadCount}</dd></div>
+        <div><dt>未处理预警</dt><dd className={Number(alertCount) > 0 ? 'has-alerts' : undefined}>{alertCount ?? '—'}</dd></div>
+      </dl>
+      {onCustomize && (
+        <div className="fa-admin-hello-banner__action">
+          <Button icon={<AppstoreAddOutlined />} onClick={onCustomize} aria-label="自定义工作台" title="自定义工作台">
+            <span className="fa-admin-hello-banner__action-label">自定义工作台</span>
+          </Button>
         </div>
-        <div className="fa-admin-hello-banner__divider" />
-        <div className="fa-admin-hello-banner__stat-item">
-          <span className="fa-admin-hello-banner__stat-value">8</span>
-          <span className="fa-admin-hello-banner__stat-label">笔记</span>
-        </div>
-        <div className="fa-admin-hello-banner__divider" />
-        <div className="fa-admin-hello-banner__stat-item">
-          <span className="fa-admin-hello-banner__stat-value">300</span>
-          <span className="fa-admin-hello-banner__stat-label">团队</span>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
 
 HelloBanner.displayName = 'HelloBanner'; // 必须与方法名称一致
+HelloBanner.libraryIcon = (
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="#976cff" opacity=".17" />
+    <path d="M5 11a4 4 0 0 1 4-4h13a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-8l-6 4v-4a4 4 0 0 1-3-4z" fill="#9673f7" />
+    <path d="M11 13v1m8-1v1m-8 3q4 5 8 0" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="m25 3 1.5 4L30 8.5 26.5 10 25 14l-1.5-4L20 8.5 23.5 7z" fill="#ffda70" />
+  </svg>
+);
 HelloBanner.title = '欢迎';
 HelloBanner.description = '欢迎组件';
+HelloBanner.requiredInLayout = true;
 HelloBanner.showTitle = false; // 是否展示Card的Title
 HelloBanner.permission = ''; // 需要的权限-对应RbacMenu.linkUrl
 HelloBanner.w = 24; // 宽度-网格-max=24
-HelloBanner.h = 5; // 高度-每个单位20px
+HelloBanner.h = 3; // 高度-每个单位20px

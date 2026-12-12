@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Admin } from '@features/fa-admin-pages/types';
 import { noticeApi } from '@features/fa-admin-pages/services';
 import { BaseDrawer } from '@fa/ui';
@@ -43,6 +43,15 @@ export function AdminNoticeCube() {
 }
 
 AdminNoticeCube.displayName = 'AdminNoticeCube'; // 必须与方法名称一致
+AdminNoticeCube.libraryIcon = (
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="#fb8565" opacity=".16" />
+    <path d="M9 17h5l2 8h-4z" fill="#ffaf69" />
+    <path d="M6 13h7l9-5v15l-9-5H6z" fill="#ff775e" />
+    <path d="M6 13h7v5H6z" fill="#ffd29d" />
+    <path d="M22 8v15m3-11 2-2m-2 6h3m-3 4 2 2" stroke="#ffad62" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
 AdminNoticeCube.title = "公告";
 AdminNoticeCube.titleRender = () => <TitleClickTab title="公告" url="/admin/system/base/notice" />;
 AdminNoticeCube.description = '展示系统公告信息';
