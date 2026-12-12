@@ -1,3 +1,4 @@
+import { CodeOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button, message, Space, Upload } from 'antd';
 import { saveAs } from 'file-saver';
 import type { Layout, LayoutItem } from 'react-grid-layout';
@@ -6,6 +7,7 @@ import FaInputEditModal from '../modal/FaInputEditModal';
 const GRID_COLS = 24;
 
 export interface ExportAndImportBtnProps {
+  compact?: boolean;
   filename: string;
   layout: string;
   allowedIds: string[];
@@ -72,7 +74,7 @@ function parseLayout(value: string, allowedIds: string[]): Layout | undefined {
  * @author xu.pengfei
  * @date 2023/10/12 15:24
  */
-export default function ExportAndImportBtn({ filename, layout, allowedIds, onUpload }: ExportAndImportBtnProps) {
+export default function ExportAndImportBtn({ compact, filename, layout, allowedIds, onUpload }: ExportAndImportBtnProps) {
   function handleUpload(value: string) {
     const parsedLayout = parseLayout(value, allowedIds);
     if (parsedLayout) {
@@ -85,12 +87,13 @@ export default function ExportAndImportBtn({ filename, layout, allowedIds, onUpl
     saveAs(blob, `${filename}.json`);
   }
 
+  const buttonProps = compact ? ({ type: 'text', size: 'small' } as const) : {};
   return (
-    <Space>
+    <Space size={compact ? 2 : 'small'}>
       <FaInputEditModal title="编辑配置" value={layout} onChange={handleUpload}>
-        <Button>编辑配置</Button>
+        <Button {...buttonProps} icon={compact && <CodeOutlined />}>{compact ? '编辑 JSON' : '编辑配置'}</Button>
       </FaInputEditModal>
-      <Button onClick={handleSaveFile}>导出配置</Button>
+      <Button {...buttonProps} icon={compact && <DownloadOutlined />} onClick={handleSaveFile}>{compact ? '导出' : '导出配置'}</Button>
       <Upload
         beforeUpload={(file) => {
           const reader = new FileReader();
@@ -103,7 +106,7 @@ export default function ExportAndImportBtn({ filename, layout, allowedIds, onUpl
         }}
         showUploadList={false}
       >
-        <Button>上传配置</Button>
+        <Button {...buttonProps} icon={compact && <UploadOutlined />}>{compact ? '导入' : '上传配置'}</Button>
       </Upload>
     </Space>
   );

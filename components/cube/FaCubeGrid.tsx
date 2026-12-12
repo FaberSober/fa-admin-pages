@@ -1,4 +1,4 @@
-import { SearchOutlined } from '@ant-design/icons';
+import { LockOutlined, SearchOutlined } from '@ant-design/icons';
 import { Empty, Input, Segmented } from 'antd';
 import { isNil } from 'lodash';
 import { useMemo, useState } from 'react';
@@ -9,6 +9,7 @@ export interface FaCubeGridItem {
 }
 
 export interface FaCubeGridProps {
+  groups?: { title: string; ids: string[] }[];
   /** 所有可用组件列表 */
   allLayout: FaCubeGridItem[];
   /** cubes 模块，key 对应 FaCubeGridItem.i */
@@ -28,7 +29,7 @@ type CubeFilter = 'all' | 'added' | 'available';
  * @author xu.pengfei
  * @date 2026-03-03
  */
-export default function FaCubeGrid({ allLayout, cubes, selectedIds, onAdd, onRemove }: FaCubeGridProps) {
+export default function FaCubeGrid({ groups, allLayout, cubes, selectedIds, onAdd, onRemove }: FaCubeGridProps) {
   const [keyword, setKeyword] = useState('');
   const [filter, setFilter] = useState<CubeFilter>('all');
 
@@ -48,6 +49,63 @@ export default function FaCubeGrid({ allLayout, cubes, selectedIds, onAdd, onRem
       return [Component.title, Component.description].filter(Boolean).some((value) => String(value).toLowerCase().includes(normalizedKeyword));
     });
   }, [allLayout, cubes, filter, keyword, selectedIds]);
+
+  const sections = useMemo(() => {
+    if (!groups) return [];
+    const remaining = new Map(filteredLayout.map((item) => [item.i, item]));
+    const result = groups.map(({ title, ids }) => {
+      const items: FaCubeGridItem[] = [];
+      for (const id of ids) {
+        const item = remaining.get(id);
+        if (!item) continue;
+        items.push(item);
+        remaining.delete(id);
+      }
+      return { title, items };
+    });
+    if (remaining.size) result.push({ title: '其他', items: [...remaining.values()] });
+    return result.filter(({ items }) => items.length > 0);
+  }, [groups, filteredLayout]);
+
+  function renderGrid(items: FaCubeGridItem[]) {
+    return (
+      <div className="fa-cube-grid">
+        {items.map((item) => {
+          const Component = cubes[item.i];
+          if (isNil(Component)) return null;
+          const required = Component.requiredInLayout;
+          const sel = selectedIds.indexOf(item.i) > -1;
+          return (
+            <button
+              type="button"
+              key={item.i}
+              className={`fa-cube-grid-item${sel ? ' selected' : ''}`}
+              disabled={required && sel}
+              title={required ? '必选组件，不可移除' : undefined}
+              aria-label={`${required ? '必选' : sel ? '移除' : '添加'}组件：${Component.title}${Component.description ? `，${Component.description}` : ''}`}
+              aria-pressed={sel}
+              onClick={() => {
+                if (sel) {
+                  onRemove(item.i);
+                } else {
+                  onAdd(item.i);
+                }
+              }}
+            >
+              {sel && (
+                <span className="fa-cube-grid-item-check" aria-hidden="true">
+                  {required ? <LockOutlined /> : '✓'}
+                </span>
+              )}
+              {Component.libraryIcon}
+              <span className={`fa-cube-grid-item-title${sel ? ' has-check' : ''}`}>{Component.title}</span>
+              {Component.description && <span className="fa-cube-grid-item-desc">{Component.description}</span>}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <>
@@ -69,37 +127,16 @@ export default function FaCubeGrid({ allLayout, cubes, selectedIds, onAdd, onRem
       </div>
 
       {filteredLayout.length > 0 ? (
-        <div className="fa-cube-grid">
-          {filteredLayout.map((item) => {
-            const Component = cubes[item.i];
-            if (isNil(Component)) return null;
-            const sel = selectedIds.indexOf(item.i) > -1;
-            return (
-              <button
-                type="button"
-                key={item.i}
-                className={`fa-cube-grid-item${sel ? ' selected' : ''}`}
-                aria-label={`${sel ? '移除' : '添加'}组件：${Component.title}${Component.description ? `，${Component.description}` : ''}`}
-                aria-pressed={sel}
-                onClick={() => {
-                  if (sel) {
-                    onRemove(item.i);
-                  } else {
-                    onAdd(item.i);
-                  }
-                }}
-              >
-                {sel && (
-                  <span className="fa-cube-grid-item-check" aria-hidden="true">
-                    ✓
-                  </span>
-                )}
-                <span className={`fa-cube-grid-item-title${sel ? ' has-check' : ''}`}>{Component.title}</span>
-                {Component.description && <span className="fa-cube-grid-item-desc">{Component.description}</span>}
-              </button>
-            );
-          })}
-        </div>
+        groups ? (
+          sections.map(({ title, items }) => (
+            <details className="fa-cube-group" key={title} open>
+              <summary>{title}<span>{items.length}</span></summary>
+              {renderGrid(items)}
+            </details>
+          ))
+        ) : (
+          renderGrid(filteredLayout)
+        )
       ) : (
         <div className="fa-cube-grid-empty" aria-live="polite">
           <Empty

@@ -23,6 +23,7 @@ import LogApiView from '@features/fa-admin-pages/pages/admin/system/base/logApi/
 import { logApiApi as api } from '@features/fa-admin-pages/services';
 import { Button, DatePicker, Form, Input, Modal, Space } from 'antd';
 import dayjs from 'dayjs';
+import { useLocation } from 'react-router-dom';
 import './request-method.css';
 
 const numericColumns = new Set(['id', 'versionCode', 'versionName', 'reqSize', 'retSize', 'duration', 'retStatus']);
@@ -33,9 +34,19 @@ const durationThresholdsMs = { warning: 500, slow: 2000 };
 
 export default function LogApiList() {
   const [form] = Form.useForm();
+  const params = new URLSearchParams(useLocation().search);
+  const start = params.get('start');
+  const end = params.get('end');
+  const userId = params.get('userId');
+  const range = start && end ? [dayjs(start).startOf('day'), dayjs(end).endOf('day')] : undefined;
+  const initialQuery = range ? {
+    'crtTime#$min': range[0].format('YYYY-MM-DD HH:mm:ss'),
+    'crtTime#$max': range[1].format('YYYY-MM-DD HH:mm:ss'),
+    ...(userId ? { crtUser: userId } : {}),
+  } : {};
 
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, dicts, paginationProps } =
-    useTableQueryParams<Admin.LogApi>(api.page, {}, serviceName);
+    useTableQueryParams<Admin.LogApi>(api.page, { formValues: initialQuery }, serviceName);
 
   const [handleDelete] = useDelete<string>(api.remove, fetchPageList, serviceName);
   const [, deleteByQuery] = useDeleteByQuery(api.removeByQuery, queryParams, fetchPageList);
@@ -144,6 +155,7 @@ export default function LogApiList() {
       query={
         <SearchGrid
           form={form}
+          initialValues={{ crtTimeRange: range, crtUser: userId }}
           onFinish={handleSearch}
           btns={
             <>
@@ -159,6 +171,7 @@ export default function LogApiList() {
           className="fa-system-list-query"
           style={{ flex: '1 1 640px', minHeight: 0 }}
         >
+          {userId && <Form.Item name="crtUser" label="用户 ID"><Input allowClear /></Form.Item>}
           <Form.Item name="crud" label="类型">
             <DictEnumApiSelector enumName="LogCrudEnum" />
           </Form.Item>

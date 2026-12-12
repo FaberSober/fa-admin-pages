@@ -1,7 +1,7 @@
 import { Fa, FaUtils, useApiLoading } from '@fa/ui';
 import MenuLayoutContext from '@features/fa-admin-pages/layout/menu/context/MenuLayoutContext';
 import { configApi } from '@features/fa-admin-pages/services';
-import { Modal } from 'antd';
+import { message, Modal } from 'antd';
 import { each, isEqual } from 'lodash';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { collides, type Layout, type LayoutItem } from 'react-grid-layout';
@@ -21,6 +21,7 @@ export interface CubeItem {
   title: string;
   description: string;
   showTitle: boolean;
+  requiredInLayout?: boolean;
   permission?: string;
   w: number;
   h: number;
@@ -106,7 +107,7 @@ export function createDefaultLayout(cubes: CubeItem[], ids: Array<string | numbe
   }, []);
 }
 
-export function useGridLayoutConfig(cubes: any, biz: string, type: string, defaultLayout: LayoutItem[], normalizeGlobalLayout?: (layout: Layout) => Layout) {
+export function useGridLayoutConfig(cubes: any, biz: string, type: string, defaultLayout: LayoutItem[], normalizeGlobalLayout?: (layout: Layout) => Layout, normalizeLoadedLayout?: (layout: Layout) => Layout) {
   const loading = useApiLoading([configApi.getUrl('save'), configApi.getUrl('update')]);
 
   const [config, setConfig] = useState<Admin.Config<LayoutItem[]>>();
@@ -123,7 +124,17 @@ export function useGridLayoutConfig(cubes: any, biz: string, type: string, defau
   const pendingLayoutRef = useRef<Layout | undefined>(undefined);
   const failedLayoutRef = useRef<Layout | undefined>(undefined);
 
-  function applyLayout(nextLayout: Layout, nextConfig?: Admin.Config<LayoutItem[]>) {
+  const requiredItems = defaultLayout.filter((item) => cubes[item.i]?.requiredInLayout);
+
+  function ensureRequiredItems(next: Layout): Layout {
+    const missing = requiredItems.filter((required) => !next.some((item) => item.i === required.i));
+    if (!missing.length) return next;
+    const offset = Math.max(...missing.map((item) => item.y + item.h));
+    return [...missing, ...next.map((item) => ({ ...item, y: item.y + offset }))];
+  }
+
+  function applyLayout(incoming: Layout, nextConfig?: Admin.Config<LayoutItem[]>) {
+    const nextLayout = ensureRequiredItems(normalizeLoadedLayout?.(incoming) ?? incoming);
     skipInitialLayoutChangeRef.current = nextLayout.length > 0;
     configRef.current = nextConfig;
     setConfig(nextConfig);
@@ -158,11 +169,7 @@ export function useGridLayoutConfig(cubes: any, biz: string, type: string, defau
         }
 
         // 未找到，去查找全局是否有配置
-        return configApi.getOneGlobal(biz, type).then((res1) => {
-          if (res1.status !== Fa.RES_CODE.OK) throw new Error(res1.message);
-          const globalLayout = res1.data?.data;
-          applyLayout(globalLayout ? (normalizeGlobalLayout?.(globalLayout) ?? globalLayout) : defaultLayout);
-        });
+        return loadDefaultLayout().then((next) => applyLayout(next));
       })
       .catch(() => {
         setInitializationError(true);
@@ -212,7 +219,8 @@ export function useGridLayoutConfig(cubes: any, biz: string, type: string, defau
       });
   }
 
-  function commitLayout(nextLayout: Layout) {
+  function commitLayout(incoming: Layout) {
+    const nextLayout = ensureRequiredItems(incoming);
     controlledLayoutRef.current = nextLayout;
     setLayout(nextLayout);
     if (savingRef.current) {
@@ -236,7 +244,7 @@ export function useGridLayoutConfig(cubes: any, biz: string, type: string, defau
     if (initializingRef.current) return;
     if (skipInitialLayoutChangeRef.current) {
       skipInitialLayoutChangeRef.current = false;
-      setLayout(nextLayout);
+      setLayout(ensureRequiredItems(nextLayout));
       return;
     }
 
@@ -259,17 +267,41 @@ export function useGridLayoutConfig(cubes: any, biz: string, type: string, defau
   }
 
   function handleDel(id: string) {
+    if (cubes[id]?.requiredInLayout) return;
     setLayout(layout.filter((i) => i.i !== id));
+  }
+
+  async function loadDefaultLayout(): Promise<Layout> {
+    const res = await configApi.getOneGlobal(biz, type);
+    if (res.status !== Fa.RES_CODE.OK) throw new Error(res.message);
+    const globalLayout = res.data?.data;
+    return globalLayout ? (normalizeGlobalLayout?.(globalLayout) ?? globalLayout) : defaultLayout;
+  }
+
+  function handleRestoreDefault() {
+    Modal.confirm({
+      title: '恢复默认布局？',
+      content: '将替换并自动保存你的当前布局，不影响其他用户。',
+      okText: '恢复默认',
+      cancelText: '取消',
+      onOk: async () => {
+        try {
+          commitLayout(await loadDefaultLayout());
+        } catch {
+          message.error('获取默认布局失败，请稍后重试');
+        }
+      },
+    });
   }
 
   function handleClearLayout() {
     Modal.confirm({
       title: '确认清空当前布局？',
-      content: '当前页面的全部组件将被移除并立即保存，不影响其他页面。',
+      content: requiredItems.length ? '将保留必选组件，移除其他组件并立即保存。' : '当前页面的全部组件将被移除并立即保存，不影响其他页面。',
       okText: '确认清空',
       okButtonProps: { danger: true },
       cancelText: '取消',
-      onOk: () => onLayoutChange([]),
+      onOk: () => onLayoutChange(layout.filter((item) => cubes[item.i]?.requiredInLayout)),
     });
   }
 
@@ -341,6 +373,7 @@ export function useGridLayoutConfig(cubes: any, biz: string, type: string, defau
     retryLayout,
     handleAdd,
     handleDel,
+    handleRestoreDefault,
     handleClearLayout,
     handleSaveCurAsDefault,
     handleClearAllUserConfig,

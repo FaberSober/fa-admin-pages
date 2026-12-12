@@ -45,8 +45,8 @@ export interface FolderTreeProps<T, Id extends string | number = number> {
   draggable?: boolean;
 }
 
-function collectKeys(nodes: FolderTreeNode<string | number>[]): Key[] {
-  return nodes.flatMap((node) => [node.id, ...collectKeys(node.children || [])]);
+function collectBranchKeys(nodes: FolderTreeNode<string | number>[]): Key[] {
+  return nodes.flatMap((node) => (node.children?.length ? [node.id, ...collectBranchKeys(node.children)] : []));
 }
 
 /** 通用目录树：固定入口 + 目录树 + 悬停操作 + 拖拽排序。 */
@@ -73,16 +73,20 @@ export default function FolderTree<T, Id extends string | number = number>({
   const [expandedKeys, setExpandedKeys] = useState<Key[]>([]);
   const [moving, setMoving] = useState(false);
   const expandedInit = useRef(false);
+  const branchKeys = useMemo(() => collectBranchKeys(nodes), [nodes]);
+  const expandedSet = new Set(expandedKeys);
+  const allExpanded = branchKeys.length > 0 && branchKeys.every((key) => expandedSet.has(key));
+  const toggleLabel = allExpanded ? '全部折叠' : '全部展开';
 
   // 数据首次到达时默认展开全部
   useEffect(() => {
     if (expandedInit.current || nodes.length === 0) return;
     expandedInit.current = true;
-    setExpandedKeys(collectKeys(nodes));
-  }, [nodes]);
+    setExpandedKeys(branchKeys);
+  }, [nodes, branchKeys]);
 
   const isPinnedValue = pinned.some((item) => item.value === value);
-  const hasBranches = nodes.some((node) => Boolean(node.children?.length));
+  const hasBranches = branchKeys.length > 0;
 
   type DataNode = Omit<TreeDataNode, 'key' | 'children'> & { key: Id; children: DataNode[] };
   const treeData = useMemo(() => {
@@ -172,11 +176,15 @@ export default function FolderTree<T, Id extends string | number = number>({
                 <Tooltip title="刷新">
                   <Button type="text" size="small" aria-label="刷新" icon={<ReloadOutlined />} loading={loading} onClick={reload} />
                 </Tooltip>
-                <Tooltip title="全部折叠">
-                  <Button type="text" size="small" aria-label="全部折叠" icon={<MinusSquareOutlined />} onClick={() => setExpandedKeys([])} />
-                </Tooltip>
-                <Tooltip title="全部展开">
-                  <Button type="text" size="small" aria-label="全部展开" icon={<PlusSquareOutlined />} onClick={() => setExpandedKeys(collectKeys(nodes))} />
+                <Tooltip title={toggleLabel}>
+                  <Button
+                    type="text"
+                    size="small"
+                    aria-label={toggleLabel}
+                    disabled={!hasBranches}
+                    icon={allExpanded ? <MinusSquareOutlined /> : <PlusSquareOutlined />}
+                    onClick={() => setExpandedKeys(allExpanded ? [] : branchKeys)}
+                  />
                 </Tooltip>
               </>
             )}

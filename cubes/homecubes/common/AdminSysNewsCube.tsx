@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Admin } from '@features/fa-admin-pages/types';
 import { fileSaveApi, sysNewsApi } from '@features/fa-admin-pages/services';
 import { Carousel } from 'antd';
@@ -50,6 +50,15 @@ export function AdminSysNewsCube() {
 }
 
 AdminSysNewsCube.displayName = 'AdminSysNewsCube'; // 必须与方法名称一致
+AdminSysNewsCube.libraryIcon = (
+  <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="#488cff" opacity=".16" />
+    <path d="M9 11h18v12a2 2 0 0 1-2 2H9z" fill="#4175dd" />
+    <path d="M5 7h18v16q0 2 2 2H8a3 3 0 0 1-3-3z" fill="#75b6ff" />
+    <path d="M9 11h10M9 21h10m-3-7h3m-3 3h3" stroke="white" strokeWidth="1.6" strokeLinecap="round" />
+    <rect x="8" y="13" width="6" height="5" rx="1" fill="#205fc6" />
+  </svg>
+);
 AdminSysNewsCube.title = '新闻';
 AdminSysNewsCube.description = '展示系统新闻轮播图片列表';
 AdminSysNewsCube.showTitle = false; // 是否展示Card的Title

@@ -7,6 +7,68 @@ html[data-fa-druid-dark] {
     color: var(--fa-text-color);
   }
 
+  .navbar .navbar-inner,
+  .navbar .nav > li > a,
+  .navbar .brand,
+  .footer {
+    background: var(--fa-bg-color1);
+    border-color: var(--fa-border-color);
+    color: var(--fa-text-color);
+    text-shadow: none;
+    box-shadow: none;
+  }
+
+  .navbar .nav > .active > a,
+  .navbar .nav > li > a:is(:hover, :focus),
+  .dropdown-menu li > a:is(:hover, :focus) {
+    background: var(--fa-bg-color2);
+    color: var(--fa-text-color-selected);
+    box-shadow: none;
+  }
+
+  .nav-tabs {
+    border-bottom-color: var(--fa-border-color);
+  }
+
+  .nav-tabs > li > a:is(:hover, :focus) {
+    background: var(--fa-bg-color1);
+    border-color: var(--fa-border-color);
+  }
+
+  .nav-tabs > .active > a,
+  .nav-tabs > .active > a:is(:hover, :focus) {
+    background: var(--fa-bg-color2);
+    border-color: var(--fa-border-color);
+    border-bottom-color: var(--fa-bg-color2);
+    color: var(--fa-text-color-selected);
+  }
+
+  .nav-tabs > li > a:focus-visible {
+    outline: 2px solid var(--fa-text-color-selected);
+    outline-offset: -2px;
+  }
+
+  .table td,
+  .striped {
+    background: var(--fa-bg-color1);
+  }
+
+  .table td.td_lable,
+  .table th,
+  :is(#dataTable, #dataTable1, #dataTable2) th,
+  .modal-footer,
+  pre,
+  code {
+    background: var(--fa-bg-color2);
+    color: var(--fa-text-color);
+    border-color: var(--fa-border-color);
+    box-shadow: none;
+  }
+
+  :is(#dataTable, #dataTable1, #dataTable2) th > a {
+    color: var(--fa-text-color-selected);
+  }
+
   .container > .content,
   .well,
   .modal,

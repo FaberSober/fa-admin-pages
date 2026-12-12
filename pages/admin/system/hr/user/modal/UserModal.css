@@ -1,62 +1,173 @@
-.user-form {
-  min-height: 100%;
+.user-form-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  code {
+    max-width: 20ch;
+    overflow: hidden;
+    padding: 3px 8px;
+    border: 1px solid var(--fa-border-color);
+    border-radius: 6px;
+    background: var(--fa-bg-color1);
+    color: var(--fa-subtitle-color);
+    font: 13px var(--s-font-family-mono, monospace);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.user-form.ant-form {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: clamp(280px, 25%, 340px) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(max-content, 1fr);
+  overflow: auto;
+  background: var(--fa-bg-color);
+  color: var(--fa-text-color);
+
+  h3, h4 {
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+.user-form-sidebar,
+.user-form-shell {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+.user-form-sidebar {
+  padding-inline: 18px;
+  background: var(--fa-bg-grey);
+  border-inline-end: 1px solid var(--fa-border-color);
+  overflow-wrap: anywhere;
+}
+
+.user-form-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 0;
+  color: var(--fa-subtitle-color);
+  text-align: center;
+
+  strong {
+    font-size: 17px;
+    color: var(--fa-text-color);
+  }
+
+  .ant-tag {
+    margin: 0;
+    border-radius: 12px;
+  }
+}
+
+.user-form-tags {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.user-form-audit {
+  padding-block: 20px;
+  border-top: 1px solid var(--fa-border-color);
+
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 12px 8px;
+    margin: 0;
+    color: var(--fa-subtitle-color);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+    color: var(--fa-text-color);
+    font: 13px/1.6 var(--s-font-family-mono, monospace);
+  }
 }
 
 .user-form-shell {
-  width: min(100%, 1320px);
-  margin: 0 auto;
-  padding-bottom: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
+  section {
+    min-width: 0;
+    padding: 20px 24px;
+  }
 
-.user-form-section {
-  padding: 20px 24px 8px;
-}
+  section + section {
+    border-top: 1px solid var(--fa-border-color);
+  }
 
-.user-form-section-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--fa-border-color);
-}
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
 
-.user-form-section-hint {
-  margin-top: 4px;
-  color: var(--fa-subtitle-color);
-  font-size: 12px;
-}
-
-.user-form-loading-hint {
-  margin-bottom: 16px;
+  header span,
+  small {
+    display: block;
+    color: var(--fa-subtitle-color);
+    font-size: 12px;
+  }
 }
 
 .user-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 24px;
-}
+  gap: 14px 24px;
 
-.user-form-grid .ant-form-item {
-  margin-bottom: 16px;
-}
-
-@media (max-width: 1000px) {
-  .user-form-section {
-    padding: 16px 12px 4px;
+  .ant-form-item {
+    min-width: 0;
+    margin: 0;
   }
 
+  .ant-form-item .ant-form-item-label {
+    padding-bottom: 5px;
+  }
+}
+
+.user-form-wide {
+  grid-column: 1 / -1;
+}
+
+.user-form-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--fa-border-color);
+  border-radius: 6px;
+  background: var(--fa-bg-grey);
+}
+
+@container (max-width: 840px) {
+  .user-form.ant-form,
+  .user-form-sidebar,
+  .user-form-shell {
+    display: block;
+  }
+
+  .user-form-title code {
+    display: none;
+  }
+}
+
+@container (max-width: 560px) {
   .user-form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-}
 
-@media (max-width: 640px) {
-  .user-form-section-header {
-    flex-direction: column;
+  .user-form-shell section {
+    padding: 16px 12px;
   }
 }

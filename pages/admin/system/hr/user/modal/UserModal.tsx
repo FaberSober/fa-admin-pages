@@ -5,7 +5,7 @@ import RbacRoleSelect from '@features/fa-admin-pages/components/helper/RbacRoleS
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
 import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/UserLayoutContext';
 import { userApi as api, rbacUserRoleApi } from '@features/fa-admin-pages/services';
-import { Alert, Button, Form, Input, message, Switch } from 'antd';
+import { Alert, Button, Form, Input, message, Switch, Tag } from 'antd';
 import { get } from 'lodash';
 import { useContext, useRef, useState } from 'react';
 import useBus from 'use-bus';
@@ -23,6 +23,7 @@ interface UserModalProps extends CommonModalProps<Admin.User> {
  */
 export default function UserModal({ children, title, record, fetchFinish, addBtn, editBtn, defaultDepartmentId }: UserModalProps) {
   const [form] = Form.useForm();
+  const [departmentName, setDepartmentName] = useState<string>();
   const [open, setOpen] = useState(false);
   const [rolesLoading, setRolesLoading] = useState(false);
   const roleRequestId = useRef(0);
@@ -76,6 +77,7 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
     }
 
     form.resetFields();
+    setDepartmentName(record?.departmentName);
     form.setFieldsValue({ ...values, roleIds });
     setOpen(true);
   }
@@ -165,7 +167,11 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
 
   return (
     <FaFullContentModal
-      title={title}
+      title={record ? (
+        <span className="user-form-title">
+          编辑用户信息 <code title={record.username}>@{record.username}</code>
+        </span>
+      ) : title}
       triggerDom={triggerDom}
       open={open}
       onOpenChange={handleOpenChange}
@@ -176,94 +182,109 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
       }}
       onCancel={() => form.resetFields()}
     >
-      <Form form={form} onFinish={onFinish} className="user-form" {...FaUtils.formItemFullLayout}>
+      <Form form={form} onFinish={onFinish} className="user-form" layout="vertical">
+        <aside className="user-form-sidebar">
+          <div className="user-form-profile">
+            <Form.Item name="img" noStyle>
+              <UploadImgLocal aria-label="上传头像" />
+            </Form.Item>
+            <Form.Item noStyle shouldUpdate>
+              {() => (
+                <>
+                  <strong>{form.getFieldValue('name') || '未填写姓名'}</strong>
+                  {departmentName && <span>{departmentName}</span>}
+                  <div className="user-form-tags">
+                    {form.getFieldValue('status') ? <Tag color="success">账户有效</Tag> : <Tag>账户停用</Tag>}
+                    {record?.superAdmin && <Tag color="blue">超级管理员</Tag>}
+                  </div>
+                </>
+              )}
+            </Form.Item>
+          </div>
+          {record && (
+            <section className="user-form-audit">
+              <h4>账号审计信息</h4>
+              <dl>
+                <dt>用户 ID</dt><dd>{record.id}</dd>
+                <dt>最后在线</dt><dd>{record.lastOnlineTime || '-'}</dd>
+                <dt>创建时间</dt><dd>{record.crtTime || '-'}</dd>
+                <dt>更新时间</dt><dd>{record.updTime || '-'}</dd>
+              </dl>
+            </section>
+          )}
+        </aside>
         <div className="user-form-shell">
-          <section className="user-form-section fa-card">
-            <div className="user-form-section-header">
-              <div>
-                <div className="fa-h3">基础资料</div>
-                <div className="user-form-section-hint">用于标识用户及其所属组织，带 * 的字段为必填项</div>
-              </div>
-            </div>
-
+          <section>
+            <header>
+              <h3>基础资料</h3>
+              <span>带 * 为必填项</span>
+            </header>
             <div className="user-form-grid">
-              <Form.Item name="departmentId" label="部门" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout}>
-                <DepartmentCascade />
+              <Form.Item name="departmentId" label="所属部门" rules={[{ required: true }]}>
+                <DepartmentCascade onChange={(_, __, ___, path) => setDepartmentName(path.map((dept) => dept.name).join(' / '))} />
               </Form.Item>
-              <Form.Item name="name" label="姓名" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout}>
+              <Form.Item name="name" label="姓名" rules={[{ required: true }]}>
                 <Input placeholder="请输入姓名" />
               </Form.Item>
-              <Form.Item name="tel" label="手机号" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout}>
+              <Form.Item name="tel" label="手机号" rules={[{ required: true }]}>
                 <Input placeholder="请输入手机号，手机号不可重复" />
               </Form.Item>
-              <Form.Item name="workStatus" label="工作状态" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout}>
+              <Form.Item name="workStatus" label="工作状态" rules={[{ required: true }]}>
                 <DictEnumApiSelector enumName="UserWorkStatusEnum" />
               </Form.Item>
             </div>
           </section>
-
-          <section className="user-form-section fa-card">
-            <div className="user-form-section-header">
-              <div>
-                <div className="fa-h3">账号与权限</div>
-                <div className="user-form-section-hint">控制登录账号、角色和后台访问能力</div>
-              </div>
-            </div>
-
-            {rolesLoading && <Alert className="user-form-loading-hint" type="info" showIcon title="正在加载角色权限，完成后才能提交表单" />}
-
+          <section>
+            <h3>账号与权限</h3>
+            {rolesLoading && <Alert type="info" showIcon title="正在加载角色权限，完成后才能提交表单" />}
             <div className="user-form-grid">
-              <Form.Item name="username" label="账户" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout}>
+              <Form.Item name="username" label="登录账号" rules={[{ required: true }]}>
                 <Input placeholder="请输入账户，账户不可重复" />
               </Form.Item>
-              {record === undefined && (
-                <Form.Item name="password" label="密码" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout}>
+              {!record && (
+                <Form.Item name="password" label="密码" rules={[{ required: true }]}>
                   <Input.Password placeholder="请输入密码" />
                 </Form.Item>
               )}
-              <Form.Item name="roleIds" label="角色" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout}>
+              <Form.Item name="roleIds" label="所属角色" className={!record ? 'user-form-wide' : undefined} rules={[{ required: true }]}>
                 <RbacRoleSelect mode="multiple" />
               </Form.Item>
-              <Form.Item name="status" label="账户有效" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout} valuePropName="checked">
-                <Switch
-                  checkedChildren="有效"
-                  unCheckedChildren="禁止"
-                  disabled={record?.superAdmin === true}
-                  title={record?.superAdmin === true ? '超级管理员账户必须保持有效' : undefined}
-                />
-              </Form.Item>
-              <Form.Item name="adminEnabled" label="后台访问" rules={[{ required: true }]} {...FaUtils.formItemHalfLayout} valuePropName="checked">
-                <Switch checkedChildren="允许" unCheckedChildren="禁止" />
-              </Form.Item>
-            </div>
-          </section>
-
-          <section className="user-form-section fa-card">
-            <div className="user-form-section-header">
-              <div>
-                <div className="fa-h3">补充资料</div>
-                <div className="user-form-section-hint">完善联系和展示信息，可按需填写</div>
+              <div className="user-form-toggle">
+                <div>
+                  账户有效
+                  <small>{record?.superAdmin ? '超级管理员账户必须保持有效' : '关闭后该账户将无法登录系统'}</small>
+                </div>
+                <Form.Item name="status" rules={[{ required: true }]} valuePropName="checked" noStyle>
+                  <Switch aria-label="账户有效" disabled={record?.superAdmin === true} />
+                </Form.Item>
+              </div>
+              <div className="user-form-toggle">
+                <div>
+                  后台访问权限
+                  <small>允许登录管理后台</small>
+                </div>
+                <Form.Item name="adminEnabled" rules={[{ required: true }]} valuePropName="checked" noStyle>
+                  <Switch aria-label="后台访问权限" />
+                </Form.Item>
               </div>
             </div>
-
+          </section>
+          <section>
+            <h3>补充资料</h3>
             <div className="user-form-grid">
-              <Form.Item name="email" label="邮箱" {...FaUtils.formItemHalfLayout}>
+              <Form.Item name="email" label="电子邮箱">
                 <Input placeholder="请输入邮箱" />
               </Form.Item>
-              <Form.Item name="sex" label="性别" {...FaUtils.formItemHalfLayout}>
+              <Form.Item name="sex" label="性别">
                 <DictEnumApiRadio enumName="SexEnum" />
               </Form.Item>
-              <Form.Item name="post" label="职务" {...FaUtils.formItemHalfLayout}>
+              <Form.Item name="post" label="职务">
                 <Input placeholder="请输入职务" />
               </Form.Item>
-              <Form.Item name="img" label="头像" {...FaUtils.formItemHalfLayout}>
-                <UploadImgLocal />
+              <Form.Item name="description" label="备注" className="user-form-wide">
+                <Input.TextArea placeholder="请输入备注信息" autoSize={{ minRows: 3, maxRows: 8 }} />
               </Form.Item>
             </div>
-
-            <Form.Item name="description" label="备注" {...FaUtils.formItemFullLayout}>
-              <Input.TextArea autoSize />
-            </Form.Item>
           </section>
         </div>
       </Form>

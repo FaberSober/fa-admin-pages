@@ -1,13 +1,13 @@
-import { TableActionButton, type Fa, FaUtils, useApiLoading } from '@fa/ui';
+import { type Fa, FaFullContentModal, FaUtils, useApiLoading } from '@fa/ui';
 import { PermissionPanel } from '@features/fa-admin-pages/components';
 import { rbacMenuApi, rbacRoleMenuApi, tenantPermissionApi } from '@features/fa-admin-pages/services';
-import { Button, Drawer, type DrawerProps } from 'antd';
-import { cloneElement, isValidElement, type Key, type ReactElement, useState } from 'react';
+import { type Key, type ReactElement, useState } from 'react';
 import type { Rbac } from '@/types';
+import './RbacRoleMenuModal.css';
 
-export interface RbacRoleMenuDrawerProps extends DrawerProps {
+interface RbacRoleMenuModalProps {
   record: Rbac.RbacRole;
-  success?: () => void;
+  children: ReactElement;
 }
 
 function filterMenuTree(tree: Fa.TreeNode<Rbac.RbacMenu>[], allowedMenuIds: Set<string>): Fa.TreeNode<Rbac.RbacMenu>[] {
@@ -18,17 +18,15 @@ function filterMenuTree(tree: Fa.TreeNode<Rbac.RbacMenu>[], allowedMenuIds: Set<
   });
 }
 
-/**
- * BASE-角色表实体新增、编辑弹框
- */
-export default function RbacRoleMenuDrawer({ children, record, ...props }: RbacRoleMenuDrawerProps) {
-  const [tree, setTree] = useState<Fa.TreeNode<Rbac.RbacMenu>[]>([]);
+export default function RbacRoleMenuModal({ children, record }: RbacRoleMenuModalProps) {
+  const [tree, setTree] = useState<Fa.TreeNode<Rbac.RbacMenu>[]>();
   const [checkedMenuIds, setCheckedMenuIds] = useState<number[]>([]); // 选中的菜单ID
   const [allowedMenuIds, setAllowedMenuIds] = useState<Set<string>>();
 
   const [open, setOpen] = useState(false);
 
   async function refreshData() {
+    setTree(undefined);
     const isTenantRole = record.type === 3 || Boolean(record.tenantId);
     const [menuRes, roleMenuRes, tenantPermissionRes] = await Promise.all([
       rbacMenuApi.getTree({ query: { status: true }, sorter: 'scope ASC' }),
@@ -54,19 +52,6 @@ export default function RbacRoleMenuDrawer({ children, record, ...props }: RbacR
       });
   }
 
-  async function showModal() {
-    setOpen(true);
-    await refreshData();
-  }
-
-  const triggerDom = isValidElement(children) ? (
-    cloneElement(children as ReactElement<{ onClick?: () => void }>, { onClick: () => void showModal() })
-  ) : (
-    <TableActionButton onClick={() => void showModal()}>
-      {children}
-    </TableActionButton>
-  );
-
   const loadingKeys = [rbacRoleMenuApi.getUrl('updateRoleMenu'), rbacRoleMenuApi.getUrl(`getRoleMenu/${record.id}`)];
   loadingKeys.push(rbacMenuApi.getUrl('getTree'));
   if ((record.type === 3 || record.tenantId) && record.tenantId) {
@@ -74,30 +59,29 @@ export default function RbacRoleMenuDrawer({ children, record, ...props }: RbacR
   }
   const loading = useApiLoading(loadingKeys);
   return (
-    <span>
-      {triggerDom}
-      <Drawer
-        title="角色权限设置"
-        open={open}
-        onClose={() => setOpen(false)}
-        defaultSize={1200}
-        resizable
-        extra={
-          <Button size="small" type="primary" onClick={handleSave} loading={loading}>
-            更新
-          </Button>
-        }
-        {...props}
-      >
+    <FaFullContentModal
+      title={`角色权限设置 · ${record.name}`}
+      triggerDom={children}
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (nextOpen) void refreshData();
+      }}
+      okText="更新"
+      showOk={tree !== undefined}
+      confirmLoading={loading}
+      onOk={handleSave}
+    >
+      <div className="role-permissions">
         <PermissionPanel
-          tree={tree}
+          tree={tree ?? []}
           requiredMenuIds={[]}
           checkedMenuIds={checkedMenuIds}
           selectableMenuIds={allowedMenuIds ? [...allowedMenuIds] : undefined}
           loading={loading}
           onCheckedMenuIdsChange={(keys: Key[]) => setCheckedMenuIds(keys.map(Number))}
         />
-      </Drawer>
-    </span>
+      </div>
+    </FaFullContentModal>
   );
 }
