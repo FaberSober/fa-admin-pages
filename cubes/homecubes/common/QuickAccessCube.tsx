@@ -98,7 +98,6 @@ export function QuickAccessCube() {
       <div className="quick-access-heading">
         <AppstoreOutlined />
         <strong>常用模块入口</strong>
-        <span>{ids.length} 个已固定</span>
         <Button type="text" size="small" icon={<SettingOutlined />} aria-label="管理常用模块" onClick={() => setEditing(true)} />
       </div>
       {ids.length ? (

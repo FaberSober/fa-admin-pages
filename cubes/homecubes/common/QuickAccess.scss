@@ -15,10 +15,8 @@
     background: var(--fa-bg-color1);
     font-size: 13px;
 
-    > span:nth-child(3) {
+    > button {
       margin-left: auto;
-      font-size: 12px;
-      color: var(--fa-subtitle-color);
     }
   }
 
@@ -71,11 +69,6 @@
     @container (max-width: 340px) {
       grid-template-columns: repeat(auto-fit, minmax(min(86px, 100%), 1fr));
     }
-  }
-
-  @container (max-width: 210px) {
-    &-heading > span:nth-child(3) { display: none; }
-    &-heading button { margin-left: auto; }
   }
 }
 
