@@ -37,6 +37,15 @@ function normalizeLegacyGlobalLayout(layout: Layout): Layout {
   return isLegacyDefault ? layout.map((item) => ({ ...item, x: (item.x * 3) / 2, w: (item.w * 3) / 2 })) : layout;
 }
 
+function normalizeQuickAccessHeight(layout: Layout): Layout {
+  const quickAccess = layout.find((item) => item.i === 'QuickAccessCube');
+  const activity = layout.find((item) => item.i === 'ApiActivityHeatmapCube');
+  if (!quickAccess || !activity || quickAccess.y !== activity.y || quickAccess.x !== activity.x + activity.w
+    || quickAccess.h !== 9 || activity.h !== 8) return layout;
+
+  return layout.map((item) => item === quickAccess ? { ...item, h: activity.h } : item);
+}
+
 /**
  * 工作台
  * @author xu.pengfei
@@ -64,7 +73,7 @@ export default function Desktop() {
     handleClearLayout,
     handleSaveCurAsDefault,
     handleClearAllUserConfig,
-  } = FaGridLayoutUtils.useGridLayoutConfig(cubes, biz, type, [...defaultLayout], normalizeLegacyGlobalLayout);
+  } = FaGridLayoutUtils.useGridLayoutConfig(cubes, biz, type, [...defaultLayout], normalizeLegacyGlobalLayout, normalizeQuickAccessHeight);
 
   const { allLayout } = FaGridLayoutUtils.useAllLayout(cubes as any);
   const [editing, setEditing] = useState(false);

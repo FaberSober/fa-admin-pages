@@ -4,6 +4,8 @@
   display: flex;
   flex-direction: column;
   overflow: auto;
+
+  .activity-scroll { overflow-x: hidden; }
 }
 
 .activity-toolbar, .activity-summary, .activity-legend, .activity-actions {
@@ -18,6 +20,7 @@
   padding: 4px 8px;
   font-size: 13px;
   strong { margin-right: auto; }
+  > .activity-legend { margin-left: 0; }
 }
 
 .activity-map {
@@ -29,7 +32,9 @@
   min-height: 0;
   color: var(--fa-subtitle-color);
   font-size: 13px;
+}
 
+.activity-map, .activity-legend {
   .level-0 { background: var(--ant-color-fill-secondary); }
   .level-1 { background: color-mix(in srgb, #798afc 32%, var(--fa-bg-color)); }
   .level-2 { background: color-mix(in srgb, #7789fa 58%, var(--fa-bg-color)); }

@@ -25,7 +25,7 @@
     min-height: 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-rows: minmax(64px, 1fr);
+    grid-auto-rows: minmax(56px, 1fr);
     gap: 8px;
     padding: 10px;
     overflow: auto;
@@ -46,7 +46,6 @@
       font-weight: 500;
 
       > :first-child {
-        font-size: 18px;
         color: var(--fa-color-info-emphasis);
       }
 
@@ -104,6 +103,14 @@
   }
 }
 
+.quick-access-pinned-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
 .quick-access-row {
   display: flex;
   align-items: center;
@@ -123,5 +130,77 @@
     padding: 4px;
   }
 
-  > button:last-child { margin-left: auto; }
+  > .quick-access-color {
+    margin-inline-start: auto;
+    color: var(--fa-color-info-emphasis);
+  }
+}
+
+.quick-access-icon-mask {
+  display: inline-block;
+  flex: none;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.quick-access-palette {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+
+  button[aria-pressed='true'] { border-color: var(--primary-color); }
+}
+
+.quick-access-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.quick-access-preset {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  > span:first-child { margin-right: auto; padding-right: 16px; }
+}
+
+:root {
+  --quick-access-blue: #326ac5;
+  --quick-access-sky: #147eaf;
+  --quick-access-cyan: #078295;
+  --quick-access-teal: #087e72;
+  --quick-access-green: #168457;
+  --quick-access-sage: #537e62;
+  --quick-access-olive: #737e31;
+  --quick-access-gold: #a57614;
+  --quick-access-amber: #bb6218;
+  --quick-access-coral: #c55442;
+  --quick-access-red: #c73e50;
+  --quick-access-rose: #ba4277;
+  --quick-access-plum: #a247a0;
+  --quick-access-violet: #8051c0;
+  --quick-access-indigo: #575cc4;
+  --quick-access-slate: #60748c;
+}
+
+[data-theme='dark'] {
+  --quick-access-blue: #80b4fa;
+  --quick-access-sky: #74cdf8;
+  --quick-access-cyan: #58d1df;
+  --quick-access-teal: #54cbbb;
+  --quick-access-green: #69d49f;
+  --quick-access-sage: #9dc7a8;
+  --quick-access-olive: #bdd47c;
+  --quick-access-gold: #eac46c;
+  --quick-access-amber: #f9aa62;
+  --quick-access-coral: #ff927e;
+  --quick-access-red: #fa7e8c;
+  --quick-access-rose: #f58bb5;
+  --quick-access-plum: #df95df;
+  --quick-access-violet: #c2a1ff;
+  --quick-access-indigo: #a2a8ff;
+  --quick-access-slate: #a3b7cf;
 }

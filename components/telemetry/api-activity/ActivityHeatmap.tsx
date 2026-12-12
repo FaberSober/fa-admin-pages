@@ -5,10 +5,19 @@ import { type CSSProperties, useEffect, useMemo, useRef } from 'react';
 import { activityGrid } from './activityGrid';
 import './activity.scss';
 
-export default function ActivityHeatmap({ range, days, onDay }: {
+export function ActivityLegend() {
+  return (
+    <span className="activity-legend">
+      少{[0, 1, 2, 3, 4].map((level) => <i key={level} className={'level-' + level} aria-hidden="true" />)}多
+    </span>
+  );
+}
+
+export default function ActivityHeatmap({ range, days, onDay, showSummary = true }: {
   range: ActivityRange;
   days: ActivityDay[];
   onDay?: (date: string) => void;
+  showSummary?: boolean;
 }) {
   const { cells, streak, total, weeks } = useMemo(() => activityGrid(range, days), [range, days]);
   const scroll = useRef<HTMLDivElement>(null);
@@ -20,11 +29,11 @@ export default function ActivityHeatmap({ range, days, onDay }: {
 
   return (
     <div className="activity-map">
-      <div className="activity-summary">
+      {showSummary && <div className="activity-summary">
         <span>累计调用 <b>{total.toLocaleString()}</b> 次</span>
         <span>连续活跃 <b>{streak}</b> 天</span>
-        <span className="activity-legend">少{[0, 1, 2, 3, 4].map((n) => <i key={n} className={'level-' + n} />)}多</span>
-      </div>
+        <ActivityLegend />
+      </div>}
       <div className="activity-scroll" ref={scroll} onScroll={hide}>
         <div className="activity-grid" style={{ '--weeks': weeks, gridTemplateColumns: '18px repeat(' + weeks + ', minmax(10px, 1fr))', minWidth: 22 + weeks * 14 } as CSSProperties}>
           {['一', '', '三', '', '五', '', '日'].map((name, i) => name && <span key={name} style={{ gridColumn: 1, gridRow: i + 2 }}>{name}</span>)}

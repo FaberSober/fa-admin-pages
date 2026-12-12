@@ -107,7 +107,7 @@ export function createDefaultLayout(cubes: CubeItem[], ids: Array<string | numbe
   }, []);
 }
 
-export function useGridLayoutConfig(cubes: any, biz: string, type: string, defaultLayout: LayoutItem[], normalizeGlobalLayout?: (layout: Layout) => Layout) {
+export function useGridLayoutConfig(cubes: any, biz: string, type: string, defaultLayout: LayoutItem[], normalizeGlobalLayout?: (layout: Layout) => Layout, normalizeLoadedLayout?: (layout: Layout) => Layout) {
   const loading = useApiLoading([configApi.getUrl('save'), configApi.getUrl('update')]);
 
   const [config, setConfig] = useState<Admin.Config<LayoutItem[]>>();
@@ -134,7 +134,7 @@ export function useGridLayoutConfig(cubes: any, biz: string, type: string, defau
   }
 
   function applyLayout(incoming: Layout, nextConfig?: Admin.Config<LayoutItem[]>) {
-    const nextLayout = ensureRequiredItems(incoming);
+    const nextLayout = ensureRequiredItems(normalizeLoadedLayout?.(incoming) ?? incoming);
     skipInitialLayoutChangeRef.current = nextLayout.length > 0;
     configRef.current = nextConfig;
     setConfig(nextConfig);

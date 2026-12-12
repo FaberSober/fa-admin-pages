@@ -79,6 +79,13 @@
       cursor: grabbing;
     }
 
+    &.react-grid-placeholder {
+      border-color: var(--primary-color);
+      background: var(--fa-primary-selection-bg);
+      opacity: 1;
+      pointer-events: none;
+    }
+
     > .react-resizable-handle {
       background: none;
 
