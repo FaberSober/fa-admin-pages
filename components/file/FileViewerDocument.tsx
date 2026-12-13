@@ -2,6 +2,7 @@ import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/User
 import officeRenderers from '@file-viewer/preset-office';
 import FileViewer, { type FileViewerProps } from '@file-viewer/react';
 import { useCallback, useContext, useMemo, useState } from 'react';
+import './FileViewerDocument.css';
 
 export interface FileViewerDocumentProps {
   filename: string;
@@ -47,7 +48,7 @@ export default function FileViewerDocument({ filename, size, type, url, watermar
 
   return (
     <div className="fa-full" style={{ minHeight: 0 }}>
-      <FileViewer {...viewerProps} />
+      <FileViewer {...viewerProps} className={type === 'docx' ? 'fa-file-viewer-docx' : undefined} />
     </div>
   );
 }

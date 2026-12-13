@@ -21,6 +21,7 @@ import FileSaveModal from './modal/FileSaveModal';
 import FileSaveView from './cube/FileSaveView';
 import FileSaveIcon from '@features/fa-admin-pages/components/file/FileSaveIcon';
 import { useState } from 'react';
+import FilePreviewModal from '@features/fa-admin-pages/components/file/FilePreviewModal';
 
 const serviceName = '附件管理';
 const biz = 'base_file_save';
@@ -50,17 +51,21 @@ export default function FileSaveList() {
       {
         ...BaseTableUtils.genSimpleSorterColumn('文件存储地址', 'url', undefined, sorter),
         ellipsis: { showTitle: false },
-        render: (url: string, record: Admin.FileSave) => FaUtils.isImg(record.ext) || record.contentType?.startsWith('image/') ? (
-          <Button type="link" className="fa-word-ellipse" title={url}
-            style={{ display: 'block', width: '100%', textAlign: 'start', paddingInline: 0 }}
-            onClick={() => setPreviewFile(record)}>
-            {url}
-          </Button>
-        ) : (
-          <a className="fa-word-ellipse" style={{ display: 'block' }} target="_blank" rel="noreferrer" href={api.genLocalGetFile(record.id)} title={url}>
-            {url}
-          </a>
-        ),
+        render: (url: string, record: Admin.FileSave) => {
+          const ext = (record.ext || FaUtils.getExtension(record.originalFilename)).replace(/^\./, '');
+          const contentType = record.contentType?.toLowerCase();
+          const isImage = FaUtils.isImg(ext) || contentType?.startsWith('image/');
+          const trigger = (
+            <Button type="link" className="fa-word-ellipse" title={url}
+              style={{ display: 'block', width: '100%', textAlign: 'start', paddingInline: 0 }}
+              onClick={isImage ? () => setPreviewFile(record) : undefined}>
+              {url}
+            </Button>
+          );
+          return isImage ? trigger : (
+            <FilePreviewModal fileId={record.id} title={record.originalFilename} footer={null} trigger={trigger} />
+          );
+        },
       },
       {
         ...BaseTableUtils.genSimpleSorterColumn('文件大小', 'size', 100, sorter),

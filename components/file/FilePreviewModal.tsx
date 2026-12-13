@@ -61,7 +61,7 @@ export default function FilePreviewModal({
         width={width}
         centered={modalProps.centered ?? false}
         style={{ top: '5vh', paddingBottom: 0, ...modalProps.style }}
-        bodyStyle={{ height: 'calc(90vh - 140px)', padding: 0, ...bodyStyle }}
+        bodyStyle={{ height: 'calc(90vh - 140px)', padding: 0, overflow: 'hidden', ...bodyStyle }}
         onCancel={(event) => {
           updateOpen(false);
           onCancel?.(event);
