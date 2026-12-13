@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { TableActionButton, BaseTinyMCE, type CommonModalProps, FaFullContentModal, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
+import { TableActionButton, BaseTiptap, type CommonModalProps, FaFullContentModal, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
 import { sysNewsApi as api } from '@features/fa-admin-pages/services';
 import { Button, DatePicker, Form, Input } from 'antd';
 import { get } from 'lodash';
@@ -100,9 +100,7 @@ export default function SysNewsModal({ children, title, record, fetchFinish, add
             <DatePicker showTime placeholder="请输入发布时间" />
           </Form.Item>
           <Form.Item name="content" label="内容" rules={[{ required: false }]} {...FaUtils.formItemFullLayout}>
-            <div className="sys-news-editor-frame">
-              <BaseTinyMCE editorInit={{ height: 300 }} style={{ width: '100%', height: 300 }} />
-            </div>
+            <BaseTiptap mode="simple" className="sys-news-editor-frame" style={{ width: '100%', height: 360 }} />
           </Form.Item>
         </Form>
       </div>

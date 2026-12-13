@@ -1,5 +1,5 @@
 import { PlusOutlined } from '@ant-design/icons';
-import { TableActionButton, type Admin, BaseBoolRadio, BaseTinyMCE, type CommonModalProps, FaFullContentModal, FaUtils, useApiLoading } from '@fa/ui';
+import { TableActionButton, type Admin, BaseBoolRadio, BaseTiptap, type CommonModalProps, FaFullContentModal, FaUtils, useApiLoading } from '@fa/ui';
 import { noticeApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input } from 'antd';
 import { get } from 'lodash';
@@ -109,7 +109,7 @@ export default function NoticeModal({ children, title, record, fetchFinish, addB
               <Input maxLength={50} />
             </Form.Item>
             <Form.Item name="content" label="内容" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
-              <BaseTinyMCE style={{ height: 500 }} />
+              <BaseTiptap mode="simple" style={{ height: 460 }} />
             </Form.Item>
             <Form.Item name="status" label="是否有效" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
               <BaseBoolRadio />
