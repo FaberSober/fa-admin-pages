@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Select, Tag, type SelectProps } from 'antd';
+import { type FaberTable, TableTextCell } from '@fa/ui';
 import type { Admin } from '@features/fa-admin-pages/types';
 import { telemetryAppApi } from '@features/fa-admin-pages/services';
 
@@ -84,4 +85,25 @@ export function TelemetryAppName({ appId }: { appId: number }) {
   const app = apps.find(item => item.id === appId);
   const label = app ? `${app.appName}（${app.appCode}）` : `应用 #${appId}`;
   return <span title={`${label}\n应用 ID：${appId}`}>{label}</span>;
+}
+
+export function useTelemetryAppColumns<T extends { appId: number }>(): FaberTable.ColumnsProp<T>[] {
+  const { apps } = useApps();
+  const appsById = useMemo(() => new Map(apps.map((app) => [app.id, app])), [apps]);
+  return [
+    {
+      title: '应用名称',
+      dataIndex: 'appId',
+      width: 120,
+      tcChecked: true,
+      render: (_, { appId }) => <TableTextCell value={appsById.get(appId)?.appName ?? `应用 #${appId}`} />,
+    },
+    {
+      title: '应用编码',
+      dataIndex: 'appCode',
+      width: 120,
+      tcChecked: true,
+      render: (_, { appId }) => <TableTextCell value={appsById.get(appId)?.appCode} />,
+    },
+  ];
 }

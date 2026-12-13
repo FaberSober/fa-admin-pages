@@ -1,8 +1,9 @@
-import { TelemetryAppProvider, TelemetryAppSelect, TelemetryAppName, clientTypes, environments, eventTypes, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
+import { TelemetryAppProvider, TelemetryAppSelect, useTelemetryAppColumns, TelemetryAppName, clientTypes, environments, eventTypes, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
 import { SearchOutlined } from '@ant-design/icons';
-import { Button, Descriptions, Form, Input, Select, Space } from 'antd';
+import { Button, Descriptions, Form, Input, Select } from 'antd';
 import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, type FaberTable, useTableQueryParams } from '@fa/ui';
 import type { Admin } from '@/types';
+import { SearchGrid } from '@features/fa-admin-pages/components';
 import { telemetryStatEventApi as api } from '@features/fa-admin-pages/services';
 import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
@@ -14,12 +15,13 @@ export default function TelemetryStatEventList() {
 
 function TelemetryStatEventListContent() {
   const [form] = Form.useForm();
+  const appColumns = useTelemetryAppColumns<Admin.StatEvent>();
   const { queryParams, setFormValues, handleTableChange, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.StatEvent>(api.page, {}, serviceName);
   const { sorter } = queryParams;
   const columns: FaberTable.ColumnsProp<Admin.StatEvent>[] = [
     BaseTableUtils.genIdColumn('ID', 'id', 70, sorter),
-    { ...BaseTableUtils.genSimpleSorterColumn('应用', 'appId', 200, sorter), render: (_, record) => <TelemetryAppName appId={record.appId} /> },
+    ...appColumns,
     { ...BaseTableUtils.genSimpleSorterColumn('客户端', 'clientType', 110, sorter), render: (_, record) => telemetryLabel(clientTypes, record.clientType) },
     { ...BaseTableUtils.genSimpleSorterColumn('事件类型', 'eventType', 110, sorter), render: (_, record) => telemetryLabel(eventTypes, record.eventType) },
     BaseTableUtils.genEllipsisSorterColumn('事件编码', 'eventCode', 220, sorter),
@@ -42,20 +44,30 @@ function TelemetryStatEventListContent() {
     <CompactSystemList
       title={serviceName}
       query={
-        <Form form={form} layout="inline" colon={false} className="fa-system-list-query" onFinish={setFormValues}>
-          <Form.Item name="appId" label="应用"><TelemetryAppSelect /></Form.Item>
-          <Form.Item name="clientType" label="客户端"><Select allowClear options={clientTypes} /></Form.Item>
+        <SearchGrid
+          form={form}
+          layout="inline"
+          labelCol={{}}
+          colon={false}
+          className="fa-system-list-query"
+          style={{ flex: '1 1 640px', minHeight: 0 }}
+          onFinish={() => setFormValues(form.getFieldsValue(true))}
+          btns={
+            <>
+              <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
+              <Button onClick={() => { form.resetFields(); setFormValues({}); }}>重置</Button>
+            </>
+          }
+        >
+          <Form.Item name="appId" label="应用"><TelemetryAppSelect style={{ width: 200 }} /></Form.Item>
+          <Form.Item name="clientType" label="客户端"><Select allowClear placeholder="全部客户端" options={clientTypes} /></Form.Item>
+          <Form.Item name="eventType" label="事件类型"><Select allowClear placeholder="全部事件类型" options={eventTypes} /></Form.Item>
           <Form.Item name="environment" label="环境"><Select allowClear placeholder="全部环境" options={environments} /></Form.Item>
           <Form.Item name="release" label="版本"><Input allowClear /></Form.Item>
-          <Form.Item name="eventType" label="事件类型"><Select allowClear options={eventTypes} /></Form.Item>
           <Form.Item name="eventCode" label="事件编码"><Input allowClear /></Form.Item>
           <Form.Item name="userId" label="用户"><Input allowClear /></Form.Item>
           <Form.Item name="sessionId" label="会话"><Input allowClear /></Form.Item>
-          <Space>
-            <Button type="primary" htmlType="submit" loading={loading} icon={<SearchOutlined />}>查询</Button>
-            <Button onClick={() => { form.resetFields(); setFormValues({}); }}>重置</Button>
-          </Space>
-        </Form>
+        </SearchGrid>
       }
     >
       <BaseBizTable

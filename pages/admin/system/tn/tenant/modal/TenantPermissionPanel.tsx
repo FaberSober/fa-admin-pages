@@ -6,6 +6,7 @@ import type { Key as ReactKey, ReactNode } from 'react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import type { Rbac } from '@/types';
 import './TenantPermissionPanel.css';
+import './PermissionPanelLayout.css';
 
 type MenuNode = Fa.TreeNode<Rbac.RbacMenu>;
 type MenuKey = string;
@@ -430,7 +431,7 @@ export default function TenantPermissionPanel({
   }
 
   return (
-    <Spin spinning={loading} className="tenant-permission-panel__spin">
+    <Spin spinning={loading} className="tenant-permission-panel__spin" wrapperClassName="permission-panel-layout">
       <div className="tenant-permission-panel">
         <div className="tenant-permission-panel__toolbar">
           <div className="tenant-permission-panel__toolbar-summary">

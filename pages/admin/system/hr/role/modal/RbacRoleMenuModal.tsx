@@ -3,7 +3,6 @@ import { PermissionPanel } from '@features/fa-admin-pages/components';
 import { rbacMenuApi, rbacRoleMenuApi, tenantPermissionApi } from '@features/fa-admin-pages/services';
 import { type Key, type ReactElement, useState } from 'react';
 import type { Rbac } from '@/types';
-import './RbacRoleMenuModal.css';
 
 interface RbacRoleMenuModalProps {
   record: Rbac.RbacRole;
@@ -72,16 +71,14 @@ export default function RbacRoleMenuModal({ children, record }: RbacRoleMenuModa
       confirmLoading={loading}
       onOk={handleSave}
     >
-      <div className="role-permissions">
-        <PermissionPanel
-          tree={tree ?? []}
-          requiredMenuIds={[]}
-          checkedMenuIds={checkedMenuIds}
-          selectableMenuIds={allowedMenuIds ? [...allowedMenuIds] : undefined}
-          loading={loading}
-          onCheckedMenuIdsChange={(keys: Key[]) => setCheckedMenuIds(keys.map(Number))}
-        />
-      </div>
+      <PermissionPanel
+        tree={tree ?? []}
+        requiredMenuIds={[]}
+        checkedMenuIds={checkedMenuIds}
+        selectableMenuIds={allowedMenuIds ? [...allowedMenuIds] : undefined}
+        loading={loading}
+        onCheckedMenuIdsChange={(keys: Key[]) => setCheckedMenuIds(keys.map(Number))}
+      />
     </FaFullContentModal>
   );
 }

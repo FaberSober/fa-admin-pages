@@ -5,7 +5,7 @@ import { tenantApi as api, rbacMenuApi, tenantPermissionApi } from '@features/fa
 import { Button, DatePicker, Form, Input, InputNumber, Spin } from 'antd';
 import { get } from 'lodash';
 import type { Key } from 'react';
-import { useContext, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 import type { Rbac, Tn } from '@/types';
 import './TenantModal.css';
 import TenantPermissionPanel from './TenantPermissionPanel';
@@ -14,6 +14,7 @@ const serviceName = '租户';
 
 export default function TenantModal({ children, title, record, fetchFinish, addBtn, editBtn }: CommonModalProps<Tn.Tenant>) {
   const [form] = Form.useForm();
+  const permissionsTitleId = useId();
   const [open, setOpen] = useState(false);
   const [menuTree, setMenuTree] = useState<Fa.TreeNode<Rbac.RbacMenu>[]>([]);
   const [requiredMenuIds, setRequiredMenuIds] = useState<Key[]>([]);
@@ -189,15 +190,13 @@ export default function TenantModal({ children, title, record, fetchFinish, addB
             </section>
 
             {systemConfig.tenantEnabled && (
-              <section className="tenant-form-section fa-card">
-                <div className="tenant-form-section-header">
-                  <div>
-                    <div className="fa-h3">租户权限范围</div>
-                    <div className="tenant-form-section-hint">
-                      {record ? '修改后将同步该租户管理员的权限范围' : '所选权限将作为该租户管理员的初始权限范围，创建后仍可继续调整'}
-                    </div>
+              <section aria-labelledby={permissionsTitleId}>
+                <header className="tenant-form-permissions-header">
+                  <div className="fa-h3" id={permissionsTitleId}>租户权限范围</div>
+                  <div className="tenant-form-section-hint">
+                    {record ? '修改后将同步该租户管理员的权限范围' : '所选权限将作为该租户管理员的初始权限范围，创建后仍可继续调整'}
                   </div>
-                </div>
+                </header>
 
                 <TenantPermissionPanel
                   tree={menuTree}

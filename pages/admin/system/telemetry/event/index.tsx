@@ -1,4 +1,4 @@
-import { TelemetryAppProvider, TelemetryAppSelect, TelemetryAppName, clientTypes, environments, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
+import { TelemetryAppProvider, TelemetryAppSelect, useTelemetryAppColumns, clientTypes, environments, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Select, Space } from 'antd';
 import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, type FaberTable, useTableQueryParams } from '@fa/ui';
@@ -16,16 +16,13 @@ export default function TelemetryErrorEventList() {
 
 function TelemetryErrorEventListContent() {
   const [form] = Form.useForm();
+  const appColumns = useTelemetryAppColumns<Admin.ClientErrorEvent>();
   const { queryParams, setFormValues, handleTableChange, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.ClientErrorEvent>(api.page, {}, serviceName);
   const { sorter } = queryParams;
   const columns: FaberTable.ColumnsProp<Admin.ClientErrorEvent>[] = [
     BaseTableUtils.genIdColumn('ID', 'id', 70, sorter),
-    {
-      ...BaseTableUtils.genSimpleSorterColumn('应用', 'appId', 200, sorter),
-      ellipsis: { showTitle: false },
-      render: (_, record) => <TelemetryAppName appId={record.appId} />,
-    },
+    ...appColumns,
     { ...BaseTableUtils.genSimpleSorterColumn('客户端', 'clientType', 110, sorter), render: (_, record) => telemetryLabel(clientTypes, record.clientType) },
     BaseTableUtils.genSimpleSorterColumn('Issue ID', 'issueId', 90, sorter),
     BaseTableUtils.genSimpleSorterColumn('异常类型', 'errorType', 140, sorter),
@@ -61,7 +58,7 @@ function TelemetryErrorEventListContent() {
           colon={false}
           labelCol={{}}
           className="fa-system-list-query"
-          style={{ display: 'flex', flex: '1 1 0', flexWrap: 'nowrap', justifyContent: 'safe flex-end', minHeight: 0, overflowX: 'auto' }}
+          style={{ flex: '1 1 640px', minHeight: 0 }}
           onFinish={() => setFormValues(form.getFieldsValue(true))}
           btns={
             <>
