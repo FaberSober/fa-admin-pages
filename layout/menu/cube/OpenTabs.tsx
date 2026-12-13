@@ -1,8 +1,9 @@
+import type { FaIconValue } from '@features/fa-admin-pages/components/icons/FaIconDisplay';
 import { CloseOutlined, DesktopOutlined, DownOutlined, FileOutlined, FullscreenExitOutlined, FullscreenOutlined, LeftOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons';
 import { closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
+import RbacMenuIcon from '@features/fa-admin-pages/components/icons/RbacMenuIcon';
 import { Popover } from 'antd';
 import { type MouseEvent, useContext, useEffect, useRef, useState } from 'react';
 import { Menu, useContextMenu } from 'react-contexify';
@@ -12,14 +13,14 @@ import { reorderOpenTabs } from '../tabPolicy';
 import OpenTabsMenu from './OpenTabsMenu';
 import './OpenTabs.scss';
 
-type MenuTab = OpenTabsItem & { iconSvg?: string | null };
+type MenuTab = OpenTabsItem & { iconConfig?: FaIconValue | null };
 
 function TabIcon({ item, home = false }: { item: MenuTab; home?: boolean }) {
   const icon = typeof item.icon === 'string' ? item.icon : undefined;
   return (
     <span className="fa-tab-menu-item-icon" aria-hidden="true">
-      {icon || item.iconSvg
-        ? <FaIconPro icon={icon} iconSvg={item.iconSvg} fontSize={14} />
+      {icon || item.iconConfig
+        ? <RbacMenuIcon menu={{ icon, iconConfig: item.iconConfig }} size={14} />
         : item.icon ?? (home ? <DesktopOutlined /> : <FileOutlined />)}
     </span>
   );
@@ -97,7 +98,7 @@ export default function OpenTabs() {
   const activeKey = curTab?.key;
   const tabs: MenuTab[] = openTabs.map((item) => {
     const menu = menuList.find((entry) => entry.id === item.key);
-    return menu ? { ...item, icon: menu.icon || item.icon, iconSvg: menu.iconSvg } : item;
+    return menu ? { ...item, icon: menu.icon || (typeof item.icon === 'string' ? undefined : item.icon), iconConfig: menu.iconConfig } : item;
   });
   const homeTab = tabs.find((item) => item.key === homeTabKey);
   const pinnedTabs = tabs.filter((item) => item.pinned && item.key !== homeTabKey);

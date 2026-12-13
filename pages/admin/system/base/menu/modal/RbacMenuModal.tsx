@@ -1,3 +1,4 @@
+import { menuIconValue } from '@features/fa-admin-pages/components/icons/RbacMenuIcon';
 import { BaseBoolRadio, type CommonModalProps, DictEnumApiRadio, DragModal, Fa, FaEnums, FaUtils, useApiLoading } from '@fa/ui';
 import FaIconPicker from '@features/fa-admin-pages/components/icons/FaIconPicker';
 import IconSelect from '@features/fa-admin-pages/components/icons/IconSelect';
@@ -73,11 +74,14 @@ export default function RbacMenuModal({
   /** 提交表单 */
   function onFinish(fieldsValue: any) {
     const formLevel = fieldsValue.level as FaEnums.RbacMenuLevelEnum;
+    const selected = fieldsValue.iconConfig;
+    const keepLegacy = !record?.iconConfig && selected?.type === 'builtin'
+      && selected.value === record?.icon && !selected.color;
     const values = {
       ...fieldsValue,
       ...(isWeb && formLevel !== FaEnums.RbacMenuLevelEnum.BUTTON && {
-        icon: fieldsValue.icon?.type === 'builtin' ? fieldsValue.icon.value : '',
-        iconSvg: fieldsValue.icon?.type === 'svg' ? fieldsValue.icon.value : '',
+        icon: keepLegacy ? record?.icon : '',
+        iconConfig: keepLegacy ? null : selected ?? null,
       }),
       scope,
       parentId: formLevel === FaEnums.RbacMenuLevelEnum.APP ? Fa.Constant.TREE_SUPER_ROOT_ID : fieldsValue.parentId,
@@ -95,9 +99,8 @@ export default function RbacMenuModal({
       parentId: get(record, 'parentId', parentId),
       name: get(record, 'name'),
       level: get(record, 'level', FaEnums.RbacMenuLevelEnum.MENU),
-      icon: !isWeb ? record?.icon : record?.iconSvg
-        ? { type: 'svg', value: record.iconSvg }
-        : record?.icon ? { type: 'builtin', value: record.icon } : null,
+      icon: record?.icon,
+      iconConfig: isWeb ? menuIconValue(record) : undefined,
       status: get(record, 'status', true),
       tenantRequired: get(record, 'tenantRequired', false),
       linkType: get(record, 'linkType', FaEnums.RbacLinkTypeEnum.INNER),
@@ -186,8 +189,8 @@ export default function RbacMenuModal({
               <RbacMenuCascader
                 showRoot={false}
                 childLevel={level}
-                onChangeWithItem={(_: any, raw: Rbac.RbacMenu | undefined) => {
-                  if (!isButton) {
+                onChangeWithItem={(_, raw) => {
+                  if (!isButton && !Array.isArray(raw)) {
                     form.setFieldValue('linkUrl', raw ? raw.linkUrl : '');
                   }
                 }}
@@ -230,8 +233,8 @@ export default function RbacMenuModal({
 
           {!isButton && (
             isWeb ? (
-              <Form.Item name="icon" label="图标标识">
-                <FaIconPicker types={['builtin', 'svg']} allowColor={false} />
+              <Form.Item name="iconConfig" label="图标">
+                <FaIconPicker />
               </Form.Item>
             ) : (
               <Form.Item name="icon" label="图标标识">

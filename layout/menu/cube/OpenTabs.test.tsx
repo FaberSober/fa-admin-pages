@@ -5,7 +5,7 @@ import MenuLayoutContext, { type OpenTabsItem } from '../context/MenuLayoutConte
 import OpenTabs from './OpenTabs';
 import OpenTabsMenu from './OpenTabsMenu';
 
-vi.mock('@features/fa-admin-pages/components/icons/FaIconPro', () => ({ default: () => <span /> }));
+vi.mock('@features/fa-admin-pages/components/icons/RbacMenuIcon', () => ({ default: () => <span /> }));
 
 const home: OpenTabsItem = { key: 'home', name: '工作台', path: '/admin/home/desktop', pinned: true, closeable: false };
 const monitor: OpenTabsItem = { key: 'monitor', name: '监控页', path: '/admin/home/monitor' };

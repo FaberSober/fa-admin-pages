@@ -1,3 +1,4 @@
+import RbacMenuIcon from '@features/fa-admin-pages/components/icons/RbacMenuIcon';
 import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseOutlined, SearchOutlined } from '@ant-design/icons';
@@ -152,10 +153,9 @@ export default function MenuSearch() {
                         onMouseEnter={() => setActiveIndex(idx)}
                         onClick={() => handleSelect(menu)}
                       >
-                        <SearchOutlined
-                          className="menu-search-modal__item-icon"
-                          style={isActive ? { color: 'rgba(255,255,255,0.8)' } : undefined}
-                        />
+                        <span className="menu-search-modal__item-icon" style={isActive ? { color: '#fff' } : undefined}>
+                          {menu.iconConfig || menu.icon ? <RbacMenuIcon menu={menu} /> : <SearchOutlined />}
+                        </span>
                         <span
                           className="menu-search-modal__item-name"
                           style={isActive ? { color: '#fff' } : undefined}

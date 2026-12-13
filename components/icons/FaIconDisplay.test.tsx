@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import RbacMenuIcon, { menuIconValue } from './RbacMenuIcon';
 import FaIconDisplay from './FaIconDisplay';
 import { readIconImage } from './iconFile';
 
@@ -9,6 +10,15 @@ vi.mock('../../services/base/admin/fileSave', () => ({
 vi.mock('@fa/icons', () => ({ FaIcon: () => null }));
 
 describe('通用图标', () => {
+  it('菜单优先展示配置，兼容旧标识，图片不受快捷入口颜色影响', () => {
+    const menu = { icon: 'mdi:home', iconConfig: { type: 'image' as const, value: '123' } };
+    expect(menuIconValue({ icon: menu.icon })).toEqual({ type: 'builtin', value: menu.icon });
+    expect(menuIconValue({ icon: '', iconConfig: null })).toBeNull();
+    const markup = renderToStaticMarkup(<RbacMenuIcon menu={menu} color="#123456" />);
+    expect(markup).toContain('/file/123');
+    expect(markup).not.toContain('#123456');
+  });
+
   it('清空后不显示图标', () => {
     expect(renderToStaticMarkup(<FaIconDisplay value={null} />)).toBe('');
   });

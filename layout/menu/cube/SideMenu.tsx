@@ -3,7 +3,7 @@ import { ConfigProvider, Menu, type MenuProps, type ThemeConfig } from 'antd';
 import { type Fa, FaEnums, treeUtils } from '@fa/ui';
 import { useContext, useState } from 'react';
 import type { Rbac } from '@/types';
-import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
+import RbacMenuIcon from '@features/fa-admin-pages/components/icons/RbacMenuIcon';
 import MenuLayoutContext from '../context/MenuLayoutContext';
 import './SideMenu.scss';
 
@@ -35,9 +35,9 @@ function buildMenuItems(nodes: Fa.TreeNode<Rbac.RbacMenu>[] | undefined, selecte
         key: id,
         label: name,
         disabled,
-        icon: sourceData.icon || sourceData.iconSvg ? (
+        icon: sourceData.icon || sourceData.iconConfig ? (
           <span className="fa-side-menu-icon">
-            <FaIconPro icon={sourceData.icon} iconSvg={sourceData.iconSvg} />
+            <RbacMenuIcon menu={sourceData} />
           </span>
         ) : undefined,
       };

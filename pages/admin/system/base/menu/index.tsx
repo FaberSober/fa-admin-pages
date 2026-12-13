@@ -16,7 +16,7 @@ import {
   UploadOutlined,
 } from '@ant-design/icons';
 import { TableActionButton, BaseTree, Fa, FaEnums, FaUtils, useApiLoading, useDelete } from '@fa/ui';
-import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
+import RbacMenuIcon from '@features/fa-admin-pages/components/icons/RbacMenuIcon';
 import { rbacMenuApi } from '@features/fa-admin-pages/services';
 import { Alert, Button, Checkbox, Dropdown, Input, Modal, message, Segmented, Select, Space, Table, Tag, Tooltip, Upload } from 'antd';
 import type { CSSProperties, Key } from 'react';
@@ -1103,8 +1103,8 @@ export default function Menu() {
                     )}
                   </div>
                   <div className="fa-menu-item__icon fa-flex-center">
-                    {item.sourceData.icon || item.sourceData.iconSvg
-                      ? <FaIconPro icon={item.sourceData.icon} iconSvg={item.sourceData.iconSvg} />
+                    {item.sourceData.icon || item.sourceData.iconConfig
+                      ? <RbacMenuIcon menu={item.sourceData} />
                       : <span className="fa-menu-item__placeholder">—</span>}
                   </div>
                   <span className="fa-menu-item__id" title={item.sourceData.id}>

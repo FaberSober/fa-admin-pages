@@ -1,5 +1,5 @@
-import { SearchOutlined } from '@ant-design/icons';
-import { Button, Form, Input, Space } from 'antd';
+import { DownloadOutlined, SearchOutlined } from '@ant-design/icons';
+import { Button, Form, Image, Input, Space } from 'antd';
 import {
   CompactSystemList,
   compactSystemColumns,
@@ -20,6 +20,7 @@ import type { Admin } from '@/types';
 import FileSaveModal from './modal/FileSaveModal';
 import FileSaveView from './cube/FileSaveView';
 import FileSaveIcon from '@features/fa-admin-pages/components/file/FileSaveIcon';
+import { useState } from 'react';
 
 const serviceName = '附件管理';
 const biz = 'base_file_save';
@@ -29,6 +30,8 @@ const biz = 'base_file_save';
  */
 export default function FileSaveList() {
   const [form] = Form.useForm();
+  const [previewFile, setPreviewFile] = useState<Admin.FileSave>();
+  const previewUrl = previewFile ? api.genLocalGetFile(previewFile.id) : undefined;
 
   const { queryParams, setFormValues, handleTableChange, setSceneId, setConditionList, fetchPageList, loading, list, paginationProps } =
     useTableQueryParams<Admin.FileSave>(api.page, { sorter: { field: 'crtTime', order: 'descend' } }, serviceName);
@@ -41,14 +44,20 @@ export default function FileSaveList() {
     const columns = [
       BaseTableUtils.genIdColumn('ID', 'id', 280, sorter, false),
       {
-        ...BaseTableUtils.genSimpleSorterColumn('原始文件名', 'originalFilename', undefined, sorter),
+        ...BaseTableUtils.genSimpleSorterColumn('原始文件名', 'originalFilename', 300, sorter),
         render: (_, r) => <FileSaveIcon file={r} width={25} style={{ columnGap: 8 }} />,
       },
       {
         ...BaseTableUtils.genSimpleSorterColumn('文件存储地址', 'url', undefined, sorter),
         ellipsis: { showTitle: false },
-        render: (url: string) => (
-          <a className="fa-word-ellipse" style={{ display: 'block' }} target="_blank" href={url} title={url}>
+        render: (url: string, record: Admin.FileSave) => FaUtils.isImg(record.ext) || record.contentType?.startsWith('image/') ? (
+          <Button type="link" className="fa-word-ellipse" title={url}
+            style={{ display: 'block', width: '100%', textAlign: 'start', paddingInline: 0 }}
+            onClick={() => setPreviewFile(record)}>
+            {url}
+          </Button>
+        ) : (
+          <a className="fa-word-ellipse" style={{ display: 'block' }} target="_blank" rel="noreferrer" href={api.genLocalGetFile(record.id)} title={url}>
             {url}
           </a>
         ),
@@ -139,6 +148,20 @@ export default function FileSaveList() {
         batchDelete={(ids) => api.removeBatchByIds(ids)}
         onSceneChange={(v) => setSceneId(v)}
         onConditionChange={(cL) => setConditionList(cL)}
+      />
+      <Image.PreviewGroup
+        items={previewUrl && previewFile ? [{ src: previewUrl, alt: previewFile.originalFilename }] : []}
+        preview={{
+          open: !!previewFile,
+          onOpenChange: (open) => { if (!open) setPreviewFile(undefined); },
+          actionsRender: (actions) => (
+            <Space>
+              {actions}
+              <Button type="text" icon={<DownloadOutlined />} href={previewUrl} target="_blank"
+                rel="noreferrer" aria-label="下载图片" title="下载图片" style={{ color: 'inherit' }} />
+            </Space>
+          ),
+        }}
       />
     </CompactSystemList>
   );

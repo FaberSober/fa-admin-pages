@@ -3,7 +3,7 @@ import { FaEnums } from '@fa/ui';
 import clsx from 'clsx';
 import MenuLayoutContext from '../context/MenuLayoutContext';
 import './MenuAppHorizontal.scss';
-import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
+import RbacMenuIcon from '@features/fa-admin-pages/components/icons/RbacMenuIcon';
 
 /**
  * 顶部水平的菜单
@@ -27,9 +27,9 @@ export default function MenuAppHorizontal() {
             className={clsx('fa-menu-top-item', isActive && 'fa-menu-top-item-active')}
             onClick={() => setMenuSelAppId(bl.id)}
           >
-            {(bl.sourceData.icon || bl.sourceData.iconSvg) && (
+            {(bl.sourceData.icon || bl.sourceData.iconConfig) && (
               <span className="fa-menu-top-item-icon" aria-hidden="true">
-                <FaIconPro icon={bl.sourceData.icon} iconSvg={bl.sourceData.iconSvg} fontSize={16} />
+                <RbacMenuIcon menu={bl.sourceData} />
               </span>
             )}
             <span className="fa-menu-top-item-text">{bl.name}</span>
