@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Segmented, Space, message } from 'antd';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   TableActionButton,
   BaseBizTable,
   BaseDrawer,
@@ -13,7 +15,6 @@ import {
 } from '@fa/ui';
 import type { Admin } from '@/types';
 import { telemetryIssueApi as api } from '@features/fa-admin-pages/services';
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import IssueView from './cube/IssueView';
 
 const serviceName = '异常 Issue';

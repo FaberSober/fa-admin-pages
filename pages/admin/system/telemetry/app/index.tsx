@@ -1,10 +1,9 @@
 import { clientTypes, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Select, Space } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useTableQueryParams } from '@fa/ui';
 import { telemetryAppApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import TelemetryAppModal from './modal/TelemetryAppModal';
 
 const serviceName = 'Telemetry 应用';

@@ -1,5 +1,7 @@
 import { EditOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   TableActionButton,
   AuthDelBtn,
   BaseBizTable,
@@ -18,7 +20,6 @@ import { Avatar, Badge, Button, Form, Input, Space, Typography } from 'antd';
 import { get } from 'lodash';
 import { useEffect } from 'react';
 import { type Admin, FaEnums } from '@/types';
-import CompactSystemList, { compactSystemColumns } from '../../../base/CompactSystemList';
 import UserImportModal from '../modal/UserImportModal';
 import UserModal from '../modal/UserModal';
 import UserAdminAccessCol from './cube/UserAdminAccessCol';

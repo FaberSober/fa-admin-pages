@@ -1,5 +1,5 @@
 import { ReloadOutlined } from '@ant-design/icons';
-import { TableActionButton, BaseBizTable, BaseTableUtils, type Fa, type FaberTable, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, TableActionButton, BaseBizTable, BaseTableUtils, type Fa, type FaberTable, useTableQueryParams } from '@fa/ui';
 import useAutoRefresh from '@features/fa-admin-pages/hooks/useAutoRefresh';
 import { remoteClientApi } from '@features/fa-admin-pages/services';
 import type { RemoteClient } from '@features/fa-admin-pages/types';
@@ -7,7 +7,6 @@ import { Button, Tag } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useState } from 'react';
 import RemoteLogViewer from './components/RemoteLogViewer';
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import CompactSystemListHelp from '../../base/CompactSystemListHelp';
 
 const formatTime = (value: number | string | null | undefined) => {

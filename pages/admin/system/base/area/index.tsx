@@ -1,6 +1,8 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   TableActionButton,
   AuthDelBtn,
   BaseBizTable,
@@ -15,7 +17,6 @@ import {
 import type { Admin } from '@/types';
 import { areaApi } from '@features/fa-admin-pages/services';
 import AreaModal from './modal/AreaModal';
-import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '';
 const biz = 'base_area';

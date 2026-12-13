@@ -1,9 +1,8 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseTableUtils, clearForm, type FaberTable, TableImage, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, AuthDelBtn, BaseBizTable, BaseBoolSelector, BaseTableUtils, clearForm, type FaberTable, TableImage, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { tenantApi } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Space } from 'antd';
 import type { Tn } from '@/types';
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import TenantModal from './modal/TenantModal';
 
 const serviceName = '租户管理';

@@ -3,6 +3,8 @@ import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   TableActionButton,
   AuthDelBtn,
   BaseBizTable,
@@ -19,7 +21,6 @@ import type { Admin } from '@/types';
 import { noticeApi } from '@features/fa-admin-pages/services';
 import NoticeModal from './modal/NoticeModal';
 import NoticeView from './cube/NoticeView';
-import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '通知与公告';
 const biz = 'base_notice.v1';

@@ -1,11 +1,10 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Image, Input, Space } from 'antd';
-import { TableActionButton, AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, TableActionButton, AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, useTableQueryParams } from '@fa/ui';
 import { fileSaveApi, sysNewsApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
 import SysNewsModal from './modal/SysNewsModal';
 import SysNewsView from './cube/SysNewsView';
-import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '系统新闻';
 const biz = 'base_sys_news';

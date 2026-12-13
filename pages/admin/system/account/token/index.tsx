@@ -1,11 +1,10 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { userTokenApi as api } from '@features/fa-admin-pages/services';
 import type { Admin } from '@/types';
 import UserTokenModal from './modal/UserTokenModal';
 
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const serviceName = '用户token';
 const biz = 'base_user_token';

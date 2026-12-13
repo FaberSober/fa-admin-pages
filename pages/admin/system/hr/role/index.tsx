@@ -1,11 +1,10 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { TableActionButton, AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, TableActionButton, AuthDelBtn, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useDelete, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/UserLayoutContext';
 import { rbacRoleApi } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, Space, Tag } from 'antd';
 import { useContext } from 'react';
 import type { Rbac } from '@/types';
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import RbacUserRoleList from './list/RbacUserRoleList';
 import RbacRoleMenuModal from './modal/RbacRoleMenuModal';
 import RbacRoleModal from './modal/RbacRoleModal';

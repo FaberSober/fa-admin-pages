@@ -1,6 +1,8 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Space } from 'antd';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   AuthDelBtn,
   BaseBizTable,
   BaseBoolSelector,
@@ -14,7 +16,6 @@ import {
 import type { Tn } from '@/types';
 import { tenantUserApi } from '@features/fa-admin-pages/services';
 import { AllUserSearchSelect, TenantSearchSelect } from '@features/fa-admin-pages/components/helper';
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 import TenantUserModal from './modal/TenantUserModal';
 
 const serviceName = '租户用户关联';

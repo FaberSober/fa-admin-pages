@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { SearchOutlined } from '@ant-design/icons';
 import { Badge, Button, Form, Input, Popconfirm, Select, Space, Splitter, Tag, Tooltip } from 'antd';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   AuthDelBtn,
   BaseBizTable,
   BaseDrawer,
@@ -26,7 +28,6 @@ import JobLogList from "./jobLog/JobLogList";
 import JobExecutionStatus from './JobExecutionStatus';
 import { formatJobAverage, formatJobCount, formatJobDuration, formatJobTotalDuration } from './jobStatistics';
 import './index.scss';
-import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '定时任务';
 const biz = 'base_job';

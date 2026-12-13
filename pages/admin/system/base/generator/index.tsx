@@ -1,10 +1,9 @@
 import { CodepenOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
-import { BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, useTableQueryParams } from '@fa/ui';
 import { generatorApi } from '@features/fa-admin-pages/services';
 import type { Generator } from '@/types';
 import GeneratorCodePreview from './cube/GeneratorCodePreview';
-import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '代码生成';
 const biz = 'generator';

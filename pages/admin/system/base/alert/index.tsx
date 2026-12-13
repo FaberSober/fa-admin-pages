@@ -1,6 +1,8 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   AuthDelBtn,
   BaseBizTable,
   BaseBoolSelector,
@@ -17,7 +19,6 @@ import type { Admin } from '@/types';
 import AlertModal from './modal/AlertModal';
 import AlertStatistic from "./cube/AlertStatistic";
 import {dispatch} from 'use-bus'
-import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '告警';
 const biz = 'base_alert';

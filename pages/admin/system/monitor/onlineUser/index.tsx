@@ -1,5 +1,7 @@
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   TableActionButton,
   BaseBizTable,
   BaseDrawer,
@@ -18,7 +20,6 @@ import dayjs from 'dayjs';
 import { useCallback, useRef, useState } from 'react';
 import OnlineUserSessionList from './components/OnlineUserSessionList';
 import CompactSystemListHelp from '../../base/CompactSystemListHelp';
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const formatTime = (value: number | string | null | undefined) => {
   if (value == null || value === '') return '-';

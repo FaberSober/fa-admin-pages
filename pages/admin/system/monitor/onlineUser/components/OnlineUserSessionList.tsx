@@ -1,5 +1,7 @@
 import { ReloadOutlined, SearchOutlined } from '@ant-design/icons';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   TableActionButton,
   BaseBizTable,
   BaseDrawer,
@@ -16,7 +18,6 @@ import type { OnlineUser } from '@features/fa-admin-pages/types';
 import { Button, Empty, Form, Input, Modal, Space, Table, type TableColumnsType, Tag, Tooltip } from 'antd';
 import dayjs from 'dayjs';
 import { useCallback, useRef, useState } from 'react';
-import CompactSystemList, { compactSystemColumns } from '../../../base/CompactSystemList';
 import CompactSystemListHelp from '../../../base/CompactSystemListHelp';
 
 const kickPermission = '/admin/system/monitor/onlineUser:kickout';

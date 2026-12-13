@@ -1,11 +1,10 @@
 import { TelemetryAppProvider, TelemetryAppSelect, useTelemetryAppColumns, TelemetryAppName, clientTypes, environments, eventTypes, telemetryLabel } from '@features/fa-admin-pages/components/telemetry';
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Form, Input, Select } from 'antd';
-import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, type FaberTable, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, type FaberTable, useTableQueryParams } from '@fa/ui';
 import type { Admin } from '@/types';
 import { SearchGrid } from '@features/fa-admin-pages/components';
 import { telemetryStatEventApi as api } from '@features/fa-admin-pages/services';
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const serviceName = 'Telemetry 业务事件';
 

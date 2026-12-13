@@ -1,6 +1,8 @@
 import type { Admin } from '@/types';
 import { SearchOutlined } from '@ant-design/icons';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   TableActionButton,
   BaseBizTable,
   BaseBoolSelector,
@@ -17,7 +19,6 @@ import { msgApi } from '@features/fa-admin-pages/services';
 import { Badge, Button, Form, Input, Modal, Space } from 'antd';
 import { useContext, useEffect } from 'react';
 
-import CompactSystemList, { compactSystemColumns } from '../../base/CompactSystemList';
 
 const serviceName = '消息';
 const biz = 'base_msg';

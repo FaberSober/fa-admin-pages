@@ -1,10 +1,9 @@
 import { SearchOutlined, UploadOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
-import { AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useDeleteByQuery, ExportExcelButton, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, AuthDelBtn, BaseBizTable, BaseTableUtils, clearForm, type FaberTable, useDelete, useDeleteByQuery, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import { CommonExcelUploadModal } from '@/components';
 import { dictDataApi as api } from '@/services';
 import type { Admin } from '@/types';
-import CompactSystemList, { compactSystemColumns } from '../../CompactSystemList';
 import DictDataModal from '../modal/DictDataModal';
 import DictDataIsDefaultSwitch from './DictDataIsDefaultSwitch';
 import DictDataValidSwitch from './DictDataValidSwitch';

@@ -1,10 +1,9 @@
 import { SearchOutlined } from '@ant-design/icons';
-import { TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, ExportExcelButton, useTableQueryParams } from '@fa/ui';
+import { CompactSystemList, compactSystemColumns, TableActionButton, BaseBizTable, BaseDrawer, BaseTableUtils, clearForm, type FaberTable, ExportExcelButton, useTableQueryParams } from '@fa/ui';
 import SystemUpdateLogView from '@features/fa-admin-pages/pages/admin/system/base/systemUpdateLog/cube/SystemUpdateLogView';
 import { systemUpdateLogApi as api } from '@features/fa-admin-pages/services';
 import { Button, Form, Input, InputNumber, Select, Space, Tag } from 'antd';
 import type { Admin } from '@/types';
-import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '系统版本更新日志';
 const biz = 'base_system_update_log';

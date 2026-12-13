@@ -1,6 +1,8 @@
 import { SearchOutlined } from '@ant-design/icons';
 import { Button, Form, Input, Space } from 'antd';
 import {
+  CompactSystemList,
+  compactSystemColumns,
   TableActionButton,
   AuthDelBtn,
   BaseBizTable,
@@ -18,7 +20,6 @@ import type { Admin } from '@/types';
 import FileSaveModal from './modal/FileSaveModal';
 import FileSaveView from './cube/FileSaveView';
 import FileSaveIcon from '@features/fa-admin-pages/components/file/FileSaveIcon';
-import CompactSystemList, { compactSystemColumns } from '../CompactSystemList';
 
 const serviceName = '附件管理';
 const biz = 'base_file_save';
@@ -84,7 +85,7 @@ export default function FileSaveList() {
             <AuthDelBtn showIcon={false} handleDelete={() => handleDelete(r.id)} />
           </Space>
         ),
-        width: 120,
+        width: 80,
         fixed: 'right',
         tcRequired: true,
         tcType: 'menu',
