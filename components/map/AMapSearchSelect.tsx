@@ -1,6 +1,8 @@
 import React, { type CSSProperties, useEffect, useState } from 'react';
-import { Map, Marker, MapTypeControl } from '@uiw/react-amap';
-import type { Fa } from '@/types';
+import AMapLayout from '@features/fa-admin-pages/layout/amap/AMapLayout';
+import { Map, Marker } from './NativeMap';
+import { theme } from 'antd';
+import type { Fa } from '@fa/ui';
 import useAMapGeocoder from './useAMapGeocoder';
 import AMapAutoComplete from './AMapAutoComplete';
 
@@ -14,7 +16,12 @@ export interface AMapSearchSelectProps {
  * @author xu.pengfei
  * @date 2023/4/21 15:08
  */
-export default function AMapSearchSelect({ onSelect, value, style }: AMapSearchSelectProps) {
+export default function AMapSearchSelect(props: AMapSearchSelectProps) {
+  return <AMapLayout><SearchSelect {...props} /></AMapLayout>;
+}
+
+function SearchSelect({ onSelect, value, style }: AMapSearchSelectProps) {
+  const { token } = theme.useToken();
   const [pos, setPos] = useState<Fa.LngLat>();
   const [address, setAddress] = useState<string>('');
 
@@ -37,17 +44,14 @@ export default function AMapSearchSelect({ onSelect, value, style }: AMapSearchS
 
   return (
     <div style={{ position: 'relative', ...style }}>
-      {/* @ts-ignore */}
       <Map
-        // style={{height: 200, width: 600}}
+        control="LB"
         onClick={(event) => {
-          console.log('点击事件！', event);
-          handleClickPos({ lng: event.lnglat.lng!, lat: event.lnglat.lat! });
+          handleClickPos({ lng: event.lnglat.lng, lat: event.lnglat.lat });
         }}
         center={pos ? [pos.lng, pos.lat] : undefined}
       >
-        <MapTypeControl />
-        {pos && <Marker position={new AMap.LngLat(pos.lng, pos.lat)} />}
+        {pos && <Marker position={[pos.lng, pos.lat]} />}
       </Map>
 
       <AMapAutoComplete
@@ -58,7 +62,7 @@ export default function AMapSearchSelect({ onSelect, value, style }: AMapSearchS
       />
 
       {address ? (
-        <div style={{ lineHeight: '24px', top: 0, left: 0, right: 200, position: 'absolute', padding: 4, backgroundColor: '#ddd' }}>{address}</div>
+        <div style={{ lineHeight: '24px', top: 0, left: 0, right: 200, position: 'absolute', padding: 4, backgroundColor: token.colorBgElevated, color: token.colorText }}>{address}</div>
       ) : null}
     </div>
   );

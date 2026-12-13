@@ -11,6 +11,7 @@ declare global {
   interface Window {
     /** 高德地图JS API */
     AMap: any;
+    _AMapSecurityConfig?: { securityJsCode: string };
     /** 高德地图UI组件库 */
     AMapUI: any;
     /** NEditor */

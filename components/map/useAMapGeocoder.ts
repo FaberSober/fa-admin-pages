@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
-import type { Fa } from '@/types';
+import { message } from 'antd';
+import { useRef } from 'react';
+import type { Fa } from '@fa/ui';
 
 type addressToPosCallback = (lnglat: Fa.LngLat) => void;
 type posToAddressCallback = (ret: { address: string }) => void;
@@ -14,21 +15,19 @@ export default function useAMapGeocoder(): {
 } {
   const geocoderRef = useRef<any>();
 
-  useEffect(() => {
-    AMap.plugin(['AMap.Geocoder'], () => {
-      const geocoder = new AMap.Geocoder({
-        // city 指定进行编码查询的城市，支持传入城市名、adcode 和 citycode
-        city: '全国',
-      });
-      geocoderRef.current = geocoder;
-    });
-  }, []);
+  function geocoder() {
+    if (!window.AMap?.Geocoder) {
+      message.warning('高德地图尚未就绪，无法解析地址');
+      return;
+    }
+    geocoderRef.current ??= new window.AMap.Geocoder({ city: '全国' });
+    return geocoderRef.current;
+  }
 
   function addressToPos(address: string, callback: addressToPosCallback) {
-    if (geocoderRef.current === undefined) return;
     if (address === undefined) return;
 
-    geocoderRef.current.getLocation(address, (status: any, result: any) => {
+    geocoder()?.getLocation(address, (status: any, result: any) => {
       if (status === 'complete' && result.info === 'OK') {
         // result中对应详细地理坐标信息
         if (result.geocodes[0]) {
@@ -40,11 +39,9 @@ export default function useAMapGeocoder(): {
   }
 
   function posToAddress(lnglat: Fa.LngLat, callback: posToAddressCallback) {
-    if (geocoderRef.current === undefined) return;
     if (lnglat === undefined) return;
 
-    geocoderRef.current.getAddress([lnglat.lng, lnglat.lat], (status: any, result: any) => {
-      console.log('status', status, 'result', result);
+    geocoder()?.getAddress([lnglat.lng, lnglat.lat], (status: any, result: any) => {
       if (status === 'complete' && result.info === 'OK') {
         // result为对应的地理位置详细信息
         callback({ address: result.regeocode.formattedAddress });

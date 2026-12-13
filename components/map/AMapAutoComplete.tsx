@@ -1,5 +1,5 @@
-import React, { type CSSProperties, useEffect, useRef, useState } from 'react';
-import { AutoComplete } from '@uiw/react-amap';
+import React, { type CSSProperties, useEffect, useRef } from 'react';
+import AMapLayout from '@features/fa-admin-pages/layout/amap/AMapLayout';
 import type { Fa } from '@fa/ui';
 import { message } from 'antd';
 
@@ -12,33 +12,34 @@ export interface AMapAutoCompleteProps {
  * @author xu.pengfei
  * @date 2023/4/21 14:29
  */
-export default function AMapAutoComplete({ onSelect, style }: AMapAutoCompleteProps) {
-  const mapRef = useRef<any>();
-  const [input, setInput] = useState();
+export default function AMapAutoComplete(props: AMapAutoCompleteProps) {
+  return <AMapLayout><SearchInput {...props} /></AMapLayout>;
+}
+
+function SearchInput({ onSelect, style }: AMapAutoCompleteProps) {
+  const input = useRef<HTMLInputElement>(null);
+  const select = useRef(onSelect);
+  useEffect(() => { select.current = onSelect; }, [onSelect]);
+
   useEffect(() => {
-    setInput(mapRef.current);
+    const autocomplete = new window.AMap.AutoComplete({ input: input.current });
+    function handleSelect({ poi }: { poi: { name: string; location?: Fa.LngLat } }) {
+      if (poi.location?.lng == null || poi.location.lat == null) {
+        message.error('该位置没有坐标信息，请选择其他位置');
+        return;
+      }
+      select.current?.({ lng: poi.location.lng, lat: poi.location.lat }, poi.name);
+    }
+    autocomplete.on('select', handleSelect);
+    return () => {
+      autocomplete.off('select', handleSelect);
+      autocomplete.close?.();
+    };
   }, []);
 
   return (
     <div style={{ position: 'relative', ...style }}>
-      <input type="text" ref={mapRef} className="fa-input-amap-search" placeholder="请输入地址进行搜索" />
-      <div>
-        {input && (
-          <AutoComplete
-            input={input}
-            onSelect={(opts: any) => {
-              console.log('opts', opts);
-              if (opts.poi.location === undefined || opts.poi.location.lng === undefined || opts.poi.location.lat === undefined) {
-                message.error('该位置没有坐标信息，请选择其他位置');
-                return;
-              }
-              if (onSelect) {
-                onSelect({ lng: opts.poi.location.lng!, lat: opts.poi.location.lat! }, opts.poi.name);
-              }
-            }}
-          />
-        )}
-      </div>
+      <input type="text" ref={input} className="fa-input-amap-search" placeholder="请输入地址进行搜索" />
     </div>
   );
 }

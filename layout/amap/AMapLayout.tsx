@@ -1,82 +1,71 @@
-import React, { useContext, useEffect } from 'react';
-import type { Fa } from '@fa/ui';
+import { type ReactNode, useContext, useEffect, useState } from 'react';
+import { Alert, Spin } from 'antd';
 import { ConfigLayoutContext } from '../config/context/ConfigLayoutContext';
 
-const AMAP_KEY = import.meta.env.VITE_APP_AMAP_KEY?.trim();
-const HAS_AMAP_KEY = Boolean(AMAP_KEY && !/^x+$/i.test(AMAP_KEY));
-const AMAP_SCRIPT_ID = 'fa-amap-jsapi';
-const AMAP_LOAD_TIMEOUT = 10_000;
+const key = import.meta.env.VITE_APP_AMAP_KEY?.trim();
+const timeout = 10000;
+let loading: Promise<void> | undefined;
 
-let amapLoading = false;
+function loadSDK() {
+  if (window.AMap?.Map) return Promise.resolve();
+  if (loading) return loading;
 
-function loadAMap() {
-  if (window.AMap || amapLoading) {
-    return;
-  }
-
-  if (!HAS_AMAP_KEY) {
-    return;
-  }
-
-  amapLoading = true;
-  const callbackName = `__faAMapLoaded_${Date.now()}`;
-  const script = document.createElement('script');
-  const timer = window.setTimeout(() => {
-    amapLoading = false;
-    console.warn('高德地图API加载超时，已降级为不阻塞页面加载。');
-  }, AMAP_LOAD_TIMEOUT);
-
-  (window as any)[callbackName] = (err?: unknown) => {
-    window.clearTimeout(timer);
-    amapLoading = false;
-    delete (window as any)[callbackName];
-
-    if (err) {
-      console.warn('高德地图API加载失败，已降级为不阻塞页面加载。', err);
-      return;
+  loading = new Promise<void>((resolve, reject) => {
+    window._AMapSecurityConfig = { securityJsCode: import.meta.env.VITE_APP_AMAP_KEY_SECRET };
+    const callback = '__faAMapLoaded_' + Date.now();
+    const script = document.createElement('script');
+    const timer = window.setTimeout(() => finish('高德地图加载超时'), timeout);
+    function finish(error?: string) {
+      window.clearTimeout(timer);
+      Reflect.deleteProperty(window, callback);
+      script.onerror = null;
+      if (error) {
+        script.remove();
+        loading = undefined;
+        reject(new Error(error));
+      } else {
+        resolve();
+      }
     }
-    console.log('高德地图API加载完成。');
-  };
-
-  script.id = AMAP_SCRIPT_ID;
-  script.type = 'text/javascript';
-  script.async = true;
-  script.src = `https://webapi.amap.com/maps?callback=${callbackName}&v=2.0&key=${AMAP_KEY}`;
-  script.onerror = (err) => {
-    window.clearTimeout(timer);
-    amapLoading = false;
-    delete (window as any)[callbackName];
-    console.warn('高德地图API加载失败，已降级为不阻塞页面加载。', err);
-  };
-
-  document.body.appendChild(script);
+    Reflect.set(window, callback, (err?: unknown) => finish(err || !window.AMap?.Map ? '高德地图初始化失败' : undefined));
+    script.src = `https://webapi.amap.com/maps?callback=${callback}&v=2.0&key=${encodeURIComponent(key)}`;
+    script.onerror = () => finish('高德地图加载失败');
+    document.head.appendChild(script);
+  });
+  return loading;
 }
 
-/**
- * @author xu.pengfei
- * @date 2023/8/26 12:08
- */
-export default function AMapLayout({ children }: Fa.BaseChildProps) {
+const basic = ['AMap.Geocoder', 'AMap.AutoComplete', 'AMap.MapType'];
+const routing = ['AMap.PlaceSearch', 'AMap.Driving', 'AMap.MapType'];
+
+export default function AMapLayout({ children, route = false }: { children: ReactNode; route?: boolean }) {
   const { systemConfig } = useContext(ConfigLayoutContext);
+  const disabled = systemConfig.offline ? '离线模式无法使用高德地图' : !key || /^x+$/i.test(key) ? '未配置高德地图 Key' : '';
+  const [status, setStatus] = useState('loading');
 
   useEffect(() => {
-    if (systemConfig.offline) {
-      console.info('offline mode 离线模式不加载高德地图API，无法使用高德地图，请注意。');
-      return;
+    if (disabled) return;
+    let active = true;
+    setStatus('loading');
+    const timer = window.setTimeout(() => {
+      active = false;
+      setStatus('高德地图插件加载超时');
+    }, timeout * 2);
+    function finish(result: string) {
+      window.clearTimeout(timer);
+      if (active) setStatus(result);
     }
+    loadSDK().then(() => {
+      if (active) window.AMap.plugin(route ? routing : basic, () => finish('ready'));
+    }).catch((error: Error) => finish(error.message));
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [disabled, route]);
 
-    if (document.getElementById(AMAP_SCRIPT_ID)) {
-      return;
-    }
-
-    if (!HAS_AMAP_KEY) {
-      console.info('高德地图API Key未配置，跳过高德地图API加载。');
-      return;
-    }
-
-    console.log('online mode 在线模式加载高德地图API');
-    loadAMap();
-  }, [systemConfig.offline]);
-
-  return children;
+  if (disabled) return <Alert type="warning" message={disabled} />;
+  if (status === 'loading') return <Spin />;
+  if (status !== 'ready') return <Alert type="error" message={status} />;
+  return <>{children}</>;
 }

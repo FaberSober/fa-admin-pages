@@ -1,7 +1,6 @@
 import { ApiEffectLayout, ThemeLayout, useQs } from '@fa/ui';
 import React, { useState } from 'react';
 import { SITE_INFO } from '@/configs';
-import AMapLayout from '../amap/AMapLayout';
 import ConfigLayout from '../config/ConfigLayout';
 import AntdThemeLayout from '../theme/AntdThemeLayout';
 import LangLayout from '../lang/LangLayout';
@@ -35,9 +34,7 @@ export default function MenuContainer({ renderHeaderExtra, extra }: MenuContaine
               <ConfigLayout>
                 <UserLayout>
                   <WebSocketLayout>
-                    <AMapLayout>
-                      <MenuLayout embedMode={embedMode} renderHeaderExtra={renderHeaderExtra} renderContentExtra={extra} />
-                    </AMapLayout>
+                    <MenuLayout embedMode={embedMode} renderHeaderExtra={renderHeaderExtra} renderContentExtra={extra} />
                   </WebSocketLayout>
                 </UserLayout>
               </ConfigLayout>
