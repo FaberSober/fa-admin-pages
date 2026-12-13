@@ -11,6 +11,8 @@ class FileSaveApi extends BaseApi<Admin.FileSave, string> {
 
   getById = (id: string, config?: AxiosRequestConfig): Promise<Fa.Ret<Admin.FileSave>> => this.get(`getById/${id}`, undefined, config);
 
+  uploadIcon = (file: File): Promise<Fa.Ret<Admin.FileSave>> => this.postFile('uploadIcon', file);
+
   uploadFile = (file: any, callback?: (progressEvent: any) => void): Promise<Fa.Ret<Admin.FileSave>> =>
     this.postFile('upload', file, { onUploadProgress: callback });
 

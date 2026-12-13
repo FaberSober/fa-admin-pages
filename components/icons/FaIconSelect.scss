@@ -1,0 +1,133 @@
+.fa-icon-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  min-height: 168px;
+  align-content: start;
+  padding: 2px;
+}
+
+.fa-icon-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 10px;
+  min-height: 176px;
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+    grid-template-rows: 156px auto;
+  }
+}
+
+.fa-icon-preview {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+
+.fa-icon-selection {
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 210px;
+  text-align: left;
+
+  &.ant-flex {
+    padding: 1px 4px 1px 8px;
+    border-radius: 6px;
+    width: fit-content;
+    flex: 0 1 auto;
+  }
+
+  input {
+    font-family: monospace;
+  }
+}
+
+.fa-icon-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+
+  &:hover, &:focus-visible, &[aria-pressed='true'] {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}
+
+.fa-icon-panel.ant-modal {
+  .ant-modal-container {
+    border: 1px solid var(--fa-border-color);
+    border-radius: 12px;
+  }
+
+  .ant-modal-header {
+    background: transparent;
+    margin-bottom: 8px;
+    padding-inline-end: 32px;
+  }
+
+  .ant-modal-title > div {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+
+    // DragModal 默认用内联绝对定位，改为与标题同行排列。
+    > .ant-btn {
+      position: static !important;
+      flex: none;
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  .ant-modal-close {
+    width: 28px;
+    height: 28px;
+    inset-block-start: 12px;
+    inset-inline-end: 12px;
+  }
+
+  .fa-full-screen-modal-wrap & .ant-modal-close {
+    top: 16px !important;
+    right: 16px !important;
+  }
+
+  .ant-segmented {
+    padding: 3px;
+    border: 1px solid var(--fa-border-color);
+    border-radius: 8px;
+    background: var(--fa-bg-color);
+  }
+
+  .ant-segmented-item-selected {
+    background: var(--fa-bg-color-hover);
+  }
+
+  .ant-input-affix-wrapper, textarea.ant-input, .ant-select {
+    border-radius: 6px;
+  }
+}
+
+.ant-modal-wrap:not(.fa-full-screen-modal-wrap) .fa-icon-panel.ant-modal {
+  top: var(--fa-icon-panel-top);
+  margin-inline: 0;
+  margin-left: var(--fa-icon-panel-left);
+  // Ant Design sets its default animation origin inline.
+  transform-origin: var(--fa-icon-panel-origin, center) !important;
+  padding-bottom: 0;
+
+  .ant-modal-container {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 16px);
+  }
+
+  .ant-modal-body {
+    min-height: 0;
+    overflow: auto;
+  }
+}

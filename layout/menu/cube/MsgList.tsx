@@ -37,7 +37,7 @@ export default function MsgList({ onClose }: MsgListProps) {
       addTab({
         key: 'flow',
         path: '/admin/flow/manage/audit',
-        name: '流程审批',
+        name: '流程中心',
       });
     }
     msgApi.batchRead([item.id]).then(() => {

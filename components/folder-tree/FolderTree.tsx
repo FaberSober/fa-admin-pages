@@ -43,6 +43,7 @@ export interface FolderTreeProps<T, Id extends string | number = number> {
   onMoved?: () => void | Promise<void>;
   /** 是否允许拖拽排序/移动，API 提供 changePos 时默认允许 */
   draggable?: boolean;
+  readOnly?: boolean;
 }
 
 function collectBranchKeys(nodes: FolderTreeNode<string | number>[]): Key[] {
@@ -67,6 +68,7 @@ export default function FolderTree<T, Id extends string | number = number>({
   onRemoved,
   onMoved,
   draggable = true,
+  readOnly = false,
 }: FolderTreeProps<T, Id>) {
   const { nodes, api, reload, loading } = tree;
   const { token } = theme.useToken();
@@ -101,7 +103,7 @@ export default function FolderTree<T, Id extends string | number = number>({
               <span className="fa-folder-tree-name" title={node.name}>{node.name}</span>
               {renderNodeMeta?.(node.sourceData)}
             </span>
-            <span
+            {!readOnly && <span
               role="toolbar"
               aria-label={`${node.name}的操作`}
               className="fa-folder-tree-actions"
@@ -126,13 +128,13 @@ export default function FolderTree<T, Id extends string | number = number>({
               >
                 <Button type="text" size="small" danger aria-label={`删除${itemLabel}`} icon={<DeleteOutlined />} />
               </Popconfirm>
-            </span>
+            </span>}
             {countOf && <span className="fa-folder-tree-count">{countOf(node.sourceData) ?? 0}</span>}
           </div>
         ),
       }));
     return build(nodes);
-  }, [nodes, countOf, renderNodeMeta, onCreate, onEdit, onRemoved, api, reload, itemLabel, removeConfirmation, renderNodeActions]);
+  }, [nodes, countOf, renderNodeMeta, onCreate, onEdit, onRemoved, api, reload, itemLabel, removeConfirmation, renderNodeActions, readOnly]);
 
   async function handleRemove(id: Id) {
     await api.remove(id);
@@ -142,7 +144,7 @@ export default function FolderTree<T, Id extends string | number = number>({
   }
 
   const handleDrop: NonNullable<TreeProps<DataNode>['onDrop']> = async (info) => {
-    if (!draggable || moving || !api.changePos) return;
+    if (readOnly || !draggable || moving || !api.changePos) return;
     const parts = String(info.node.pos).split('-');
     const position = info.dropPosition - Number(parts[parts.length - 1]);
     const changes = folderDropChanges(
@@ -167,7 +169,7 @@ export default function FolderTree<T, Id extends string | number = number>({
 
   return (
     <div className="fa-folder-tree">
-      {(title || onCreate || showTreeControls) && (
+      {(title || (!readOnly && onCreate) || showTreeControls) && (
         <div className="fa-folder-tree-header">
           <span>{title}</span>
           <Space size={2}>
@@ -188,7 +190,7 @@ export default function FolderTree<T, Id extends string | number = number>({
                 </Tooltip>
               </>
             )}
-            {onCreate && (
+            {!readOnly && onCreate && (
               <Button type="text" size="small" icon={<FolderAddOutlined />} onClick={() => onCreate(0)}>
                 新建
               </Button>
@@ -216,7 +218,7 @@ export default function FolderTree<T, Id extends string | number = number>({
               onExpand={setExpandedKeys}
               selectedKeys={!isPinnedValue && value !== undefined ? [value] : []}
               onSelect={(_, { node, selected }) => selected && onChange(node.key)}
-              draggable={draggable && api.changePos ? { icon: false, nodeDraggable: () => !moving } : false}
+              draggable={!readOnly && draggable && api.changePos ? { icon: false, nodeDraggable: () => !moving } : false}
               allowDrop={() => !moving}
               onDrop={handleDrop}
               treeData={treeData}
