@@ -1,4 +1,4 @@
-import * as echarts from 'echarts';
+import * as echarts from '@features/fa-admin-pages/components/echarts/runtime';
 import dayjs from 'dayjs';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Empty, Segmented, Select, Slider, Spin, Switch, theme } from 'antd';

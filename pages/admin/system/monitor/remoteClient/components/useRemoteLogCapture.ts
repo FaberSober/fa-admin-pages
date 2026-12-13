@@ -1,7 +1,7 @@
 import { FaUtils } from '@fa/ui';
 import { sendMessage, useWsStore } from '@features/fa-admin-pages/layout/websocket';
 import type { RemoteClient } from '@features/fa-admin-pages/types';
-import { ReadyState } from 'ahooks/lib/useWebSocket';
+import { ReadyState } from 'ahooks/es/useWebSocket';
 import { useEffect, useRef, useState } from 'react';
 import useBus from 'use-bus';
 import { canResumeCapture, type ConnectionSample, type ConnectionSnapshot, getConnectionState } from './connectionStatus';

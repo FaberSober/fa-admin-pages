@@ -1,4 +1,4 @@
-import * as echarts from 'echarts';
+import * as echarts from '@features/fa-admin-pages/components/echarts/runtime';
 import dayjs from 'dayjs';
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { DragModal } from '@fa/ui';

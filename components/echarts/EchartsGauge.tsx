@@ -1,7 +1,7 @@
 import React, { type CSSProperties, useContext, useEffect, useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import * as echarts from 'echarts';
-import type { ECharts } from 'echarts';
+import * as echarts from './runtime';
+import type { ECharts } from './runtime';
 import { useSize } from 'ahooks';
 import { ThemeLayoutContext } from '@fa/ui';
 

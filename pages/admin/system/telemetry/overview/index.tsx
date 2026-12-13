@@ -8,7 +8,7 @@ import { ThemeLayoutContext } from '@fa/ui';
 import type { Admin } from '@/types';
 import { Button, Card, Col, Empty, Row, Segmented, Skeleton, Space, Table, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
-import type { EChartsOption } from 'echarts';
+import type { EChartsOption } from '@features/fa-admin-pages/components/echarts/runtime';
 import dayjs from 'dayjs';
 import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import '../dashboard/index.scss';

@@ -8,7 +8,7 @@ import { telemetryDashboardApi } from '@features/fa-admin-pages/services';
 import { ThemeLayoutContext } from '@fa/ui';
 import type { Admin, Fa } from '@/types';
 import { Button, Card, Col, Empty, Row, Segmented, Skeleton, Space } from 'antd';
-import type { BarSeriesOption, EChartsOption } from 'echarts';
+import type { BarSeriesOption, EChartsOption } from '@features/fa-admin-pages/components/echarts/runtime';
 import dayjs from 'dayjs';
 import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import './index.scss';

@@ -1,5 +1,5 @@
 import { ConfigProvider, theme } from 'antd';
-import { color, type EChartsOption, type LineSeriesOption } from 'echarts';
+import { color, type EChartsOption, type LineSeriesOption } from '@features/fa-admin-pages/components/echarts/runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { LoginLine } from './LoginLine';

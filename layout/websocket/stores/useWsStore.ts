@@ -1,6 +1,6 @@
 // useWsStore.ts (修正版)
 import { create } from 'zustand';
-import { ReadyState } from 'ahooks/lib/useWebSocket';
+import { ReadyState } from 'ahooks/es/useWebSocket';
 
 // 1. 定义状态和方法结构
 interface WebSocketState {

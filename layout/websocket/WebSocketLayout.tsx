@@ -1,7 +1,7 @@
 // WebSocketBridge.tsx (新增文件)
 import { useEffect, useRef } from 'react';
 import { useInterval, useWebSocket } from 'ahooks';
-import { ReadyState } from 'ahooks/lib/useWebSocket';
+import { ReadyState } from 'ahooks/es/useWebSocket';
 import { Fa, FaUtils, getClientInstanceId, getToken } from '@fa/ui';
 import { dispatch } from 'use-bus';
 import { useWsStore } from './stores/useWsStore';
