@@ -6,6 +6,7 @@ import { FaGridLayoutUtils } from '@features/fa-admin-pages/components/utils';
 import { Alert, Button, Spin } from 'antd';
 import { type ComponentType, type ReactNode, useState } from 'react';
 import type { Layout } from 'react-grid-layout';
+import { SITE_INFO } from '@/configs';
 import * as cubes from '@/cubes/homecubes';
 import './Desktop.scss';
 
@@ -24,7 +25,6 @@ const libraryGroups = [
 
 const biz = 'HOME_LAYOUT';
 const type = 'LAYOUT';
-const defaultCubeIds = ['HelloBanner', 'QuickAccessCube', 'AdminNoticeCube', 'AlertHomeCube'];
 
 /** 将发布前保存的 16 列全局首页默认布局适配到当前 24 列网格。 */
 function normalizeLegacyGlobalLayout(layout: Layout): Layout {
@@ -52,11 +52,6 @@ function normalizeQuickAccessHeight(layout: Layout): Layout {
  * @date 2023/1/3 16:13
  */
 export default function Desktop() {
-  const defaultLayout = FaGridLayoutUtils.createDefaultLayout({
-    ...cubes,
-    AdminNoticeCube: { ...cubes.AdminNoticeCube, w: 8, h: 9 },
-    AlertHomeCube: { ...cubes.AlertHomeCube, w: 8, h: 9 },
-  } as any, defaultCubeIds);
   const {
     layout,
     initializing,
@@ -73,7 +68,7 @@ export default function Desktop() {
     handleClearLayout,
     handleSaveCurAsDefault,
     handleClearAllUserConfig,
-  } = FaGridLayoutUtils.useGridLayoutConfig(cubes, biz, type, [...defaultLayout], normalizeLegacyGlobalLayout, normalizeQuickAccessHeight);
+  } = FaGridLayoutUtils.useGridLayoutConfig(cubes, biz, type, SITE_INFO.ADMIN_DEFAULT_LAYOUT, normalizeLegacyGlobalLayout, normalizeQuickAccessHeight);
 
   const { allLayout } = FaGridLayoutUtils.useAllLayout(cubes as any);
   const [editing, setEditing] = useState(false);

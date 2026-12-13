@@ -11,6 +11,9 @@ class Redis extends BaseZeroApi {
   listKeys = (keyword?: string, limit = 300): Promise<Fa.Ret<Admin.RedisKeyList>> =>
     this.get('listKeys', { keyword, limit });
 
+  keyTree = (keyword: string, prefix: string, cursor?: string, refresh?: boolean): Promise<Fa.Ret<Admin.RedisKeyTreePage>> =>
+    this.get('keyTree', { keyword, prefix, cursor, refresh });
+
   /** key详情 */
   detail = (key: string): Promise<Fa.Ret<Admin.RedisKeyDetail>> => this.get('detail', { key });
 

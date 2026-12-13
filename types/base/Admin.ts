@@ -943,6 +943,21 @@ namespace Admin {
     score?: number;
   }
 
+  export interface RedisKeyTreeNode {
+    id: string;
+    name: string;
+    prefix?: string | null;
+    key?: string | null;
+    keyCount?: number | null;
+  }
+
+  export interface RedisKeyTreePage {
+    nodes: RedisKeyTreeNode[];
+    nextCursor?: string | null;
+    matchedKeys: number;
+    keyMetadata?: Record<string, { type: string; ttlSeconds: number | string }>;
+  }
+
   export interface RedisStreamEntry {
     id: string;
     timestamp: number | string;

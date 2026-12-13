@@ -1,27 +1,35 @@
 import type { Admin } from '@/types';
 import {
+  CaretDownOutlined,
+  CopyOutlined,
   DeleteOutlined,
-  DownOutlined,
+  FolderOpenOutlined,
+  FolderOutlined,
   ReloadOutlined,
   SearchOutlined,
   UpOutlined,
 } from '@ant-design/icons';
-import { FaUtils } from '@fa/ui';
+import { FaDateUtils, FaUtils } from '@fa/ui';
 import { redisApi } from '@features/fa-admin-pages/services';
-import { Button, Card, Descriptions, Empty, Input, Modal, Space, Splitter, Table, Tabs, Tag, Tree, message } from 'antd';
+import { Button, Empty, Input, Modal, Space, Spin, Splitter, Table, Tabs, Tag, Tree, message } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { DataNode } from 'antd/es/tree';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { RedisEntries, RedisStringValue } from './components/RedisValue';
 import './index.scss';
 
-type RedisTreeNode = DataNode & {
-  redisKey?: string;
+type RedisTreeNode = Omit<DataNode, 'title' | 'children'> & {
+  title: string;
+  children?: RedisTreeNode[];
+  prefix?: string;
   keyCount?: number;
+  metadata?: NonNullable<Admin.RedisKeyTreePage['keyMetadata']>[string];
+  more?: { prefix: string; cursor: string };
 };
 
 const TYPE_COLORS: Record<string, string> = {
   string: 'blue',
-  hash: 'purple',
+  hash: 'orange',
   list: 'cyan',
   set: 'gold',
   zset: 'geekblue',
@@ -33,88 +41,51 @@ function formatStreamTime(timestamp: number | string) {
   return Number.isNaN(date.getTime()) ? '--' : date.toLocaleString('zh-CN', { hour12: false });
 }
 
-function formatTtl(ttlSeconds?: number, persistent?: boolean) {
-  if (persistent || ttlSeconds === undefined) {
-    return '永久';
-  }
-  if (ttlSeconds < 60) {
-    return `${ttlSeconds}s`;
-  }
-  if (ttlSeconds < 3600) {
-    return `${Math.floor(ttlSeconds / 60)}m ${ttlSeconds % 60}s`;
-  }
-  return `${Math.floor(ttlSeconds / 3600)}h ${Math.floor((ttlSeconds % 3600) / 60)}m`;
+function formatTtl(value?: number | string) {
+  if (value === undefined || (typeof value === 'string' && !value.trim())) return '--';
+  const ttlSeconds = Number(value);
+  if (ttlSeconds === -1) return '永久';
+  if (!Number.isFinite(ttlSeconds) || ttlSeconds < 0) return '--';
+  const precision = ttlSeconds >= 86400 ? 3600 : ttlSeconds >= 3600 ? 60 : 1;
+  return FaDateUtils.formatDuration(Math.floor(ttlSeconds / precision) * precision);
 }
 
-function buildTreeData(items: Admin.RedisKeyItem[]): RedisTreeNode[] {
-  const root: RedisTreeNode[] = [];
-  const groupMap = new Map<string, RedisTreeNode>();
+function buildTreeData(pages: Record<string, Admin.RedisKeyTreePage>, prefix = ''): RedisTreeNode[] {
+  const page = pages[prefix];
+  if (!page) return [];
 
-  function createGroup(path: string, title: string, parent?: RedisTreeNode) {
-    const node: RedisTreeNode = {
-      key: `group:${path}`,
-      title,
-      children: [],
+  const nodes = page.nodes.map<RedisTreeNode>((node) => {
+    if (node.prefix == null) {
+      return {
+        key: node.id,
+        title: node.name || '（空）',
+        isLeaf: true,
+        metadata: page.keyMetadata?.[node.id],
+      };
+    }
+    return {
+      key: node.id,
+      className: 'redis-monitor-tree-directory',
+      title: node.name || '（空）',
+      prefix: node.prefix,
+      keyCount: node.keyCount ?? 0,
+      isLeaf: false,
       selectable: false,
       disableCheckbox: true,
-      keyCount: 0,
+      children: buildTreeData(pages, node.prefix),
     };
-    groupMap.set(path, node);
-    if (parent) {
-      parent.children = parent.children || [];
-      parent.children.push(node);
-    } else {
-      root.push(node);
-    }
-    return node;
-  }
-
-  for (const item of items) {
-    const segments = item.key.split(':').filter(Boolean);
-    let path = '';
-    let parent: RedisTreeNode | undefined;
-
-    for (let i = 0; i < Math.max(segments.length - 1, 0); i++) {
-      path = path ? `${path}:${segments[i]}` : segments[i];
-      const exists = groupMap.get(path);
-      parent = exists || createGroup(path, segments[i], parent);
-      parent.keyCount = (parent.keyCount || 0) + 1;
-    }
-
-    const leafTitle = segments.length > 0 ? segments[segments.length - 1] : item.key;
-    const leafNode: RedisTreeNode = {
-      key: item.key,
-      title: leafTitle,
+  });
+  if (page.nextCursor) {
+    nodes.push({
+      key: `more:${prefix}`,
+      title: '加载更多',
       isLeaf: true,
-      redisKey: item.key,
-    };
-
-    if (parent) {
-      parent.children = parent.children || [];
-      parent.children.push(leafNode);
-    } else {
-      root.push(leafNode);
-    }
-  }
-
-  function sortNodes(nodes: RedisTreeNode[]) {
-    nodes.sort((a, b) => {
-      const aLeaf = !!a.redisKey;
-      const bLeaf = !!b.redisKey;
-      if (aLeaf !== bLeaf) {
-        return aLeaf ? 1 : -1;
-      }
-      return String(a.title).localeCompare(String(b.title), 'zh-CN');
-    });
-    nodes.forEach((node) => {
-      if (node.children) {
-        sortNodes(node.children as RedisTreeNode[]);
-      }
+      selectable: false,
+      checkable: false,
+      more: { prefix, cursor: page.nextCursor },
     });
   }
-
-  sortNodes(root);
-  return root;
+  return nodes;
 }
 
 /**
@@ -126,16 +97,26 @@ export default function Redis() {
   const [overview, setOverview] = useState<Admin.RedisOverview>();
   const [keyword, setKeyword] = useState('');
   const [keywordInput, setKeywordInput] = useState('');
-  const [keyList, setKeyList] = useState<Admin.RedisKeyItem[]>([]);
-  const [treeData, setTreeData] = useState<RedisTreeNode[]>([]);
+  const [pages, setPages] = useState<Record<string, Admin.RedisKeyTreePage>>({});
+  const [pendingBranches, setPendingBranches] = useState<Set<string>>(new Set());
+  const [gettingAll, setGettingAll] = useState(false);
+  const treeData = useMemo(() => buildTreeData(pages), [pages]);
+  const treeRequest = useRef(0);
+  const pendingRequests = useRef(new Set<string>());
+  const detailRequest = useRef(0);
   const [selectedKey, setSelectedKey] = useState<string>();
   const [checkedKeys, setCheckedKeys] = useState<string[]>([]);
   const [detail, setDetail] = useState<Admin.RedisKeyDetail>();
   const [loadingList, setLoadingList] = useState(false);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [truncated, setTruncated] = useState(false);
+  const [listError, setListError] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([]);
+  const discoveredPrefixes = ['', ...Object.values(pages).flatMap((page) =>
+    page.nodes.flatMap((node) => node.prefix == null ? [] : [node.prefix]))];
+  const nextPrefix = pages[''] && discoveredPrefixes.find((prefix) => !pages[prefix] || pages[prefix].nextCursor);
+  const loadedKeys = Object.values(pages).reduce((total, page) =>
+    total + page.nodes.filter((node) => node.key != null).length, 0);
 
   useEffect(() => {
     fetchOverview();
@@ -147,48 +128,102 @@ export default function Redis() {
     setOverview(res.data);
   }
 
-  async function fetchKeys(nextKeyword = keyword) {
+  async function fetchKeys(nextKeyword = keyword, refresh = false) {
+    const request = ++treeRequest.current;
+    pendingRequests.current.clear();
+    setGettingAll(false);
+    setPendingBranches(new Set());
     setLoadingList(true);
+    setListError(false);
+    setPages({});
+    setExpandedKeys([]);
+    setCheckedKeys([]);
+    detailRequest.current += 1;
+    setLoadingDetail(false);
+    setSelectedKey(undefined);
+    setDetail(undefined);
     try {
-      const res = await redisApi.listKeys(nextKeyword, 300);
-      const items = res.data.items || [];
-      const nextTreeData = buildTreeData(items);
-      setKeyList(items);
-      setTreeData(nextTreeData);
-      setTruncated(!!res.data.truncated);
-      setCheckedKeys([]);
-      setExpandedKeys((prev) => {
-        if (nextKeyword) {
-          return collectGroupKeys(nextTreeData);
-        }
-        if (prev.length === 0) {
-          return nextTreeData
-            .filter((node) => !node.redisKey)
-            .map((node) => node.key as React.Key);
-        }
-        return prev.filter((key) => keyExists(nextTreeData, key));
-      });
+      const { data } = await redisApi.keyTree(nextKeyword, '', undefined, refresh);
+      if (!data) throw new Error('读取 Key 目录失败');
+      if (request === treeRequest.current) setPages({ '': data });
+    } catch {
+      if (request === treeRequest.current) setListError(true);
+    } finally {
+      if (request === treeRequest.current) setLoadingList(false);
+    }
+  }
 
-      const exists = items.some((item) => item.key === selectedKey);
-      if (!exists) {
-        setSelectedKey(undefined);
-        setDetail(undefined);
+  async function fetchBranch(prefix: string, cursor?: string, refresh = false) {
+    if (pendingRequests.current.has(prefix)) return;
+    const request = treeRequest.current;
+    pendingRequests.current.add(prefix);
+    setPendingBranches(new Set(pendingRequests.current));
+    try {
+      const { data } = await redisApi.keyTree(keyword, prefix, cursor, refresh);
+      if (!data) throw new Error('读取 Key 目录失败');
+      if (request !== treeRequest.current) return;
+      setPages((current) => {
+        const previous = cursor ? current[prefix]?.nodes ?? [] : [];
+        const nodes = new Map([...previous, ...data.nodes].map((node) => [node.id, node]));
+        const pages = refresh
+          ? Object.fromEntries(Object.entries(current).filter(([path]) => !path.startsWith(prefix)))
+          : current;
+        const keyMetadata = { ...(cursor ? current[prefix]?.keyMetadata : undefined), ...data.keyMetadata };
+        return { ...pages, [prefix]: { ...data, nodes: [...nodes.values()], keyMetadata } };
+      });
+      if (refresh) {
+        setExpandedKeys((keys) => keys.filter((key) =>
+          key === `group:${prefix}` || !String(key).startsWith(`group:${prefix}`)));
+      }
+      return data;
+    } catch {
+      if (request !== treeRequest.current) return;
+      if (!cursor) {
+        setExpandedKeys((current) => current.filter((key) => key !== `group:${prefix}`));
+      }
+      message.error('读取 Key 目录失败，请重试');
+    } finally {
+      if (request === treeRequest.current) {
+        pendingRequests.current.delete(prefix);
+        setPendingBranches(new Set(pendingRequests.current));
+      }
+    }
+  }
+
+  async function fetchAllBranches() {
+    const request = treeRequest.current;
+    const queue = new Set(discoveredPrefixes);
+    setGettingAll(true);
+    try {
+      for (const prefix of queue) {
+        let page = pages[prefix];
+        while (!page || page.nextCursor) {
+          if (request !== treeRequest.current) return;
+          const result = await fetchBranch(prefix, page?.nextCursor ?? undefined);
+          if (!result) return;
+          page = result;
+          for (const node of result.nodes) {
+            if (node.prefix != null) queue.add(node.prefix);
+          }
+        }
       }
     } finally {
-      setLoadingList(false);
+      if (request === treeRequest.current) setGettingAll(false);
     }
   }
 
   async function fetchDetail(key: string) {
+    const request = ++detailRequest.current;
     setLoadingDetail(true);
     try {
       const res = await redisApi.detail(key);
-      setDetail(res.data);
+      if (request === detailRequest.current) setDetail(res.data);
     } catch (e: any) {
+      if (request !== detailRequest.current) return;
       setDetail(undefined);
       message.error(e?.message || '读取详情失败');
     } finally {
-      setLoadingDetail(false);
+      if (request === detailRequest.current) setLoadingDetail(false);
     }
   }
 
@@ -199,27 +234,18 @@ export default function Redis() {
   }
 
   function handleSelect(keys: React.Key[]) {
-    const key = String(keys[0] || '');
-    if (!key || key.startsWith('group:')) {
-      return;
-    }
+    const nodeKey = keys[0];
+    if (typeof nodeKey !== 'string' || !nodeKey.startsWith('key:')) return;
+    const key = nodeKey.slice(4);
+    if (selectedKey === key) return;
     setSelectedKey(key);
+    setDetail(undefined);
     fetchDetail(key);
   }
 
-  function handleCheck(keys: any) {
-    const nextKeys = (Array.isArray(keys) ? keys : keys.checked).filter((item: string) =>
-      keyList.some((key) => key.key === item),
-    );
-    setCheckedKeys(nextKeys);
-  }
-
-  function handleExpandAll() {
-    setExpandedKeys(collectGroupKeys(treeData));
-  }
-
-  function handleCollapseAll() {
-    setExpandedKeys([]);
+  function handleCheck(keys: React.Key[] | { checked: React.Key[] }) {
+    const nodeKeys = Array.isArray(keys) ? keys : keys.checked;
+    setCheckedKeys(nodeKeys.flatMap((key) => typeof key === 'string' && key.startsWith('key:') ? [key.slice(4)] : []));
   }
 
   async function deleteOne(key: string) {
@@ -246,15 +272,17 @@ export default function Redis() {
     });
   }
 
-  function confirmDeleteBatch() {
+  function confirmDeleteBatch(keys = checkedKeys, prefix?: string) {
     Modal.confirm({
-      title: `确认批量删除 ${checkedKeys.length} 个 Key？`,
-      content: '该操作不可恢复，请确认当前筛选结果和选中项。',
+      title: `确认批量删除 ${keys.length} 个 Key？`,
+      content: prefix === undefined
+        ? '该操作不可恢复，请确认当前筛选结果和选中项。'
+        : `将删除目录 ${prefix} 下当前搜索匹配的 ${keys.length} 个 Key，操作不可恢复。`,
       okButtonProps: { danger: true },
       onOk: async () => {
         setDeleting(true);
         try {
-          await redisApi.batchDelete(checkedKeys);
+          await redisApi.batchDelete(keys);
           message.success('批量删除成功');
           setSelectedKey(undefined);
           setDetail(undefined);
@@ -266,53 +294,34 @@ export default function Redis() {
     });
   }
 
-  const currentItem = keyList.find((item) => item.key === selectedKey);
-  const typeStats: Record<string, number> = {};
-  for (const item of keyList) {
-    typeStats[item.type] = (typeStats[item.type] || 0) + 1;
+  async function confirmDeleteDirectory(prefix: string) {
+    const request = treeRequest.current;
+    const keys = new Set<string>();
+    const directories = new Set([prefix]);
+    setDeleting(true);
+    try {
+      for (const directory of directories) {
+        let cursor: string | undefined;
+        do {
+          const { data } = await redisApi.keyTree(keyword, directory, cursor);
+          if (request !== treeRequest.current) return;
+          if (!data) throw new Error('读取目录失败');
+          for (const node of data.nodes) {
+            if (node.prefix != null) directories.add(node.prefix);
+            if (node.key != null && node.key.startsWith(prefix)) keys.add(node.key);
+          }
+          cursor = data.nextCursor ?? undefined;
+        } while (cursor);
+      }
+      if (keys.size) confirmDeleteBatch([...keys], prefix);
+      else message.info('目录中没有匹配的 Key');
+    } catch {
+      if (request === treeRequest.current) message.error('读取目录失败，请重试');
+    } finally {
+      setDeleting(false);
+    }
   }
 
-  const entryColumns = [
-    {
-      title: '序号',
-      dataIndex: 'index',
-      width: 90,
-      render: (value: number | undefined) => (value === undefined ? '--' : value),
-    },
-    {
-      title: detail?.type === 'hash' ? '字段' : '值',
-      dataIndex: detail?.type === 'hash' ? 'field' : 'value',
-      render: (value: string) => (
-        <div className="redis-monitor-cell" title={value}>
-          {value || '--'}
-        </div>
-      ),
-    },
-    ...(detail?.type === 'hash'
-      ? [
-          {
-            title: '内容',
-            dataIndex: 'value',
-            render: (value: string) => (
-              <div className="redis-monitor-cell" title={value}>
-                {value || '--'}
-              </div>
-            ),
-          },
-        ]
-      : []),
-    ...(detail?.type === 'zset'
-      ? [
-          {
-            title: 'Score',
-            dataIndex: 'score',
-            width: 120,
-          },
-        ]
-      : []),
-  ];
-
-  const persistentCount = keyList.filter((item) => item.persistent).length;
   const streamFieldNames = Array.from(
     new Set((detail?.streamEntries || []).flatMap((entry) => Object.keys(entry.fields || {}))),
   );
@@ -351,169 +360,193 @@ export default function Redis() {
   ];
 
   return (
-    <div className="fa-full-content-p12 redis-monitor-page">
-      <div className="redis-monitor-toolbar">
-        <div>
-          <div className="redis-monitor-title">Redis 管理</div>
+    <div className="fa-full-content redis-monitor-page">
+      <header className="redis-monitor-toolbar">
+        <h1 className="redis-monitor-title">Redis 管理</h1>
+        <div className="redis-monitor-search">
+          <Input
+            allowClear
+            aria-label="搜索 Redis Key"
+            value={keywordInput}
+            onChange={(e) => setKeywordInput(e.target.value)}
+            onPressEnter={handleSearch}
+            placeholder="输入 key 关键字或 * 通配符"
+            prefix={<SearchOutlined />}
+          />
+          <Button type="primary" loading={loadingList} onClick={handleSearch}>搜索</Button>
         </div>
-        <Space wrap>
-          <div className="redis-monitor-search-bar redis-monitor-search-bar-top">
-            <Input
-              allowClear
-              value={keywordInput}
-              onChange={(e) => setKeywordInput(e.target.value)}
-              onPressEnter={handleSearch}
-              placeholder="输入 key 关键字或 * 通配符"
-              prefix={<SearchOutlined />}
-              className="redis-monitor-search-input"
-            />
-            <Button type="primary" onClick={handleSearch} className="redis-monitor-search-btn">
-              搜索
-            </Button>
-          </div>
-          <Button
-            icon={<ReloadOutlined />}
-            loading={loadingList}
-            onClick={() => {
-              fetchOverview();
-              fetchKeys();
-            }}
-          >
-            刷新
+        <Space wrap size={8}>
+          <Button icon={<ReloadOutlined />} loading={loadingList} onClick={() => { fetchOverview(); fetchKeys(keyword, true); }}>刷新</Button>
+          <Button danger icon={<DeleteOutlined />} disabled={!checkedKeys.length} loading={deleting} onClick={() => confirmDeleteBatch()}>
+            {checkedKeys.length ? `删除选中 (${checkedKeys.length})` : '删除选中'}
           </Button>
-          <Button danger icon={<DeleteOutlined />} disabled={!checkedKeys.length} loading={deleting} onClick={confirmDeleteBatch}>
-            删除选中
-          </Button>
-          <Tag color="blue">前缀 {overview?.redisPrefix || '--'}</Tag>
-          <Tag color="geekblue">总 Key {overview?.dbSize || 0}</Tag>
-          <Tag color="gold">命中 {keyList.length}{truncated ? '+' : ''}</Tag>
-          <Tag color="green">永久 {persistentCount}</Tag>
         </Space>
-      </div>
+        <div className="redis-monitor-stats">
+          <Tag color="blue">前缀 <code>{overview?.redisPrefix || '--'}</code></Tag>
+          <Tag>总 Key <code>{overview?.dbSize.toLocaleString('zh-CN') ?? '--'}</code></Tag>
+          <Tag color="gold">匹配 Key <code>{pages['']?.matchedKeys.toLocaleString('zh-CN') ?? '--'}</code></Tag>
+        </div>
+      </header>
 
       <Splitter className="redis-monitor-splitter">
-        <Splitter.Panel defaultSize={420} min={340} max="45%">
-          <Card
-            className="redis-monitor-card redis-monitor-list-card"
-            title={`Key 列表${keyword ? ` · ${keyword}` : ''}`}
-            extra={
-              <Space direction="vertical" size={10} className="redis-monitor-list-actions">
-                <Space size={[6, 6]} wrap className="redis-monitor-search-tags">
-                  {!!treeData.length && (
-                    <>
-                      <Button size="small" icon={<DownOutlined />} onClick={handleExpandAll}>
-                        展开全部
-                      </Button>
-                      <Button size="small" icon={<UpOutlined />} onClick={handleCollapseAll}>
-                        收起
-                      </Button>
-                    </>
-                  )}
-                  {truncated && <Tag color="gold">结果已截断</Tag>}
-                  {Object.keys(typeStats).length ? (
-                    Object.entries(typeStats).map(([type, count]) => (
-                      <Tag key={type} color={TYPE_COLORS[type] || 'default'}>
-                        {type} {count}
-                      </Tag>
-                    ))
-                  ) : (
-                    <span className="redis-monitor-muted">暂无数据</span>
-                  )}
-                </Space>
-              </Space>
-            }
-            style={{ marginRight: 6 }}
-            styles={{ body: { padding: 8, height: 'calc(100% - 96px)', overflow: 'auto' } }}
-            loading={loadingList}
-          >
-            {treeData.length ? (
-              <Tree
-                blockNode
-                checkable
-                checkStrictly
-                expandedKeys={expandedKeys}
-                autoExpandParent={false}
-                selectedKeys={selectedKey ? [selectedKey] : []}
-                checkedKeys={checkedKeys}
-                treeData={treeData}
-                onExpand={(keys) => setExpandedKeys(keys)}
-                onSelect={handleSelect}
-                onCheck={handleCheck}
-                titleRender={(node: any) => {
-                  if (!node.redisKey) {
-                    return (
-                      <Space size={8}>
-                        <span>{node.title}</span>
-                        <span className="redis-monitor-group-count">{node.keyCount || 0}</span>
-                      </Space>
-                    );
-                  }
-                  const item = keyList.find((it) => it.key === node.redisKey);
-                  if (!item) {
-                    return node.title;
-                  }
-                  return (
-                    <div className="redis-monitor-tree-leaf">
-                      <div className="redis-monitor-tree-main">
-                        <span className="redis-monitor-tree-key">{node.title}</span>
-                        <Tag variant="filled" color={TYPE_COLORS[item.type] || 'default'}>
-                          {item.type}
-                        </Tag>
-                      </div>
-                      <div className="redis-monitor-tree-sub">
-                        <span className="redis-monitor-tree-ttl">{formatTtl(item.ttlSeconds, item.persistent)}</span>
-                        <span className="redis-monitor-tree-summary">{item.summary || `${item.size} 项`}</span>
-                      </div>
-                    </div>
-                  );
-                }}
-              />
-            ) : (
-              <Empty description="未找到匹配的 Redis Key" />
-            )}
-          </Card>
+        <Splitter.Panel defaultSize="29%" min="22%" max="45%">
+          <section className="redis-monitor-list" aria-label="Key 列表">
+            <div className="redis-monitor-list-header">
+              <div className="redis-monitor-list-actions">
+                <span>Key 列表</span>
+                <Button size="small" icon={<UpOutlined />} disabled={!expandedKeys.length} onClick={() => setExpandedKeys([])}>收起全部</Button>
+              </div>
+            </div>
+            <div className="redis-monitor-tree">
+              <Spin spinning={loadingList}>
+                {treeData.length ? (
+                  <Tree
+                    switcherIcon={({ isLeaf }) => isLeaf ? null : <CaretDownOutlined />}
+                    blockNode
+                    expandAction="click"
+                    checkable
+                    checkStrictly
+                    expandedKeys={expandedKeys}
+                    autoExpandParent={false}
+                    selectedKeys={selectedKey !== undefined ? [`key:${selectedKey}`] : []}
+                    checkedKeys={checkedKeys.map((key) => `key:${key}`)}
+                    treeData={treeData}
+                    onExpand={(keys, { expanded, node }) => {
+                      setExpandedKeys(keys);
+                      const { prefix } = node as RedisTreeNode;
+                      if (expanded && prefix !== undefined && !pages[prefix] && !gettingAll) fetchBranch(prefix);
+                    }}
+                    onSelect={handleSelect}
+                    onCheck={handleCheck}
+                    titleRender={(data) => {
+                      const node = data as RedisTreeNode;
+                      if (node.more) {
+                        const { prefix, cursor } = node.more;
+                        return (
+                          <Button type="link" size="small" disabled={gettingAll} loading={pendingBranches.has(prefix)} onClick={() => fetchBranch(prefix, cursor)}>
+                            加载更多
+                          </Button>
+                        );
+                      }
+                      const prefix = node.prefix;
+                      const key = String(node.key).slice(4);
+                      return (
+                        <span className="redis-monitor-tree-main" title={node.isLeaf ? String(node.key).slice(4) : node.title}>
+                          {node.prefix !== undefined && (
+                            expandedKeys.includes(node.key)
+                              ? <FolderOpenOutlined className="redis-monitor-folder" />
+                              : <FolderOutlined className="redis-monitor-folder" />
+                          )}
+                          <span className="redis-monitor-tree-key">{node.title}</span>
+                          {node.prefix !== undefined && (pendingBranches.has(node.prefix)
+                            ? <Spin size="small" />
+                            : <span className="redis-monitor-group-count">{node.keyCount?.toLocaleString('zh-CN')}</span>)}
+                          {node.metadata && (
+                            <span className="redis-monitor-tree-metadata">
+                              <Tag color={node.metadata.type === 'string' ? 'green' : TYPE_COLORS[node.metadata.type]}>{node.metadata.type}</Tag>
+                              <Tag className={Number(node.metadata.ttlSeconds) === -1 ? 'redis-monitor-tree-ttl-permanent' : undefined}>
+                                {formatTtl(node.metadata.ttlSeconds)}
+                              </Tag>
+                            </span>
+                          )}
+                          <span className="redis-monitor-tree-actions">
+                            <Button
+                              type="text"
+                              size="small"
+                              icon={<ReloadOutlined />}
+                              aria-label={prefix === undefined ? '刷新 Key' : '刷新目录'}
+                              disabled={gettingAll || pendingBranches.size > 0 || deleting}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                if (prefix !== undefined) {
+                                  fetchBranch(prefix, undefined, true);
+                                } else {
+                                  setSelectedKey(key);
+                                  setDetail(undefined);
+                                  fetchDetail(key);
+                                }
+                              }}
+                            />
+                            <Button
+                              type="text"
+                              size="small"
+                              danger
+                              icon={<DeleteOutlined />}
+                              aria-label={prefix === undefined ? '删除 Key' : '删除目录中的 Key'}
+                              disabled={deleting}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                if (prefix === undefined) confirmDeleteOne(key);
+                                else confirmDeleteDirectory(prefix);
+                              }}
+                            />
+                          </span>
+                        </span>
+                      );
+                    }}
+                  />
+                ) : (
+                  <Empty description={loadingList ? '正在扫描 Key 名' : listError ? '读取 Key 目录失败' : '未找到匹配的 Redis Key'}>
+                    {listError && <Button onClick={() => fetchKeys()}>重试</Button>}
+                  </Empty>
+                )}
+              </Spin>
+            </div>
+            <footer className="redis-monitor-list-footer">
+              <span aria-live="polite">
+                {pages[''] && `已加载 ${loadedKeys.toLocaleString('zh-CN')} / ${pages[''].matchedKeys.toLocaleString('zh-CN')} 个 Key`}
+              </span>
+              <div>
+                <Button
+                  size="small"
+                  disabled={nextPrefix === undefined || pendingBranches.size > 0 || gettingAll}
+                  onClick={() => {
+                    if (nextPrefix !== undefined) fetchBranch(nextPrefix, pages[nextPrefix]?.nextCursor ?? undefined);
+                  }}
+                >
+                  获取更多
+                </Button>
+                <Button
+                  size="small"
+                  loading={gettingAll}
+                  disabled={nextPrefix === undefined || pendingBranches.size > 0}
+                  onClick={fetchAllBranches}
+                >
+                  获取全部
+                </Button>
+              </div>
+            </footer>
+          </section>
         </Splitter.Panel>
 
         <Splitter.Panel>
-          <div className="redis-monitor-detail">
-            <Card
-              className="redis-monitor-card redis-monitor-detail-card"
-              title={selectedKey || '请选择左侧 Key'}
-              extra={
-                selectedKey ? (
-                  <Space>
-                    <Button size="small" onClick={() => fetchDetail(selectedKey)} loading={loadingDetail}>
-                      刷新详情
-                    </Button>
-                    <Button size="small" danger onClick={() => confirmDeleteOne(selectedKey)} loading={deleting}>
-                      删除当前 Key
-                    </Button>
-                  </Space>
-                ) : undefined
-              }
-              styles={{ body: { display: 'flex', flexDirection: 'column', gap: 12 } }}
-              loading={loadingDetail}
-            >
-              {detail ? (
+          <section className="redis-monitor-detail" aria-label="Key 详情">
+            {selectedKey !== undefined && (
+              <header className="redis-monitor-detail-header">
+                <h2 title={selectedKey}>{selectedKey}</h2>
+                <Button size="small" icon={<CopyOutlined />} onClick={() => FaUtils.copyToClipboard(selectedKey, 'Key')}>复制</Button>
+                <Space wrap size={8} className="redis-monitor-detail-actions">
+                  <Button size="small" icon={<ReloadOutlined />} onClick={() => fetchDetail(selectedKey)} loading={loadingDetail}>刷新详情</Button>
+                  <Button size="small" danger icon={<DeleteOutlined />} onClick={() => confirmDeleteOne(selectedKey)} loading={deleting}>删除当前 Key</Button>
+                </Space>
+              </header>
+            )}
+            <div className="redis-monitor-detail-body">
+              {loadingDetail ? <Spin className="redis-monitor-empty" /> : detail ? (
                 <>
-                  <Descriptions bordered size="small" column={2}>
-                    <Descriptions.Item label="Key" span={2}>
-                      <div className="redis-monitor-key-full">{detail.key}</div>
-                    </Descriptions.Item>
-                    <Descriptions.Item label="类型">
-                      <Tag color={TYPE_COLORS[detail.type] || 'default'}>{detail.type}</Tag>
-                    </Descriptions.Item>
-                    <Descriptions.Item label="TTL">{formatTtl(detail.ttlSeconds, detail.persistent)}</Descriptions.Item>
-                    <Descriptions.Item label="长度 / 项数">{detail.size ?? 0}</Descriptions.Item>
-                    <Descriptions.Item label="筛选关键字">{keyword || '--'}</Descriptions.Item>
-                  </Descriptions>
+                  <dl className="redis-monitor-metadata">
+                    <div><dt>类型</dt><dd><Tag color={TYPE_COLORS[detail.type]}>{detail.type}</Tag></dd></div>
+                    <div className="redis-monitor-ttl">
+                      <dt>TTL:</dt>
+                      <dd>{formatTtl(detail.persistent ? -1 : detail.ttlSeconds)}</dd>
+                    </div>
+                    <div><dt>{detail.type === 'string' ? '大小' : '项数'}</dt><dd>{detail.size.toLocaleString('zh-CN')}{detail.type === 'string' ? ' B' : ' 项'}</dd></div>
+                  </dl>
 
                   {detail.type === 'string' ? (
-                    <Card title="Value" size="small" className="redis-monitor-inner-card">
-                      <pre className="redis-monitor-pre">{FaUtils.tryFormatJson(detail.valueText || '')}</pre>
-                    </Card>
+                    <RedisStringValue key={detail.key} value={detail.valueText ?? ''} />
                   ) : detail.type === 'stream' ? (
-                    <Card size="small" className="redis-monitor-inner-card redis-monitor-stream-card" styles={{ body: { padding: 0 } }}>
+                    <section className="redis-monitor-detail-table redis-monitor-stream-card" aria-label="Stream 详情">
                       <Tabs
                         className="redis-monitor-stream-tabs"
                         items={[
@@ -549,67 +582,18 @@ export default function Redis() {
                           },
                         ]}
                       />
-                    </Card>
+                    </section>
                   ) : (
-                    <Card
-                      title={`数据项 ${detail.entries?.length || 0}`}
-                      size="small"
-                      className="redis-monitor-inner-card"
-                      styles={{ body: { padding: 0 } }}
-                    >
-                      <Table
-                        rowKey={(record) => `${record.field || ''}-${record.index || 0}-${record.score || ''}`}
-                        columns={entryColumns}
-                        dataSource={detail.entries || []}
-                        size="small"
-                        pagination={{ pageSize: 20, showSizeChanger: false }}
-                      />
-                    </Card>
+                    <RedisEntries key={detail.key} detail={detail} />
                   )}
-
-                  {currentItem?.summary ? (
-                    <Card title="预览摘要" size="small" className="redis-monitor-inner-card">
-                      <div className="redis-monitor-preview">{currentItem.summary}</div>
-                    </Card>
-                  ) : null}
                 </>
               ) : (
-                <Empty description="选择左侧 Key 后查看详情" className="redis-monitor-empty" />
+                <Empty description={selectedKey !== undefined ? '详情加载失败，请刷新重试' : '选择左侧 Key 后查看详情'} className="redis-monitor-empty" />
               )}
-            </Card>
-          </div>
+            </div>
+          </section>
         </Splitter.Panel>
       </Splitter>
     </div>
   );
-}
-
-function collectGroupKeys(nodes: RedisTreeNode[]): React.Key[] {
-  const keys: React.Key[] = [];
-
-  function walk(list: RedisTreeNode[]) {
-    for (const node of list) {
-      if (!node.redisKey) {
-        keys.push(node.key as React.Key);
-      }
-      if (node.children?.length) {
-        walk(node.children as RedisTreeNode[]);
-      }
-    }
-  }
-
-  walk(nodes);
-  return keys;
-}
-
-function keyExists(nodes: RedisTreeNode[], target: React.Key): boolean {
-  for (const node of nodes) {
-    if (node.key === target) {
-      return true;
-    }
-    if (node.children?.length && keyExists(node.children as RedisTreeNode[], target)) {
-      return true;
-    }
-  }
-  return false;
 }
