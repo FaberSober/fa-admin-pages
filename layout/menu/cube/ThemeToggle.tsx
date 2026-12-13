@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
-import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
+import { Icon as MdiIcon } from '@iconify/react/offline';
+import mdi from '@features/fa-admin-pages/components/icons/mdi-common.json';
 import { ThemeLayoutContext } from '@fa/ui';
 import { Tooltip } from 'antd';
 import './ThemeToggle.scss'
@@ -58,7 +59,7 @@ export default function ThemeToggle() {
     <div className="fa-flex-center">
       <Tooltip title={themeDark ? '切换亮色' : '切换暗色'} placement="bottomRight">
         <button type="button" className="fa-menu-anim-button" aria-label={themeDark ? '切换亮色' : '切换暗色'} onClick={handleToggle}>
-          {themeDark ? <FaIconPro icon="mdi:weather-sunny" /> : <FaIconPro icon="mdi:weather-night" />}
+          {themeDark ? <MdiIcon icon={mdi["weather-sunny"]} fontSize={18} /> : <MdiIcon icon={mdi["weather-night"]} fontSize={18} />}
         </button>
       </Tooltip>
     </div>

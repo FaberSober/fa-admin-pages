@@ -7,7 +7,6 @@ import { readIconImage } from './iconFile';
 vi.mock('../../services/base/admin/fileSave', () => ({
   default: { genLocalGetFile: (id: string) => '/file/' + id },
 }));
-vi.mock('@fa/icons', () => ({ FaIcon: () => null }));
 
 describe('通用图标', () => {
   it('菜单优先展示配置，兼容旧标识，图片不受快捷入口颜色影响', () => {

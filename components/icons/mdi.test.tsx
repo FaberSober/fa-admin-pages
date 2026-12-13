@@ -1,5 +1,5 @@
+import collection from '@iconify-json/mdi/icons.json';
 import { Icon } from '@iconify/react/offline';
-import { iconLoaded } from '@iconify/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadMdiIcons } from './mdi';
@@ -7,8 +7,13 @@ import { loadMdiIcons } from './mdi';
 afterEach(() => vi.unstubAllGlobals());
 
 describe('本地 MDI 集合', () => {
-  it('按需注册离线集合，支持现有图标和别名，不填充在线入口的集合', async () => {
-    const fetch = vi.fn(() => { throw new Error('不允许请求外网图标'); });
+  it('静态文件请求失败后允许重试', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
+    await expect(loadMdiIcons()).rejects.toThrow('HTTP 404');
+  });
+
+  it('按需注册离线集合，支持现有图标和别名', async () => {
+    const fetch = vi.fn(async () => Response.json(collection));
     vi.stubGlobal('fetch', fetch);
     expect(renderToStaticMarkup(<Icon icon="mdi:chart-box-outline" />)).not.toContain('<svg');
 
@@ -26,8 +31,8 @@ describe('本地 MDI 集合', () => {
       expect(renderToStaticMarkup(<Icon icon={`mdi:${name}`} />)).toContain('<svg');
     }
     expect(icons).toEqual([...icons].sort());
-    expect(iconLoaded('mdi:chart-box-outline')).toBe(false);
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith('/vendor/mdi.json');
   });
 
   it('缺失图标显示空占位，不回退到公网', () => {

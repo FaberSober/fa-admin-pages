@@ -4,18 +4,12 @@ import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/User
 import { fileSaveApi } from '@features/fa-admin-pages/services';
 import type { Admin } from '@features/fa-admin-pages/types';
 import { Button, Empty, Image } from 'antd';
-import { Component, type CSSProperties, lazy, type ReactNode, Suspense, useContext, useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useContext, useEffect, useState } from 'react';
 import FaFileView from './FaFileView';
-
-const ReactPdfView = lazy(() => import('../pdf/ReactPdfView'));
-const FileViewerDocument = lazy(() => import('./FileViewerDocument'));
-const OnlyofficeEditor = lazy(() => import('../helper/OnlyofficeEditor'));
 
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'ico', 'bmp', 'gif', 'svg', 'webp']);
 const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'ogg']);
 const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'flac', 'aac', 'm4a']);
-const FILE_VIEWER_EXTENSIONS = new Set(['docx', 'xlsx', 'pptx', 'ofd', 'pdf']);
-const OFFICE_EDIT_EXTENSIONS = new Set(['docx', 'xlsx', 'pptx']);
 const TEXT_EXTENSIONS = new Set([
   'txt',
   'log',
@@ -48,15 +42,13 @@ const TEXT_EXTENSIONS = new Set([
 
 const MAX_TEXT_FILE_SIZE = 5 * 1024 * 1024;
 
-type FilePreviewKind = 'image' | 'video' | 'audio' | 'text' | 'fileViewer' | 'fallback';
+type FilePreviewKind = 'image' | 'video' | 'audio' | 'text' | 'kkFileView';
 
 interface FilePreviewResource {
   file: Admin.FileSave;
   kind: FilePreviewKind;
-  ext: string;
   fileUrl: string;
   previewUrl: string;
-  absoluteFileUrl: string;
 }
 
 export interface FilePreviewProps {
@@ -84,9 +76,8 @@ function resolveKind(file: Admin.FileSave, ext: string): FilePreviewKind {
   if (IMAGE_EXTENSIONS.has(ext) || contentType.startsWith('image/')) return 'image';
   if (VIDEO_EXTENSIONS.has(ext) || contentType.startsWith('video/')) return 'video';
   if (AUDIO_EXTENSIONS.has(ext) || contentType.startsWith('audio/')) return 'audio';
-  if (FILE_VIEWER_EXTENSIONS.has(ext) || contentType.startsWith('application/pdf')) return 'fileViewer';
   if (TEXT_EXTENSIONS.has(ext) || contentType.startsWith('text/') || contentType.includes('json')) return 'text';
-  return 'fallback';
+  return 'kkFileView';
 }
 
 function resolveResource(file: Admin.FileSave): FilePreviewResource {
@@ -95,11 +86,9 @@ function resolveResource(file: Admin.FileSave): FilePreviewResource {
 
   return {
     file,
-    ext,
     kind: resolveKind(file, ext),
     fileUrl,
     previewUrl: fileSaveApi.genLocalGetFilePreview(file.id),
-    absoluteFileUrl: new URL(fileUrl, window.location.origin).toString(),
   };
 }
 
@@ -193,7 +182,7 @@ function PreviewSurface({
   resource: FilePreviewResource;
   watermark: boolean;
 }) {
-  const showClientWatermark = watermark && resource.kind !== 'fileViewer' && resource.kind !== 'fallback';
+  const showClientWatermark = watermark && resource.kind !== 'kkFileView';
 
   return (
     <div className="fa-full fa-flex-column" style={{ minHeight: 0 }}>
@@ -277,66 +266,6 @@ function TextViewer({ resource }: { resource: FilePreviewResource }) {
   );
 }
 
-interface FileViewerErrorBoundaryProps {
-  children: ReactNode;
-  fallback: ReactNode;
-}
-
-interface FileViewerErrorBoundaryState {
-  hasError: boolean;
-}
-
-class FileViewerErrorBoundary extends Component<FileViewerErrorBoundaryProps, FileViewerErrorBoundaryState> {
-  state: FileViewerErrorBoundaryState = { hasError: false };
-
-  static getDerivedStateFromError(): FileViewerErrorBoundaryState {
-    return { hasError: true };
-  }
-
-  render() {
-    return this.state.hasError ? this.props.fallback : this.props.children;
-  }
-}
-
-function FileViewerFallback({ resource, watermark }: { resource: FilePreviewResource; watermark: boolean }) {
-  if (resource.ext === 'pdf') {
-    return (
-      <div className="fa-full" style={{ minHeight: 0, position: 'relative' }}>
-        <Suspense fallback={<PageLoading />}>
-          <ReactPdfView fileUrl={resource.fileUrl} />
-        </Suspense>
-        {watermark && <PreviewWatermark />}
-      </div>
-    );
-  }
-
-  return <FaFileView fileId={resource.file.id} waterMark={watermark} />;
-}
-
-function FileViewerViewer({ resource, watermark }: { resource: FilePreviewResource; watermark: boolean }) {
-  return (
-    <FileViewerErrorBoundary key={resource.file.id} fallback={<FileViewerFallback resource={resource} watermark={watermark} />}>
-      <Suspense fallback={<PageLoading />}>
-        <FileViewerDocument
-          url={resource.absoluteFileUrl}
-          filename={resource.file.originalFilename}
-          type={resource.ext}
-          size={Number(resource.file.size) || undefined}
-          watermark={watermark}
-        />
-      </Suspense>
-    </FileViewerErrorBoundary>
-  );
-}
-
-function OfficeEditor({ fileId }: { fileId: string }) {
-  return (
-    <Suspense fallback={<PageLoading />}>
-      <OnlyofficeEditor key={fileId} fileId={fileId} mode="edit" />
-    </Suspense>
-  );
-}
-
 function FilePreviewContent({ resource, watermark, download }: { resource: FilePreviewResource; watermark: boolean; download: boolean }) {
   let content: ReactNode;
 
@@ -344,8 +273,6 @@ function FilePreviewContent({ resource, watermark, download }: { resource: FileP
     content = <NativeViewer resource={resource} />;
   } else if (resource.kind === 'text') {
     content = <TextViewer resource={resource} />;
-  } else if (resource.kind === 'fileViewer') {
-    content = <FileViewerViewer resource={resource} watermark={watermark} />;
   } else {
     content = <FaFileView fileId={resource.file.id} waterMark={watermark} />;
   }
@@ -416,12 +343,6 @@ export default function FilePreview({ fileId, mode = 'view', watermark = true, d
     return (
       <div className={className} style={style}>
         <Empty description="文件未找到" />
-      </div>
-    );
-  if (mode === 'edit' && resource.kind === 'fileViewer' && OFFICE_EDIT_EXTENSIONS.has(resource.ext))
-    return (
-      <div className={className} style={style}>
-        <OfficeEditor fileId={resource.file.id} />
       </div>
     );
   if (mode === 'edit')

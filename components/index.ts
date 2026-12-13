@@ -19,7 +19,6 @@ export * from './infinite-scroll';
 export * from './loading';
 export * from './map';
 export * from './modal';
-export * from './pdf';
 export * from './rich-html';
 export * from './route';
 export * from './scroll';

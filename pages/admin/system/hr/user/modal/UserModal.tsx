@@ -1,6 +1,6 @@
 import { PlusOutlined } from '@ant-design/icons';
 import { TableActionButton, type CommonModalProps, DictEnumApiRadio, DictEnumApiSelector, Fa, FaFullContentModal, FaUtils, UploadImgLocal, useApiLoading } from '@fa/ui';
-import DepartmentCascade from '@features/fa-admin-pages/components/helper/DepartmentCascade';
+import { DepartmentTreeSelect } from '@features/fa-admin-pages/components';
 import RbacRoleSelect from '@features/fa-admin-pages/components/helper/RbacRoleSelect';
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
 import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/UserLayoutContext';
@@ -221,7 +221,7 @@ export default function UserModal({ children, title, record, fetchFinish, addBtn
             </header>
             <div className="user-form-grid">
               <Form.Item name="departmentId" label="所属部门" rules={[{ required: true }]}>
-                <DepartmentCascade onChange={(_, __, ___, path) => setDepartmentName(path.map((dept) => dept.name).join(' / '))} />
+                <DepartmentTreeSelect onChangeWithItem={(_, __, path) => setDepartmentName((path ?? []).map((dept) => dept.name).join(' / '))} />
               </Form.Item>
               <Form.Item name="name" label="姓名" rules={[{ required: true }]}>
                 <Input placeholder="请输入姓名" />

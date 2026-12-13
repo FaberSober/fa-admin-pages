@@ -1,4 +1,5 @@
-import FaIconPro from '@features/fa-admin-pages/components/icons/FaIconPro';
+import { Icon as MdiIcon } from '@iconify/react/offline';
+import mdi from '@features/fa-admin-pages/components/icons/mdi-common.json';
 import { useFullscreen } from 'ahooks';
 import { Tooltip } from 'antd';
 
@@ -14,7 +15,7 @@ export default function FullScreenToggle() {
     <div className="fa-flex-center">
       <Tooltip title={isFullscreen ? '退出全屏' : '全屏'} placement="bottomRight">
         <button type="button" className="fa-menu-anim-button" aria-label={isFullscreen ? '退出全屏' : '全屏'} onClick={toggleFullscreen}>
-          {isFullscreen ? <FaIconPro icon="mdi:fullscreen-exit" /> : <FaIconPro icon="mdi:fullscreen" />}
+          {isFullscreen ? <MdiIcon icon={mdi["fullscreen-exit"]} fontSize={18} /> : <MdiIcon icon={mdi["fullscreen"]} fontSize={18} />}
         </button>
       </Tooltip>
     </div>

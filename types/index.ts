@@ -23,8 +23,6 @@ declare global {
     echarts: any;
     /** socket.io.js */
     io: any;
-    /** pdfjs */
-    pdfjs: any;
     /** Jessibuca */
     Jessibuca: any;
     /** mqtt */

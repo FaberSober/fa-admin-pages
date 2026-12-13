@@ -14,7 +14,7 @@ import {
   ExportExcelButton,
   useTableQueryParams,
 } from '@fa/ui';
-import DepartmentCascade from '@features/fa-admin-pages/components/helper/DepartmentCascade';
+import { DepartmentTreeSelect } from '@features/fa-admin-pages/components';
 import { fileSaveApi, userApi } from '@features/fa-admin-pages/services';
 import { Avatar, Badge, Button, Form, Input, Space, Typography } from 'antd';
 import { get } from 'lodash';
@@ -115,7 +115,7 @@ export default function UserList({ departmentId, departmentName, superMode = fal
     return [
       BaseTableUtils.genSimpleSorterColumn('ID', 'id', 340, sorter, false),
       {
-        ...BaseTableUtils.genSimpleSorterColumn('人员', 'name', 160, sorter),
+        ...BaseTableUtils.genSimpleSorterColumn('人员', 'name', undefined, sorter),
         render: (_, record) => <UserIdentityCell record={record} />,
       },
       BaseTableUtils.genEllipsisSorterColumn('账户', 'username', 130, sorter),
@@ -124,7 +124,7 @@ export default function UserList({ departmentId, departmentName, superMode = fal
         ...BaseTableUtils.genSimpleSorterColumn('部门', 'departmentId', 180, sorter),
         render: (_, record) => record.departmentName,
         tcCondComponent: ({ index, value, callback, ...props }: FaberTable.TcCondProp) => (
-          <DepartmentCascade value={value} onChangeWithItem={(v: any, item: any) => callback(v, index, get(item, 'name'))} {...props} />
+          <DepartmentTreeSelect value={value} onChangeWithItem={(v: any, item: any) => callback(v, index, item?.name)} {...props} />
         ),
       },
       BaseTableUtils.genSimpleSorterColumn('角色', 'roleNames', 160, sorter),

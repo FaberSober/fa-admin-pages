@@ -208,26 +208,20 @@
 }
 
 .redis-monitor-tree-actions {
-  position: absolute;
-  inset-inline-end: 0;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
+  display: none;
+  flex: none;
+  align-items: center;
   gap: 2px;
-  background: var(--fa-bg-color-hover);
-  opacity: 0;
-  pointer-events: none;
+  margin-inline-start: auto;
 }
 
-.redis-monitor-tree .ant-tree-treenode:hover .redis-monitor-tree-metadata,
-.redis-monitor-tree .ant-tree-treenode:focus-within .redis-monitor-tree-metadata {
-  visibility: hidden;
+.redis-monitor-tree-metadata + .redis-monitor-tree-actions {
+  margin-inline-start: 0;
 }
 
 .redis-monitor-tree .ant-tree-treenode:hover .redis-monitor-tree-actions,
 .redis-monitor-tree .ant-tree-treenode:focus-within .redis-monitor-tree-actions {
-  opacity: 1;
-  pointer-events: auto;
+  display: inline-flex;
 }
 
 .redis-monitor-tree-key,

@@ -1,6 +1,6 @@
 import { ApartmentOutlined } from '@ant-design/icons';
 import { DragModal, Fa, type DragModalProps, FaUtils, useApiLoading } from '@fa/ui';
-import DepartmentCascade from '@features/fa-admin-pages/components/helper/DepartmentCascade';
+import { DepartmentTreeSelect } from '@features/fa-admin-pages/components';
 import { userApi } from '@features/fa-admin-pages/services';
 import { Button, Form, Modal, message } from 'antd';
 import { useState } from 'react';
@@ -60,7 +60,7 @@ export default function UsersChangeDeptModal({ children, userIds, fetchFinish, .
       <DragModal title={`批量修改部门（${userIds.length}人）`} open={open} onOk={() => form.submit()} confirmLoading={loading} onCancel={handleCancel} width={700} {...props}>
         <Form form={form} onFinish={onFinish}>
           <Form.Item name="departmentId" label="部门" rules={[{ required: true }]} {...FaUtils.formItemFullLayout}>
-            <DepartmentCascade />
+            <DepartmentTreeSelect />
           </Form.Item>
         </Form>
       </DragModal>

@@ -212,26 +212,15 @@
 }
 
 .log-monitor-tree-actions {
-  position: absolute;
-  inset-inline-end: 0;
-  inset-block-start: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
+  display: none;
+  flex: none;
+  align-items: center;
   gap: 2px;
-  background: var(--fa-bg-color-hover);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.log-monitor-tree .ant-tree-treenode:hover .log-monitor-tree-metadata,
-.log-monitor-tree .ant-tree-treenode:focus-within .log-monitor-tree-metadata {
-  visibility: hidden;
 }
 
 .log-monitor-tree .ant-tree-treenode:hover .log-monitor-tree-actions,
 .log-monitor-tree .ant-tree-treenode:focus-within .log-monitor-tree-actions {
-  opacity: 1;
-  pointer-events: auto;
+  display: inline-flex;
 }
 
 .log-monitor-detail-header h2 {

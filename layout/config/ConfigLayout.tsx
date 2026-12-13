@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Admin } from '@/types';
 // import Favicon from 'react-favicon'
 import { Favicon } from '@features/fa-admin-pages/components/icons/Favicon';
 import { type Fa, PageLoading } from '@fa/ui';
 import { Alert } from 'antd';
 import { configSysApi, fileSaveApi } from '@features/fa-admin-pages/services';
-import { loadMdiIcons } from '@features/fa-admin-pages/components/icons/mdi';
 import ConfigLayoutContext, { type ConfigLayoutContextProps } from './context/ConfigLayoutContext';
 
 /**
@@ -26,10 +25,9 @@ export default function ConfigLayout({ children }: Fa.BaseChildProps) {
     setLoadError(false);
     try {
       const res = await configSysApi.getSystemConfig();
-      if (res.data.offline) await loadMdiIcons();
       setSystemConfig(res.data);
     } catch (error) {
-      console.error('系统配置或本地图标加载失败', error);
+      console.error('系统配置加载失败', error);
       setLoadError(true);
     }
   }
