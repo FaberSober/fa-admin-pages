@@ -94,7 +94,7 @@ export default function FaIconSelect({ compact, selectedColor, value, search, on
               <Button key={icon} title={icon} aria-label={icon} aria-pressed={selected}
                 variant="text" color="default"
                 style={{
-                  width: '100%', height: 'auto', aspectRatio: '1', padding: 0, borderRadius: 6,
+                  width: token.controlHeight, maxWidth: '100%', height: token.controlHeight, justifySelf: 'center', padding: 0, borderRadius: 6,
                   ...(selected && { borderColor: token.colorPrimaryText, background: token.colorPrimaryBg }),
                 }}
                 onClick={() => handleClick(icon)}>
@@ -103,14 +103,14 @@ export default function FaIconSelect({ compact, selectedColor, value, search, on
             );
           })}
           {!pageList.length && (
-            <Typography.Text type="secondary" style={{ gridColumn: '1 / -1', textAlign: 'center', lineHeight: '168px' }}>
+            <Typography.Text type="secondary" style={{ gridColumn: '1 / -1', textAlign: 'center', lineHeight: '124px' }}>
               未找到匹配的图标
             </Typography.Text>
           )}
         </div>
         <Flex align="center" justify="space-between" gap={4} wrap style={{ borderTop: '1px solid ' + token.colorSplit, paddingTop: 8 }}>
-          <Typography.Text type="secondary">共 {filteredList.length.toLocaleString()} 个图标 · 第 {page} / {totalPages} 页</Typography.Text>
-          <Pagination size="small" current={page} pageSize={pageSize} total={filteredList.length}
+          <Typography.Text type="secondary">共 {filteredList.length.toLocaleString()} 个图标</Typography.Text>
+          <Pagination simple size="small" current={page} pageSize={pageSize} total={filteredList.length}
             showSizeChanger={false} showLessItems hideOnSinglePage onChange={setPage} />
         </Flex>
       </Flex>

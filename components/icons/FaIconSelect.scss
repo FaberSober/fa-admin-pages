@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 4px;
-  min-height: 168px;
+  min-height: 124px;
   align-content: start;
   padding: 2px;
 }
@@ -27,7 +27,7 @@
 }
 
 .fa-icon-selection {
-  flex: 1 1 150px;
+  flex: 1 1 124px;
   min-width: 0;
   max-width: 210px;
   text-align: left;

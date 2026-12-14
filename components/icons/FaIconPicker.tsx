@@ -103,7 +103,7 @@ function IconEditor({ value, types = ['builtin', 'svg', 'image'], allowColor = t
   const byteCount = new TextEncoder().encode(svg).length;
   const summary = type === 'svg'
     ? (svg ? '自定义 SVG' : '等待输入 SVG')
-    : image?.file.name || (imageId ? '自定义图片' : '等待上传图片');
+    : image?.file.name || (imageId ? '自定义图片' : '待上传');
 
   function replaceSvg(source: string) {
     setSvg(source);
@@ -170,25 +170,26 @@ function IconEditor({ value, types = ['builtin', 'svg', 'image'], allowColor = t
   );
 
   return (
-    <DragModal open title="选择图标" width={580} className="fa-icon-panel" onOk={confirm} onCancel={() => !busy && onCancel()}
+    <DragModal open title="选择图标" width={456} className="fa-icon-panel" onOk={confirm} onCancel={() => !busy && onCancel()}
       confirmLoading={busy} okButtonProps={{ disabled: !valid }} cancelButtonProps={{ disabled: busy }}
       footer={(_, { OkBtn, CancelBtn }) => (
-        <Flex align="center" gap={12} wrap style={{ borderTop: '1px solid ' + token.colorSplit, paddingTop: 12 }}>
+        <Flex align="center" gap={8} style={{ whiteSpace: 'nowrap', overflowX: 'auto', borderTop: '1px solid ' + token.colorSplit, paddingTop: 12 }}>
           {type === 'builtin' ? (
             <Input className="fa-icon-selection" allowClear maxLength={255} placeholder="图标标识" value={builtin}
               prefix={valid ? <FaIconDisplay value={draft} size={16} /> : tabIcons.builtin}
               onChange={e => setBuiltin(e.target.value)} />
           ) : (
             <Flex align="center" gap={6} className="fa-icon-selection" style={{ background: 'var(--fa-bg-color)', border: '1px solid ' + token.colorBorder }}>
-              {tabIcons[type]}
-              <Typography.Text ellipsis>{summary}</Typography.Text>
+              {type === 'image' && tabIcons.image}
+              <Typography.Text ellipsis title={summary} style={{ minWidth: 0 }}>
+                {type === 'svg' ? (svg ? 'SVG' : '待输入') : summary}
+              </Typography.Text>
               <Button type="text" size="small" aria-label="清除选择" disabled={busy || (type === 'svg' ? !svg : !valid)}
                 icon={<CloseOutlined />} onClick={clearDraft} />
             </Flex>
           )}
           {allowColor && type !== 'image' && (
-            <Flex align="center" gap={8}>
-              颜色
+            <Flex align="center" gap={6} role="group" aria-label="颜色" style={{ flexShrink: 0 }}>
               {type === 'svg' && (
                 <Button size="small" aria-pressed={!color}
                   style={{ background: 'transparent', borderColor: color ? undefined : token.colorPrimaryText, boxShadow: 'none' }}
@@ -206,7 +207,7 @@ function IconEditor({ value, types = ['builtin', 'svg', 'image'], allowColor = t
               </ColorPicker>
             </Flex>
           )}
-          <Space style={{ marginLeft: 'auto' }}><CancelBtn /><OkBtn /></Space>
+          <Space style={{ marginLeft: 'auto', flexShrink: 0 }}><CancelBtn /><OkBtn /></Space>
         </Flex>
       )}>
       <Flex ref={setPanelBody} vertical gap={10} style={{ paddingTop: 12, borderTop: '1px solid ' + token.colorSplit, maxHeight: '65vh', overflowY: 'auto' }}>
