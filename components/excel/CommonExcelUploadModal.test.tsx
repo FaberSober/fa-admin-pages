@@ -1,5 +1,4 @@
 import { createRequire } from 'node:module';
-import { dirname } from 'node:path';
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CommonExcelUploadModal from './CommonExcelUploadModal';
@@ -26,7 +25,7 @@ vi.mock('antd', () => ({
   Alert: (props: any) => { ui.alert = props; return null; },
   Progress: (props: any) => { ui.progress = props; return null; },
 }));
-vi.mock('@features/fa-admin-pages/components', () => ({ FileBizList: () => null }));
+vi.mock('../file/FileBizList', () => ({ default: () => null }));
 vi.mock('../socket/WebSocketPlainTextCube', () => ({ default: () => null }));
 vi.mock('@features/fa-admin-pages/layout/websocket', () => ({ sendMessage: vi.fn() }));
 vi.mock('use-bus', async () => {
@@ -42,8 +41,7 @@ vi.mock('use-bus', async () => {
 });
 
 const require = createRequire(import.meta.url);
-const reconcilerPath = require.resolve('react-reconciler', { paths: [dirname(require.resolve('@react-three/fiber/package.json'))] });
-const renderer = require(reconcilerPath)({
+const renderer = require('react-reconciler')({
   supportsMutation: true, isPrimaryRenderer: true,
   getRootHostContext: () => null, getChildHostContext: () => null, prepareForCommit: () => null,
   resetAfterCommit: () => {}, clearContainer: () => {}, getCurrentEventPriority: () => 16,

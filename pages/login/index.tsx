@@ -1,7 +1,6 @@
-import React, { useContext, useState } from 'react';
+import { useContext, useState } from 'react';
 import ConfigLayoutContext from '@features/fa-admin-pages/layout/config/context/ConfigLayoutContext';
 import SystemLogo from '@features/fa-admin-pages/components/icons/SystemLogo';
-import VantaLayout from '@features/fa-admin-pages/layout/effect/VantaLayout';
 import LoginCuteLayout from './layout/LoginCuteLayout';
 import LoginForm from './cube/LoginForm';
 import './login.scss';
@@ -15,10 +14,9 @@ export default function Login() {
   const { systemConfig } = useContext(ConfigLayoutContext);
   const [failedLogoId, setFailedLogoId] = useState<string>();
   const logoWithText = systemConfig.logoWithText?.trim();
-  const Layout = systemConfig.loginPageType === 'cute' ? LoginCuteLayout : VantaLayout;
 
   return (
-    <Layout>
+    <LoginCuteLayout>
       <div className="fa-login-cute-main">
         <div className="fa-login-cute-main-top">
           {logoWithText && logoWithText !== failedLogoId ? (
@@ -38,6 +36,6 @@ export default function Login() {
 
         <LoginForm />
       </div>
-    </Layout>
+    </LoginCuteLayout>
   );
 }

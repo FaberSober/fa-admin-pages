@@ -30,8 +30,6 @@ declare global {
     mqtt: any;
     /** mqtt */
     globalData: any;
-    /** VANTA */
-    VANTA: any;
     /** Prism */
     Prism: any;
     /** videojs */

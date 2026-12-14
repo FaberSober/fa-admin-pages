@@ -1,4 +1,4 @@
-import React, { type CSSProperties, useContext, useEffect, useRef } from 'react';
+import { type CSSProperties, useContext } from 'react';
 import { trim } from 'lodash';
 import { type Fa, fileSaveApi } from '@fa/ui';
 import { DEFAULT_LOGIN_BACKGROUND_URL } from '@/configs';
@@ -11,32 +11,8 @@ import styles from './LoginCuteLayout.module.scss';
  * @date 2023/2/6 10:26
  */
 export default function LoginCuteLayout({ children }: Fa.BaseChildProps) {
-  const vantaRef = useRef<any>();
   const { systemConfig } = useContext(ConfigLayoutContext);
-
-  useEffect(() => {
-    if (systemConfig === undefined) return;
-    // 表示有背景图片
-    if (trim(systemConfig.loginBg) !== '') return;
-
-    // 使用vanta制作背景效果图
-    // const vantaEffect = window.VANTA.WAVES({
-    //   el: vantaRef.current,
-    //   // THREE: THREE, // use a custom THREE when initializing
-    //   mouseControls: true,
-    //   touchControls: true,
-    //   gyroControls: false,
-    //   minHeight: 200.0,
-    //   minWidth: 200.0,
-    //   scale: 1.0,
-    //   scaleMobile: 1.0,
-    //   zoom: 0.79,
-    // });
-    // return () => {
-    //   if (vantaEffect) vantaEffect.destroy();
-    // };
-  }, [systemConfig]);
-
+  const isCute = systemConfig.loginPageType === 'cute';
   const configuredBgUrl = trim(systemConfig.loginBg) ? fileSaveApi.genLocalGetFile(systemConfig.loginBg) : '';
   const bgStyle: CSSProperties = {
     backgroundImage: configuredBgUrl
@@ -46,15 +22,32 @@ export default function LoginCuteLayout({ children }: Fa.BaseChildProps) {
     backgroundRepeat: 'no-repeat',
     backgroundSize: configuredBgUrl ? 'cover, cover' : 'cover',
   };
-  // console.log(bgStyle)
 
   return (
-    <div ref={vantaRef} className={styles['main-container']}>
+    <div className={styles['main-container']}>
       <div className="fa-full-content" style={bgStyle}>
-        {/* right panel slot */}
+        {!isCute && (
+          <div className={styles.bannerDiv}>
+            <div>
+              <div className={styles.bannerTitle} style={{ color: systemConfig.titleColor }}>
+                {systemConfig.title || '-'}
+              </div>
+              <div className={styles.bannerSubTitle} style={{ color: systemConfig.subTitleColor }}>
+                {systemConfig.subTitle || '-'}
+              </div>
+            </div>
+          </div>
+        )}
         <div className={styles.mainDiv}>
-          <div className={styles.main}>{children}</div>
+          <div className={isCute ? styles.main : styles.defaultPanel}>{children}</div>
         </div>
+        {!isCute && (
+          <div className={styles.footerDiv}>
+            <div className={styles.footerMain} style={{ color: systemConfig.copColor }}>
+              {systemConfig.cop}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

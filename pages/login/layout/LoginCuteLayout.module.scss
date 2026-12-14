@@ -18,11 +18,50 @@
   align-items: center;
 }
 
-.main {
-}
-
 .main label {
   color: var(--primary-color) !important;
   font-size: 17px !important;
   font-weight: 600 !important;
+}
+
+.bannerDiv {
+  position: absolute;
+  left: 200px;
+  padding-bottom: 260px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+.bannerTitle {
+  font-size: 50px;
+  font-weight: 500;
+  color: #fff;
+  margin-bottom: 24px;
+}
+
+.bannerSubTitle {
+  font-size: 20px;
+  color: #fff;
+}
+
+.defaultPanel {
+  width: 400px;
+  background-color: var(--fa-bg-color);
+}
+
+.footerDiv {
+  position: absolute;
+  bottom: 40px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.footerMain {
+  font-size: 14px;
+  font-weight: 500;
+  color: #FFF;
 }
