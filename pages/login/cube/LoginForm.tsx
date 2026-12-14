@@ -7,7 +7,7 @@ import { telemetry } from '@features/fa-admin-pages/telemetry';
 import { Button, Checkbox, Form, Input, Space } from 'antd';
 import { trim } from 'lodash';
 import { useContext, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import PageTitle from '@features/fa-admin-pages/components/PageTitle';
 import { useNavigate } from 'react-router-dom';
 
 export default function LoginForm() {
@@ -54,7 +54,7 @@ export default function LoginForm() {
   const loading = useApiLoading([authApi.getUrl('loginV2')]);
   return (
     <Form form={form} onFinish={onFinish} layout="vertical" autoComplete="off" initialValues={initialValues}>
-      <Helmet title={`登录 | ${systemConfig.title}`} />
+      <PageTitle name="登录" site={systemConfig.title} />
 
       <Form.Item name="username" label="账号" required={false} rules={[{ required: true, message: '请输入账号' }]}>
         <Input size="large" prefix={<UserOutlined />} placeholder="请输入账号" />

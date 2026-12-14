@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { Admin } from '@/types';
-// import Favicon from 'react-favicon'
 import { Favicon } from '@features/fa-admin-pages/components/icons/Favicon';
 import { type Fa, PageLoading } from '@fa/ui';
 import { Alert } from 'antd';

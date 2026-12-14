@@ -5,7 +5,7 @@ import { userApi } from '@features/fa-admin-pages/services';
 import { Button, Empty, Form, Input, Space } from 'antd';
 import { trim } from 'lodash';
 import { useContext, useState } from 'react';
-import { Helmet } from 'react-helmet-async';
+import PageTitle from '@features/fa-admin-pages/components/PageTitle';
 import { useNavigate } from 'react-router-dom';
 
 export default function RegistryForm() {
@@ -60,12 +60,13 @@ export default function RegistryForm() {
     });
   }
 
+  const loading = useApiLoading([userApi.getUrl('registry')]);
   if (!systemConfig.safeRegistrationOn) return <Empty description="暂未开启" />;
 
-  const loading = useApiLoading([userApi.getUrl('registry')]);
+
   return (
     <Form form={form} onFinish={onFinish} layout="vertical" autoComplete="off">
-      <Helmet title={`重置密码 | ${systemConfig?.title}`} />
+      <PageTitle name="注册" site={systemConfig.title} />
 
       <Form.Item label="账号" name="username" rules={[{ required: true, message: '请输入账号' }, { validator: validateUsername }]}>
         <Input size="large" prefix={<UserOutlined />} placeholder="请输入账号" />

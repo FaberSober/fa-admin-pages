@@ -2,7 +2,7 @@ import React, { type CSSProperties, type SetStateAction, useCallback, useContext
 import { Empty } from 'antd';
 import { clamp, find, isNil } from 'lodash';
 import { useBlocker, useLocation, useNavigate, useOutlet } from 'react-router-dom';
-import { Helmet } from 'react-helmet-async';
+import PageTitle from '@features/fa-admin-pages/components/PageTitle';
 import { useLocalStorage, useSessionStorage } from 'react-use';
 import { type Fa, FaEnums, FaFlexRestLayout, FaUiContext, type FaUiContextProps, findTreePath, flatTreeList } from '@fa/ui';
 import { HelpCube, Logo, MenuAppHorizontal, MsgBadgeCube, OpenTabs, SideMenu, UserAvatar, WxMiniApp } from './cube';
@@ -401,7 +401,7 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
           className="fa-menu-layout fa-full fa-flex-column"
           data-sidebar-collapsed={!!collapse}
         >
-          <Helmet title={`${curTab ? curTab.name + ' | ' : ''}${systemConfig.title}`} />
+          <PageTitle name={curTab?.name} site={systemConfig.title} />
 
           <header className="fa-menu-header fa-border-b" hidden={!showFrame}>
             <Logo />
