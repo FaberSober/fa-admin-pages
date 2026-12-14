@@ -42,6 +42,7 @@ export default function OpenTabsMenu({ targetTabKey, batch = false, onAction }: 
 
   function openAnotherWindow() {
     window.open(window.location.href, '_blank');
+    onAction?.();
   }
 
   if (batch) {
@@ -63,7 +64,7 @@ export default function OpenTabsMenu({ targetTabKey, batch = false, onAction }: 
         </Button>
       )}
       {(!target?.pinned || target.key === homeTabKey) && (
-        <Button type="text" block disabled={!currentKeys.length} icon={<CloseOutlined />} onClick={() => closeTabs?.(currentKeys)}>
+        <Button type="text" block disabled={!currentKeys.length} icon={<CloseOutlined />} onClick={() => close(currentKeys)}>
           关闭
         </Button>
       )}
@@ -74,13 +75,13 @@ export default function OpenTabsMenu({ targetTabKey, batch = false, onAction }: 
         在新窗口打开
       </Button>
       <Divider />
-      <Button type="text" block disabled={!leftKeys.length} icon={<LeftSquareOutlined />} onClick={() => closeTabs?.(leftKeys)}>
+      <Button type="text" block disabled={!leftKeys.length} icon={<LeftSquareOutlined />} onClick={() => close(leftKeys)}>
         关闭左侧
       </Button>
-      <Button type="text" block disabled={!rightKeys.length} icon={<RightSquareOutlined />} onClick={() => closeTabs?.(rightKeys)}>
+      <Button type="text" block disabled={!rightKeys.length} icon={<RightSquareOutlined />} onClick={() => close(rightKeys)}>
         关闭右侧
       </Button>
-      <Button type="text" block disabled={!otherKeys.length} icon={<CloseSquareOutlined />} onClick={() => closeTabs?.(otherKeys)}>
+      <Button type="text" block disabled={!otherKeys.length} icon={<CloseSquareOutlined />} onClick={() => close(otherKeys)}>
         关闭其他
       </Button>
     </div>

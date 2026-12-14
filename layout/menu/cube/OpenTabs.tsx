@@ -4,10 +4,8 @@ import { closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSe
 import { horizontalListSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import RbacMenuIcon from '@features/fa-admin-pages/components/icons/RbacMenuIcon';
-import { Popover } from 'antd';
-import { type MouseEvent, useContext, useEffect, useRef, useState } from 'react';
-import { Menu, useContextMenu } from 'react-contexify';
-import 'react-contexify/ReactContexify.css';
+import { Dropdown, Popover, theme } from 'antd';
+import { type ReactElement, useContext, useEffect, useRef, useState } from 'react';
 import MenuLayoutContext, { type OpenTabsItem } from '../context/MenuLayoutContext';
 import { reorderOpenTabs } from '../tabPolicy';
 import OpenTabsMenu from './OpenTabsMenu';
@@ -26,52 +24,78 @@ function TabIcon({ item, home = false }: { item: MenuTab; home?: boolean }) {
   );
 }
 
-function SortableTabItem({ item, isActive, onSelect, onClose, onContextMenu }: {
+function TabDropdown({ tabKey, children }: { tabKey: string; children: ReactElement }) {
+  const [open, setOpen] = useState(false);
+  const { token } = theme.useToken();
+
+  return (
+    <Dropdown
+      trigger={['contextMenu']}
+      open={open}
+      onOpenChange={setOpen}
+      popupRender={() => (
+        <div style={{
+          minWidth: 180,
+          padding: token.paddingXXS,
+          background: token.colorBgElevated,
+          borderRadius: token.borderRadiusLG,
+          boxShadow: token.boxShadowSecondary,
+        }}>
+          <OpenTabsMenu targetTabKey={tabKey} onAction={() => setOpen(false)} />
+        </div>
+      )}
+    >
+      {children}
+    </Dropdown>
+  );
+}
+
+function SortableTabItem({ item, isActive, onSelect, onClose }: {
   item: MenuTab;
   isActive: boolean;
   onSelect: () => void;
   onClose: () => void;
-  onContextMenu: (event: MouseEvent) => void;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.key });
   const closeable = !item.pinned && item.closeable !== false;
 
   return (
-    <div
-      ref={setNodeRef}
-      className={`fa-tab-menu-item${isActive ? ' active' : ''}`}
-      style={{
-        transform: CSS.Translate.toString(transform && { ...transform, y: 0 }),
-        transition,
-        opacity: isDragging ? 0.55 : undefined,
-      }}
-    >
-      <button
-        {...attributes}
-        {...listeners}
-        ref={setActivatorNodeRef}
-        type="button"
-        className="fa-tab-menu-item-main"
-        aria-current={isActive ? 'page' : undefined}
-        title={item.pinned ? `${item.name}（固定）` : item.name}
-        onClick={onSelect}
-        onContextMenu={onContextMenu}
-        onMouseDown={(event) => { if (event.button === 1 && closeable) event.preventDefault(); }}
-        onAuxClick={(event) => {
-          if (event.button !== 1 || !closeable) return;
-          event.preventDefault();
-          onClose();
+    <TabDropdown tabKey={item.key}>
+      <div
+        ref={setNodeRef}
+        className={`fa-tab-menu-item${isActive ? ' active' : ''}`}
+        style={{
+          transform: CSS.Translate.toString(transform && { ...transform, y: 0 }),
+          transition,
+          opacity: isDragging ? 0.55 : undefined,
         }}
       >
-        <TabIcon item={item} />
-        <span className="fa-tab-menu-item-label">{item.name}</span>
-      </button>
-      {closeable && (
-        <button type="button" className="fa-tab-menu-item-close" aria-label={`关闭${item.name}`} onClick={onClose} onContextMenu={onContextMenu}>
-          <CloseOutlined />
+        <button
+          {...attributes}
+          {...listeners}
+          ref={setActivatorNodeRef}
+          type="button"
+          className="fa-tab-menu-item-main"
+          aria-current={isActive ? 'page' : undefined}
+          title={item.pinned ? `${item.name}（固定）` : item.name}
+          onClick={onSelect}
+          onMouseDown={(event) => { if (event.button === 1 && closeable) event.preventDefault(); }}
+          onAuxClick={(event) => {
+            if (event.button !== 1 || !closeable) return;
+            event.preventDefault();
+            onClose();
+          }}
+        >
+          <TabIcon item={item} />
+          <span className="fa-tab-menu-item-label">{item.name}</span>
         </button>
-      )}
-    </div>
+        {closeable && (
+          <button type="button" className="fa-tab-menu-item-close" aria-label={`关闭${item.name}`} onClick={onClose}>
+            <CloseOutlined />
+          </button>
+        )}
+      </div>
+    </TabDropdown>
   );
 }
 
@@ -92,9 +116,7 @@ export default function OpenTabs() {
   const pinnedScrollRef = useRef<HTMLDivElement>(null);
   const tabListRef = useRef<HTMLDivElement>(null);
   const [scrollEdges, setScrollEdges] = useState({ left: false, right: false });
-  const [contextTabKey, setContextTabKey] = useState('');
   const [batchMenuOpen, setBatchMenuOpen] = useState(false);
-  const { show, hideAll } = useContextMenu({ id: 'menu_context_tab_item' });
   const activeKey = curTab?.key;
   const tabs: MenuTab[] = openTabs.map((item) => {
     const menu = menuList.find((entry) => entry.id === item.key);
@@ -171,12 +193,6 @@ export default function OpenTabs() {
     setOpenTabs((current) => reorderOpenTabs(current, String(active.id), String(over.id), homeTabKey));
   }
 
-  function handleContextMenu(event: MouseEvent, tab: OpenTabsItem) {
-    event.stopPropagation();
-    setContextTabKey(tab.key);
-    show({ event, props: tab });
-  }
-
   function renderSortableTabs(items: MenuTab[], listRef?: typeof tabListRef) {
     return (
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -189,7 +205,6 @@ export default function OpenTabs() {
                 isActive={item.key === activeKey}
                 onSelect={() => selTab(item.key)}
                 onClose={() => closeTabs?.([item.key])}
-                onContextMenu={(event) => handleContextMenu(event, item)}
               />
             ))}
           </div>
@@ -203,17 +218,18 @@ export default function OpenTabs() {
       {(homeTab || hasPinnedTabs) && (
         <div className="fa-menu-pinned-tabs">
           {homeTab && (
-            <button
-              type="button"
-              className={`fa-tab-menu-item fa-tab-menu-item-main${homeTab.key === activeKey ? ' active' : ''}`}
-              aria-current={homeTab.key === activeKey ? 'page' : undefined}
-              title={`${homeTab.name}（固定）`}
-              onClick={() => selTab(homeTab.key)}
-              onContextMenu={(event) => handleContextMenu(event, homeTab)}
-            >
-              <TabIcon item={homeTab} home />
-              <span className="fa-tab-menu-item-label">{homeTab.name}</span>
-            </button>
+            <TabDropdown tabKey={homeTab.key}>
+              <button
+                type="button"
+                className={`fa-tab-menu-item fa-tab-menu-item-main${homeTab.key === activeKey ? ' active' : ''}`}
+                aria-current={homeTab.key === activeKey ? 'page' : undefined}
+                title={`${homeTab.name}（固定）`}
+                onClick={() => selTab(homeTab.key)}
+              >
+                <TabIcon item={homeTab} home />
+                <span className="fa-tab-menu-item-label">{homeTab.name}</span>
+              </button>
+            </TabDropdown>
           )}
           {hasPinnedTabs && (
             <div ref={pinnedScrollRef} className="fa-menu-tab-scroll fa-menu-pinned-tab-scroll">
@@ -263,10 +279,6 @@ export default function OpenTabs() {
           {menuContentFull ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
         </button>
       </div>
-
-      <Menu id="menu_context_tab_item" className="fa-border fa-tabs-context-menu" style={{ minWidth: 180, zIndex: 9999 }}>
-        <OpenTabsMenu targetTabKey={contextTabKey} onAction={hideAll} />
-      </Menu>
     </nav>
   );
 }
