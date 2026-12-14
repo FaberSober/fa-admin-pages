@@ -3,7 +3,7 @@ import { Empty } from 'antd';
 import { clamp, find, isNil } from 'lodash';
 import { useBlocker, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import PageTitle from '@features/fa-admin-pages/components/PageTitle';
-import { useLocalStorage, useSessionStorage } from 'react-use';
+import { useLocalStorageState, useSessionStorageState } from 'ahooks';
 import { type Fa, FaEnums, FaFlexRestLayout, FaUiContext, type FaUiContextProps, findTreePath, flatTreeList } from '@fa/ui';
 import { HelpCube, Logo, MenuAppHorizontal, MsgBadgeCube, OpenTabs, SideMenu, UserAvatar, WxMiniApp } from './cube';
 import type { Rbac } from '@/types';
@@ -66,10 +66,10 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
   const [menuSelAppId, setMenuSelAppId] = useState<string>(); // 当前选中顶部模块blockId
   const [menuSelMenuId, setMenuSelMenuId] = useState<string>(); // 当前选中的左侧菜单menu id
   const [menuSelPath, setMenuSelPath] = useState<string[]>([]); // 当前选中的菜单ID数组（不包含顶部block菜单）
-  const [collapse, setCollapse] = useLocalStorage<boolean>('MenuLayout.collapse', false); // 是否折叠左侧菜单
-  const [showTabs, setShowTabs] = useLocalStorage<boolean>('MenuLayout.showTabs', SITE_INFO.SHOW_TABS ?? true); // 是否展示标签栏
-  const [menuContentFull, setMenuContentFull] = useLocalStorage<boolean>('MenuLayout.menuContentFull', false); // 是否网页内全屏
-  const [savedSidebarWidth, setSidebarWidth] = useLocalStorage<number>('MenuLayout.sidebarWidth', DEFAULT_SIDEBAR_WIDTH);
+  const [collapse, setCollapse] = useLocalStorageState<boolean>('MenuLayout.collapse', { defaultValue: false }); // 是否折叠左侧菜单
+  const [showTabs, setShowTabs] = useLocalStorageState<boolean>('MenuLayout.showTabs', { defaultValue: SITE_INFO.SHOW_TABS ?? true }); // 是否展示标签栏
+  const [menuContentFull, setMenuContentFull] = useLocalStorageState<boolean>('MenuLayout.menuContentFull', { defaultValue: false }); // 是否网页内全屏
+  const [savedSidebarWidth, setSidebarWidth] = useLocalStorageState<number>('MenuLayout.sidebarWidth', { defaultValue: DEFAULT_SIDEBAR_WIDTH });
   const sidebarWidth = clamp(
     typeof savedSidebarWidth === 'number' && Number.isFinite(savedSidebarWidth) ? savedSidebarWidth : DEFAULT_SIDEBAR_WIDTH,
     MIN_SIDEBAR_WIDTH,
@@ -97,7 +97,7 @@ export default function MenuLayout({ embedMode = false, renderHeaderExtra, rende
   }
 
   const [openSideMenuKeys, setOpenSideMenuKeys] = useState<string[]>([]); // 受控-左侧菜单打开的menu id数组
-  const [sessionTabs, setSessionTabs] = useSessionStorage<OpenTabsItem[]>(openTabsCacheKey, []); // 当前浏览器会话的标签页数组
+  const [sessionTabs, setSessionTabs] = useSessionStorageState<OpenTabsItem[]>(openTabsCacheKey, { defaultValue: [] }); // 当前浏览器会话的标签页数组
   const openTabs = useMemo(() => normalizeOpenTabs(sessionTabs || [], homeTab), [homeTab, sessionTabs]);
   const tabLeaveGuards = useMemo(() => createTabLeaveGuards(), []);
   const tabsRef = useRef(openTabs);

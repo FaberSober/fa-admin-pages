@@ -1,12 +1,14 @@
 import { SmileOutlined } from '@ant-design/icons';
 import { DEFAULT_TABLE_EMPTY_DISPLAY, DEFAULT_TABLE_TEXT_ELLIPSIS, type Fa, type TableEmptyDisplay, TableTextEllipsisContext, TableTextEllipsisProvider, ThemeLayoutContext } from '@fa/ui';
 import { App as AntdApp, ConfigProvider, type ThemeConfig, theme } from 'antd';
-import enUS from 'antd/es/locale/en_US';
 import zhCN from 'antd/es/locale/zh_CN';
+import dayjs from 'dayjs';
+import 'dayjs/locale/zh-cn';
 import { type ContextType, useContext, useMemo } from 'react';
-import { useLocalStorage } from 'react-use';
-import LangContext from '../lang/context/LangContext';
+import { useLocalStorageState } from 'ahooks';
 import { PageDensityContext, pageDensityTokens } from '../menu/PageDensityLayout';
+
+dayjs.locale('zh-cn');
 
 // 全局表单提示校验
 const validateMessages = {
@@ -22,17 +24,16 @@ const customizeRenderEmpty = () => (
 );
 
 export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
-  const { locale } = useContext(LangContext);
   const { colorPrimary, themeDark } = useContext(ThemeLayoutContext);
   const { pageDensity } = useContext(PageDensityContext);
 
-  const [storedEllipsis, setTableTextEllipsis] = useLocalStorage<boolean>(
+  const [storedEllipsis, setTableTextEllipsis] = useLocalStorageState<boolean>(
     'MenuLayout.tableTextEllipsis',
-    DEFAULT_TABLE_TEXT_ELLIPSIS,
+    { defaultValue: DEFAULT_TABLE_TEXT_ELLIPSIS },
   );
-  const [storedEmptyDisplay, setTableEmptyDisplay] = useLocalStorage<TableEmptyDisplay>(
+  const [storedEmptyDisplay, setTableEmptyDisplay] = useLocalStorageState<TableEmptyDisplay>(
     'MenuLayout.tableEmptyDisplay',
-    DEFAULT_TABLE_EMPTY_DISPLAY,
+    { defaultValue: DEFAULT_TABLE_EMPTY_DISPLAY },
   );
   const tableTextSettings = useMemo<ContextType<typeof TableTextEllipsisContext>>(() => ({
     tableTextEllipsis: storedEllipsis ?? DEFAULT_TABLE_TEXT_ELLIPSIS,
@@ -125,7 +126,7 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
 
   return (
     <ConfigProvider
-      locale={locale === 'en_US' ? enUS : zhCN}
+      locale={zhCN}
       form={{ validateMessages }}
       button={{ styles: { icon: { fontSize: 'var(--fa-control-icon-size)' } } }}
       renderEmpty={customizeRenderEmpty}

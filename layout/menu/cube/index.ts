@@ -1,5 +1,4 @@
 export { default as HelpCube } from './HelpCube';
-export { default as LangToggle } from './LangToggle';
 export { default as Logo } from './Logo';
 export { default as MenuAppHorizontal } from './MenuAppHorizontal';
 export { default as MsgBadgeCube } from './MsgBadgeCube';

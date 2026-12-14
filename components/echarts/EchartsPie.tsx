@@ -1,8 +1,7 @@
 import React, { type CSSProperties, useContext, useEffect, useRef, useState } from 'react';
-import { v4 as uuidv4 } from 'uuid';
 import * as echarts from './runtime';
 import type { ECharts, PieSeriesOption } from './runtime';
-import { type Fa, ThemeLayoutContext } from '@fa/ui';
+import { type Fa, ThemeLayoutContext, FaUtils } from '@fa/ui';
 import { useSize } from 'ahooks';
 
 export interface EchartsPieProps {
@@ -23,7 +22,7 @@ export default function EchartsPie({ title, subTitle, data, dataTitle, style, pi
   const { themeDark } = useContext(ThemeLayoutContext);
 
   const chartRef = useRef<ECharts>();
-  const [id] = useState(uuidv4());
+  const [id] = useState(FaUtils.uuid);
   const [ready, setReady] = useState(false);
 
   const domRef = useRef<any | null>();

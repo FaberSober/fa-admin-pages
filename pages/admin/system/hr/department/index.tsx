@@ -11,7 +11,7 @@ import { TableActionButton, BaseTree, Fa, ShiroPermissionContainer, UserSearchSe
 import { departmentApi } from '@features/fa-admin-pages/services';
 import { Button, Input, Popconfirm, Select, Space, Tag, Tooltip } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useCounter } from 'react-use';
+import { useCounter } from 'ahooks';
 import type { Admin } from '@/types';
 import DepartmentImportModal from './modal/DepartmentImportModal';
 import DepartmentModal from './modal/DepartmentModal';

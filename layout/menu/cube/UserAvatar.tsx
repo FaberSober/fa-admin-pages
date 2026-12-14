@@ -13,7 +13,6 @@ import { UserAppearanceSettings } from '@features/fa-admin-pages/components/sett
 import { fileSaveApi } from '@features/fa-admin-pages/services';
 import { Avatar, Menu, Popover } from 'antd';
 import { useContext, useMemo, useState } from 'react';
-import { useIntl } from 'react-intl';
 import UserLayoutContext from '../../user/context/UserLayoutContext';
 import MenuLayoutContext from '../context/MenuLayoutContext';
 import './UserAvatar.scss';
@@ -24,7 +23,6 @@ interface UserPopoverContentProps {
 }
 
 const UserPopoverContent = ({ onClose, onOpenSettings }: UserPopoverContentProps) => {
-  const intl = useIntl();
   const { logout, user } = useContext(UserLayoutContext);
   const { addTab } = useContext(MenuLayoutContext);
   const displayName = user.name || user.username || '-';
@@ -38,21 +36,21 @@ const UserPopoverContent = ({ onClose, onOpenSettings }: UserPopoverContentProps
         addTab({
           key: key,
           path: '/admin/system/account/base',
-          name: intl.formatMessage({ id: 'menu.account.center' }),
+          name: '个人中心',
         });
         break;
       case 'security':
         addTab({
           key: key,
           path: '/admin/system/account/security',
-          name: intl.formatMessage({ id: 'menu.account.security' }),
+          name: '更新密码',
         });
         break;
       case 'msg':
         addTab({
           key: key,
           path: '/admin/system/account/msg',
-          name: intl.formatMessage({ id: 'menu.account.msg' }),
+          name: '消息中心',
         });
         break;
       case 'settings':
@@ -67,32 +65,32 @@ const UserPopoverContent = ({ onClose, onOpenSettings }: UserPopoverContentProps
   const items = useMemo(
     () => [
       {
-        label: intl.formatMessage({ id: 'menu.account.center' }),
+        label: '个人中心',
         key: 'base',
         icon: <UserOutlined />,
       },
       {
-        label: intl.formatMessage({ id: 'menu.account.security' }),
+        label: '更新密码',
         key: 'security',
         icon: <SecurityScanOutlined />,
       },
       {
-        label: intl.formatMessage({ id: 'menu.account.msg' }),
+        label: '消息中心',
         key: 'msg',
         icon: <MessageOutlined />,
       },
       {
-        label: intl.formatMessage({ id: 'menu.account.settings' }),
+        label: '界面设置',
         key: 'settings',
         icon: <SettingOutlined />,
       },
       {
-        label: intl.formatMessage({ id: 'menu.account.logout' }),
+        label: '退出登录',
         key: 'logout',
         icon: <LogoutOutlined />,
       },
     ],
-    [intl],
+    [],
   );
 
   return (

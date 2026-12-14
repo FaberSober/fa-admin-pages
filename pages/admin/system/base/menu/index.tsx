@@ -21,7 +21,7 @@ import { rbacMenuApi } from '@features/fa-admin-pages/services';
 import { Alert, Button, Checkbox, Dropdown, Input, Modal, message, Segmented, Select, Space, Table, Tag, Tooltip, Upload } from 'antd';
 import type { CSSProperties, Key } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useCounter } from 'react-use';
+import { useCounter } from 'ahooks';
 import type { Rbac } from '@/types';
 import './index.scss';
 import RbacMenuCascader from './helper/RbacMenuCascader';

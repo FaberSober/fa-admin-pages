@@ -3,7 +3,6 @@ import { Outlet } from 'react-router-dom';
 import { ApiEffectLayout, PageLoading, ThemeLayout } from '@fa/ui';
 import { SITE_INFO } from '@/configs';
 import AntdThemeLayout from '../theme/AntdThemeLayout';
-import LangLayout from '../lang/LangLayout';
 import ConfigLayout from '../config/ConfigLayout';
 
 /**
@@ -14,17 +13,15 @@ import ConfigLayout from '../config/ConfigLayout';
 export default function CommonContainer() {
   return (
     <ThemeLayout colorPrimary={SITE_INFO.PRIMARY_COLOR}>
-      <LangLayout>
-        <AntdThemeLayout>
-          <ApiEffectLayout>
-            <ConfigLayout>
-              <Suspense fallback={<PageLoading />}>
-                <Outlet />
-              </Suspense>
-            </ConfigLayout>
-          </ApiEffectLayout>
-        </AntdThemeLayout>
-      </LangLayout>
+      <AntdThemeLayout>
+        <ApiEffectLayout>
+          <ConfigLayout>
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
+          </ConfigLayout>
+        </ApiEffectLayout>
+      </AntdThemeLayout>
     </ThemeLayout>
   );
 }

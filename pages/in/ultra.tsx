@@ -2,7 +2,7 @@ import React, { Suspense } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { FaFlexRestLayout, PageLoading } from '@fa/ui';
 import { Input, Space } from 'antd';
-import { useSessionStorage } from 'react-use';
+import { useSessionStorageState } from 'ahooks';
 
 /**
  * 超级管理员ultra管理页面
@@ -10,7 +10,7 @@ import { useSessionStorage } from 'react-use';
  * @date 2024/1/11 15:01
  */
 export default function UltraIndex() {
-  const [pwd, setPwd] = useSessionStorage<string>('ultra', '');
+  const [pwd, setPwd] = useSessionStorageState<string>('ultra', { defaultValue: '' });
 
   const isLogin = pwd === window.__ADMIN_SUPER_PWD__;
 

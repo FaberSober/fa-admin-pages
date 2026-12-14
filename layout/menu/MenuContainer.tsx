@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { SITE_INFO } from '@/configs';
 import ConfigLayout from '../config/ConfigLayout';
 import AntdThemeLayout from '../theme/AntdThemeLayout';
-import LangLayout from '../lang/LangLayout';
 import UserLayout from '../user/UserLayout';
 import WebSocketLayout from '../websocket/WebSocketLayout';
 import MenuLayout from './MenuLayout';
@@ -28,19 +27,17 @@ export default function MenuContainer({ renderHeaderExtra, extra }: MenuContaine
   const content = (
     <ThemeLayout colorPrimary={SITE_INFO.PRIMARY_COLOR} initThemeDark={SITE_INFO.THEME === 'dark'} overrideColorPrimary={entryTheme.color} overrideThemeDark={entryTheme.dark}>
       <PageDensityLayout>
-        <LangLayout>
-          <AntdThemeLayout>
-            <ApiEffectLayout>
-              <ConfigLayout>
-                <UserLayout>
-                  <WebSocketLayout>
-                    <MenuLayout embedMode={embedMode} renderHeaderExtra={renderHeaderExtra} renderContentExtra={extra} />
-                  </WebSocketLayout>
-                </UserLayout>
-              </ConfigLayout>
-            </ApiEffectLayout>
-          </AntdThemeLayout>
-        </LangLayout>
+        <AntdThemeLayout>
+          <ApiEffectLayout>
+            <ConfigLayout>
+              <UserLayout>
+                <WebSocketLayout>
+                  <MenuLayout embedMode={embedMode} renderHeaderExtra={renderHeaderExtra} renderContentExtra={extra} />
+                </WebSocketLayout>
+              </UserLayout>
+            </ConfigLayout>
+          </ApiEffectLayout>
+        </AntdThemeLayout>
       </PageDensityLayout>
     </ThemeLayout>
   );

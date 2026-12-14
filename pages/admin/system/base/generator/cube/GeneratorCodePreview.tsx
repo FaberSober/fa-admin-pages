@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FaFlexRestLayout, FaHref, FaUtils } from '@fa/ui';
 // import MonacoEditor from "react-monaco-editor";
-import { useSize, useUpdate } from 'ahooks';
+import { useLocalStorageState, useSize, useUpdate } from 'ahooks';
 import type { Generator } from '@features/fa-admin-pages/types';
 import { Button, Form, Input, Modal, Popover, Space, Tree } from 'antd';
 import { CopyOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { useLocalStorage } from 'react-use';
 import type { DataNode, DirectoryTreeProps } from 'antd/es/tree';
 import { camelCase, get, isNil, trim } from 'lodash';
 import { generatorApi } from '@features/fa-admin-pages/services';
@@ -27,15 +26,17 @@ export default function GeneratorCodePreview({ tableNames }: GeneratorCodePrevie
   const update = useUpdate();
   const [codeGen, setCodeGen] = useState<Generator.CodeGenRetVo>();
   const [selItem, setSelItem] = useState<any>();
-  const [configCache, setConfigCache] = useLocalStorage<any>('generator.configCache', {
-    packageName: 'com.faber.api',
-    tablePrefix: 'base_',
-    apiPath: 'base',
-    mainModule: 'base',
-    javaCopyPath: 'fa-base',
-    rnCopyPath: 'frontend\\apps\\admin\\features\\fa-admin-pages\\pages\\admin',
-    author: '',
-    email: '',
+  const [configCache, setConfigCache] = useLocalStorageState<any>('generator.configCache', {
+    defaultValue: {
+      packageName: 'com.faber.api',
+      tablePrefix: 'base_',
+      apiPath: 'base',
+      mainModule: 'base',
+      javaCopyPath: 'fa-base',
+      rnCopyPath: 'frontend\\apps\\admin\\features\\fa-admin-pages\\pages\\admin',
+      author: '',
+      email: '',
+    },
   });
 
   const onSelect: DirectoryTreeProps['onSelect'] = (keys, info) => {

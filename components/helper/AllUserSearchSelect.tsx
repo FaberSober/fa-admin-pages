@@ -15,7 +15,7 @@ import type { Admin } from '@/types';
 import { userApi } from '@features/fa-admin-pages/services';
 import { Button, Col, Form, Input, Row, Select, type SelectProps, Space, Table } from 'antd';
 import { get, remove } from 'lodash';
-import { useDebounce } from 'react-use';
+import { useDebounceEffect } from 'ahooks';
 
 interface SelectedUser {
   id: string;
@@ -309,12 +309,12 @@ export default function AllUserSearchSelect({
       .catch(() => setLoading(false));
   }
 
-  useDebounce(
+  useDebounceEffect(
     () => {
       searchNow();
     },
-    500,
     [search],
+    { wait: 500 },
   );
 
   function handleValueChange(v: any, item: any) {

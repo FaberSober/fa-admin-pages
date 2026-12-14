@@ -2,7 +2,6 @@ import { Suspense } from 'react';
 import { ApiEffectLayout, PageLoading, ThemeLayout } from '@fa/ui';
 import { SITE_INFO } from '@/configs';
 import AntdThemeLayout from '../theme/AntdThemeLayout';
-import LangLayout from '../lang/LangLayout';
 import { Outlet } from 'react-router-dom';
 import { ConfigLayout, UserLayout } from '@features/fa-admin-pages/layout';
 import { WebSocketLayout } from '@features/fa-admin-pages/layout/websocket';
@@ -15,21 +14,19 @@ import { WebSocketLayout } from '@features/fa-admin-pages/layout/websocket';
 export default function CommonUserContainer() {
   return (
     <ThemeLayout colorPrimary={SITE_INFO.PRIMARY_COLOR}>
-      <LangLayout>
-        <AntdThemeLayout>
-          <ApiEffectLayout>
-            <ConfigLayout>
-              <UserLayout>
-                <WebSocketLayout>
-                  <Suspense fallback={<PageLoading />}>
-                    <Outlet />
-                  </Suspense>
-                </WebSocketLayout>
-              </UserLayout>
-            </ConfigLayout>
-          </ApiEffectLayout>
-        </AntdThemeLayout>
-      </LangLayout>
+      <AntdThemeLayout>
+        <ApiEffectLayout>
+          <ConfigLayout>
+            <UserLayout>
+              <WebSocketLayout>
+                <Suspense fallback={<PageLoading />}>
+                  <Outlet />
+                </Suspense>
+              </WebSocketLayout>
+            </UserLayout>
+          </ConfigLayout>
+        </ApiEffectLayout>
+      </AntdThemeLayout>
     </ThemeLayout>
   );
 }

@@ -7,7 +7,7 @@ import { dictDataApi as api, dictDataApi } from '@features/fa-admin-pages/servic
 import { Admin } from "@features/fa-admin-pages/types";
 import { Button, Space } from 'antd';
 import { useEffect } from 'react';
-import { useCounter } from 'react-use';
+import { useCounter } from 'ahooks';
 import DictDataModal from '../modal/DictDataModal';
 
 

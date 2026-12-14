@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useLayoutEffect } from 'react';
-import { useLocalStorage } from 'react-use';
+import { useLocalStorageState } from 'ahooks';
 
 export const pageDensityTokens = {
   compact: { controlHeightSM: 24, controlHeight: 28, controlHeightLG: 36, fontSizeSM: 12, fontSize: 13, fontSizeLG: 14, formItemMarginBottom: 12 },
@@ -36,7 +36,7 @@ export const PageDensityContext = createContext<{
 }>({ pageDensity: DEFAULT_PAGE_DENSITY, setPageDensity: () => {} });
 
 export default function PageDensityLayout({ children }: { children: ReactNode }) {
-  const [storedDensity, setPageDensity] = useLocalStorage<PageDensity>('MenuLayout.pageDensity', DEFAULT_PAGE_DENSITY);
+  const [storedDensity, setPageDensity] = useLocalStorageState<PageDensity>('MenuLayout.pageDensity', { defaultValue: DEFAULT_PAGE_DENSITY });
   const pageDensity = resolvePageDensity(storedDensity);
 
   useLayoutEffect(() => {
