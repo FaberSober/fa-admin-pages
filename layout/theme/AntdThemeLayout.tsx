@@ -90,6 +90,9 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
           dangerShadow: 'none',
         },
         Segmented: { trackBg: themeDark ? '#000' : '#e1e1e1' },
+        Splitter: { splitBarSize: 1 },
+        // 容器色使用 CSS 变量，交给浏览器混色，避免 Ant Design 预计算出黑色背景。
+        Tag: { defaultBg: 'color-mix(in srgb, var(--fa-text-color) 8%, var(--fa-bg-color))' },
         Table: {
           headerBorderRadius: 0,
           headerBg: 'var(--fa-table-header-bg)',
@@ -108,7 +111,7 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
           itemActiveColor: 'var(--fa-on-primary-color, #fff)',
           itemActiveColorHover: 'var(--fa-on-primary-color, #fff)',
         },
-        Modal: { paddingMD: 12, paddingContentHorizontalLG: 12 },
+        Modal: { paddingMD: 12, paddingContentHorizontalLG: 12, contentBg: 'var(--fa-bg-elevated)' },
         Drawer: { padding: 11, paddingLG: 12, colorBgElevated: 'var(--fa-drawer-bg)' },
         Menu: {
           itemColor: 'var(--fa-text-color)',

@@ -1,3 +1,8 @@
+.ant-splitter > .ant-splitter-panel {
+  // 避免表格固定列等内容遮挡分隔线。
+  isolation: isolate;
+}
+
 .ant-splitter > .ant-splitter-bar > .ant-splitter-bar-dragger::after {
   content: none;
 }
