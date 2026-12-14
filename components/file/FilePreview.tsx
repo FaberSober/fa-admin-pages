@@ -42,7 +42,7 @@ const TEXT_EXTENSIONS = new Set([
 
 const MAX_TEXT_FILE_SIZE = 5 * 1024 * 1024;
 
-type FilePreviewKind = 'image' | 'video' | 'audio' | 'text' | 'kkFileView';
+type FilePreviewKind = 'image' | 'video' | 'audio' | 'text' | 'document';
 
 interface FilePreviewResource {
   file: Admin.FileSave;
@@ -77,7 +77,7 @@ function resolveKind(file: Admin.FileSave, ext: string): FilePreviewKind {
   if (VIDEO_EXTENSIONS.has(ext) || contentType.startsWith('video/')) return 'video';
   if (AUDIO_EXTENSIONS.has(ext) || contentType.startsWith('audio/')) return 'audio';
   if (TEXT_EXTENSIONS.has(ext) || contentType.startsWith('text/') || contentType.includes('json')) return 'text';
-  return 'kkFileView';
+  return 'document';
 }
 
 function resolveResource(file: Admin.FileSave): FilePreviewResource {
@@ -182,7 +182,7 @@ function PreviewSurface({
   resource: FilePreviewResource;
   watermark: boolean;
 }) {
-  const showClientWatermark = watermark && resource.kind !== 'kkFileView';
+  const showClientWatermark = watermark && resource.kind !== 'document';
 
   return (
     <div className="fa-full fa-flex-column" style={{ minHeight: 0 }}>

@@ -1,6 +1,6 @@
 import { type FilePreviewResource, PageLoading } from '@fa/ui';
 import { fileSaveApi } from '@features/fa-admin-pages/services';
-import { Button, Empty, Space } from 'antd';
+import { Button, Empty } from 'antd';
 import { useEffect, useState } from 'react';
 import FaFileUrlView from './FaFileUrlView';
 
@@ -8,16 +8,16 @@ export interface FaFileViewProps {
   fileId: string;
   waterMark?: boolean;
   download?: boolean;
+  loadResource?: (id: string, signal: AbortSignal) => Promise<FilePreviewResource>;
 }
 
 export default function FaFileView(props: FaFileViewProps) {
   return <FileSession key={props.fileId} {...props} />;
 }
 
-function FileSession({ fileId, waterMark = true, download = true }: FaFileViewProps) {
+function FileSession({ fileId, download = true, loadResource }: FaFileViewProps) {
   const [resource, setResource] = useState<FilePreviewResource>();
-  const [entry, setEntry] = useState<string | null>();
-  const [legacy, setLegacy] = useState(false);
+  const [entry, setEntry] = useState<string>();
   const [error, setError] = useState<string>();
   const [reload, setReload] = useState(0);
 
@@ -26,14 +26,16 @@ function FileSession({ fileId, waterMark = true, download = true }: FaFileViewPr
     const controller = new AbortController();
     setResource(undefined);
     setEntry(undefined);
-    setLegacy(false);
     setError(undefined);
     if (!fileId?.trim()) {
       setError('未传入文件');
       return;
     }
 
-    fileSaveApi.getPreviewResource(fileId, { signal: controller.signal, headers: { hideErrorMsg: '1' } })
+    const request = loadResource
+      ? loadResource(fileId, controller.signal)
+      : fileSaveApi.getPreviewResource(fileId, { signal: controller.signal, headers: { hideErrorMsg: '1' } });
+    request
       .then((data) => {
         if (active) setResource(data);
       })
@@ -45,36 +47,35 @@ function FileSession({ fileId, waterMark = true, download = true }: FaFileViewPr
       active = false;
       controller.abort();
     };
-  }, [fileId, reload]);
+  }, [fileId, reload, loadResource]);
 
   useEffect(() => {
     if (!resource) return;
     const controller = new AbortController();
     setEntry(undefined);
     setError(undefined);
-    if (!waterMark || !download) {
-      setEntry(null);
+    if (!resource.readerHandle) {
+      setError('当前文件暂不支持在线预览');
       return;
     }
-    fileSaveApi.openReader(resource, controller.signal, legacy)
+    fileSaveApi.openReader(resource, controller.signal, !download)
       .then((url) => {
         if (!controller.signal.aborted) setEntry(url);
       })
       .catch(() => {
-        if (!controller.signal.aborted) setError(legacy ? '无法切换旧版预览，请重新加载' : '阅读授权失败，请重新加载');
+        if (!controller.signal.aborted) setError('预览失败，请重新加载或稍后重试');
       });
     return () => controller.abort();
-  }, [resource, legacy, waterMark, download]);
+  }, [resource, download]);
 
   return (
     <div className="fa-full fa-flex-column">
-      <Space className="fa-p8">
+      <div className="fa-p8">
         <Button size="small" onClick={() => setReload((value) => value + 1)}>重新加载预览</Button>
-        {resource && entry && !legacy && <Button size="small" onClick={() => setLegacy(true)}>切换旧版预览</Button>}
-      </Space>
+      </div>
       <div className="fa-flex-1" style={{ minHeight: 0 }}>
         {error ? <Empty description={error} /> : resource && entry !== undefined ? (
-          <FaFileUrlView key={resource.previewUrl} resource={resource} entry={entry} waterMark={waterMark} />
+          <FaFileUrlView key={resource.previewUrl} filename={resource.filename} url={entry} />
         ) : <PageLoading />}
       </div>
     </div>

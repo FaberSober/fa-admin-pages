@@ -151,8 +151,6 @@ namespace Admin {
     phpRedisAdmin: string;
     /** [Web]SocketIO服务地址 */
     socketUrl: string;
-    /** [Web]kkFileViewU服务地址 */
-    kkFileViewUrl: string;
     /** [Web]是否离线环境 */
     offline: boolean;
     /** [租户]是否开启租户 */
