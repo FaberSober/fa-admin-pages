@@ -3,6 +3,8 @@ import { fileSaveApi } from '@features/fa-admin-pages/services';
 import { Button, Empty } from 'antd';
 import { useEffect, useState } from 'react';
 import FaFileUrlView from './FaFileUrlView';
+import { NativeViewer, PreviewWatermark } from './NativeViewer';
+import { previewKind } from './previewKind';
 
 export interface FaFileViewProps {
   fileId: string;
@@ -15,8 +17,9 @@ export default function FaFileView(props: FaFileViewProps) {
   return <FileSession key={props.fileId} {...props} />;
 }
 
-function FileSession({ fileId, download = true, loadResource }: FaFileViewProps) {
+function FileSession({ fileId, waterMark = true, download = true, loadResource }: FaFileViewProps) {
   const [resource, setResource] = useState<FilePreviewResource>();
+  const kind = resource ? previewKind(resource.ext || resource.filename.split('.').pop() || '', resource.contentType) : 'document';
   const [entry, setEntry] = useState<string>();
   const [error, setError] = useState<string>();
   const [reload, setReload] = useState(0);
@@ -50,7 +53,7 @@ function FileSession({ fileId, download = true, loadResource }: FaFileViewProps)
   }, [fileId, reload, loadResource]);
 
   useEffect(() => {
-    if (!resource) return;
+    if (!resource || kind !== 'document') return;
     const controller = new AbortController();
     setEntry(undefined);
     setError(undefined);
@@ -66,15 +69,20 @@ function FileSession({ fileId, download = true, loadResource }: FaFileViewProps)
         if (!controller.signal.aborted) setError('预览失败，请重新加载或稍后重试');
       });
     return () => controller.abort();
-  }, [resource, download]);
+  }, [resource, download, kind]);
 
   return (
     <div className="fa-full fa-flex-column">
       <div className="fa-p8">
         <Button size="small" onClick={() => setReload((value) => value + 1)}>重新加载预览</Button>
       </div>
-      <div className="fa-flex-1" style={{ minHeight: 0 }}>
-        {error ? <Empty description={error} /> : resource && entry !== undefined ? (
+      <div className="fa-flex-1" style={{ minHeight: 0, position: 'relative' }}>
+        {error ? <Empty description={error} /> : resource && kind !== 'document' ? (
+          <>
+            <NativeViewer key={resource.previewUrl} kind={kind} filename={resource.filename} fileUrl={resource.previewUrl} size={resource.size} />
+            {waterMark && <PreviewWatermark />}
+          </>
+        ) : resource && entry !== undefined ? (
           <FaFileUrlView key={resource.previewUrl} filename={resource.filename} url={entry} />
         ) : <PageLoading />}
       </div>

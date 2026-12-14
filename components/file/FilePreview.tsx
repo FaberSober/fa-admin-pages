@@ -1,48 +1,12 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { FaUtils, PageLoading } from '@fa/ui';
-import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/UserLayoutContext';
 import { fileSaveApi } from '@features/fa-admin-pages/services';
 import type { Admin } from '@features/fa-admin-pages/types';
-import { Button, Empty, Image } from 'antd';
-import { type CSSProperties, type ReactNode, useContext, useEffect, useState } from 'react';
+import { Button, Empty } from 'antd';
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import FaFileView from './FaFileView';
-
-const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'ico', 'bmp', 'gif', 'svg', 'webp']);
-const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'ogg']);
-const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'flac', 'aac', 'm4a']);
-const TEXT_EXTENSIONS = new Set([
-  'txt',
-  'log',
-  'csv',
-  'json',
-  'xml',
-  'md',
-  'yaml',
-  'yml',
-  'sql',
-  'js',
-  'jsx',
-  'ts',
-  'tsx',
-  'java',
-  'kt',
-  'go',
-  'py',
-  'rb',
-  'php',
-  'html',
-  'css',
-  'scss',
-  'less',
-  'sh',
-  'bat',
-  'conf',
-  'properties',
-]);
-
-const MAX_TEXT_FILE_SIZE = 5 * 1024 * 1024;
-
-type FilePreviewKind = 'image' | 'video' | 'audio' | 'text' | 'document';
+import { isPermissionError, NativeViewer, PreviewWatermark } from './NativeViewer';
+import { type FilePreviewKind, previewKind } from './previewKind';
 
 interface FilePreviewResource {
   file: Admin.FileSave;
@@ -60,24 +24,9 @@ export interface FilePreviewProps {
   style?: CSSProperties;
 }
 
-function isPermissionError(error: unknown) {
-  const status = (error as { response?: { status?: number } })?.response?.status;
-  return status === 401 || status === 403;
-}
-
 function normalizeExtension(file: Admin.FileSave) {
   const ext = file.ext || FaUtils.getExtension(file.originalFilename);
   return ext.replace(/^\./, '').toLowerCase();
-}
-
-function resolveKind(file: Admin.FileSave, ext: string): FilePreviewKind {
-  const contentType = file.contentType?.toLowerCase() || '';
-
-  if (IMAGE_EXTENSIONS.has(ext) || contentType.startsWith('image/')) return 'image';
-  if (VIDEO_EXTENSIONS.has(ext) || contentType.startsWith('video/')) return 'video';
-  if (AUDIO_EXTENSIONS.has(ext) || contentType.startsWith('audio/')) return 'audio';
-  if (TEXT_EXTENSIONS.has(ext) || contentType.startsWith('text/') || contentType.includes('json')) return 'text';
-  return 'document';
 }
 
 function resolveResource(file: Admin.FileSave): FilePreviewResource {
@@ -86,89 +35,10 @@ function resolveResource(file: Admin.FileSave): FilePreviewResource {
 
   return {
     file,
-    kind: resolveKind(file, ext),
+    kind: previewKind(ext, file.contentType),
     fileUrl,
     previewUrl: fileSaveApi.genLocalGetFilePreview(file.id),
   };
-}
-
-function NativeViewer({ resource }: { resource: FilePreviewResource }) {
-  const { file, fileUrl, previewUrl, kind } = resource;
-  const mediaType = file.contentType?.includes('/') ? file.contentType : undefined;
-
-  if (kind === 'image') {
-    return (
-      <div className="fa-full fa-flex-row fa-flex-row-center" style={{ overflow: 'auto' }}>
-        <Image
-          src={previewUrl || fileUrl}
-          alt={file.originalFilename}
-          style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-          preview={{ src: fileUrl }}
-        />
-      </div>
-    );
-  }
-
-  if (kind === 'video') {
-    return (
-      <div className="fa-full fa-flex-row fa-flex-row-center" style={{ overflow: 'hidden' }}>
-        <video controls style={{ maxWidth: '100%', maxHeight: '100%' }}>
-          <source src={fileUrl} type={mediaType} />
-          当前浏览器不支持视频播放
-        </video>
-      </div>
-    );
-  }
-
-  return (
-    <div className="fa-full fa-flex-row fa-flex-row-center" style={{ overflow: 'hidden' }}>
-      <audio controls>
-        <source src={fileUrl} type={mediaType} />
-        当前浏览器不支持音频播放
-      </audio>
-    </div>
-  );
-}
-
-function PreviewWatermark() {
-  const { user } = useContext(UserLayoutContext);
-  const text = `${user.name}/${user.username}`;
-
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        bottom: 0,
-        display: 'grid',
-        gridTemplateColumns: 'repeat(3, 1fr)',
-        gridTemplateRows: 'repeat(3, 1fr)',
-        left: 0,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        position: 'absolute',
-        right: 0,
-        top: 0,
-        userSelect: 'none',
-        zIndex: 1,
-      }}
-    >
-      {Array.from({ length: 9 }, (_, index) => (
-        <span
-          key={index}
-          style={{
-            alignSelf: 'center',
-            color: 'rgba(0, 0, 0, 0.16)',
-            fontSize: 14,
-            justifySelf: 'center',
-            transform: 'rotate(-28deg)',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {text}
-        </span>
-      ))}
-    </div>
-  );
 }
 
 function PreviewSurface({
@@ -207,72 +77,21 @@ function PreviewSurface({
   );
 }
 
-function TextViewer({ resource }: { resource: FilePreviewResource }) {
-  const [content, setContent] = useState<string>();
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>();
-
-  useEffect(() => {
-    let active = true;
-    const controller = new AbortController();
-    setContent(undefined);
-    setError(undefined);
-    setLoading(true);
-
-    if (Number(resource.file.size) > MAX_TEXT_FILE_SIZE) {
-      setLoading(false);
-      setError('文本文件过大或读取失败');
-      return () => {
-        active = false;
-      };
-    }
-
-    fileSaveApi
-      .getFileStr(resource.file.id, { signal: controller.signal, headers: { hideErrorMsg: '1' } })
-      .then((res) => {
-        if (!active) return;
-        setContent(res.data || '');
-        setLoading(false);
-      })
-      .catch((requestError) => {
-        if (!active) return;
-        setError(isPermissionError(requestError) ? '无权查看该文件' : '文本文件过大或读取失败');
-        setLoading(false);
-      });
-
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [resource.file.id, resource.file.size]);
-
-  if (loading) return <PageLoading />;
-  if (error) return <Empty description={error} />;
-
-  return (
-    <pre
-      className="fa-full"
-      style={{
-        boxSizing: 'border-box',
-        margin: 0,
-        overflow: 'auto',
-        padding: 16,
-        whiteSpace: 'pre-wrap',
-        wordBreak: 'break-word',
-      }}
-    >
-      {content}
-    </pre>
-  );
-}
-
 function FilePreviewContent({ resource, watermark, download }: { resource: FilePreviewResource; watermark: boolean; download: boolean }) {
   let content: ReactNode;
 
-  if (resource.kind === 'image' || resource.kind === 'video' || resource.kind === 'audio') {
-    content = <NativeViewer resource={resource} />;
-  } else if (resource.kind === 'text') {
-    content = <TextViewer resource={resource} />;
+  if (resource.kind !== 'document') {
+    content = (
+      <NativeViewer
+        key={resource.file.id}
+        kind={resource.kind}
+        filename={resource.file.originalFilename}
+        fileUrl={resource.fileUrl}
+        previewUrl={resource.previewUrl}
+        size={resource.file.size}
+        attachmentId={resource.file.id}
+      />
+    );
   } else {
     content = <FaFileView fileId={resource.file.id} waterMark={watermark} download={download} />;
   }
