@@ -8,6 +8,7 @@ import { Dropdown, Popover, theme } from 'antd';
 import { type ReactElement, useContext, useEffect, useRef, useState } from 'react';
 import MenuLayoutContext, { type OpenTabsItem } from '../context/MenuLayoutContext';
 import { reorderOpenTabs } from '../tabPolicy';
+import { handleHorizontalWheel } from './horizontalWheel';
 import OpenTabsMenu from './OpenTabsMenu';
 import './OpenTabs.scss';
 
@@ -99,17 +100,6 @@ function SortableTabItem({ item, isActive, onSelect, onClose }: {
   );
 }
 
-function handleTabWheel(event: WheelEvent) {
-  const scroll = event.currentTarget;
-  if (!(scroll instanceof HTMLElement) || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-  const step = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? scroll.clientWidth : 1;
-  const maxOffset = scroll.scrollWidth - scroll.clientWidth;
-  const nextOffset = Math.max(0, Math.min(maxOffset, scroll.scrollLeft + event.deltaY * step));
-  if (Math.abs(scroll.scrollLeft - nextOffset) < 1) return;
-  event.preventDefault();
-  scroll.scrollLeft = nextOffset;
-}
-
 export default function OpenTabs() {
   const { openTabs, homeTabKey, menuList, curTab, selTab, reloadTab, menuContentFull, setMenuContentFull, setOpenTabs, closeTabs } = useContext(MenuLayoutContext);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -153,19 +143,19 @@ export default function OpenTabs() {
     observer.observe(list);
     updateScrollEdges();
     scroll.addEventListener('scroll', updateScrollEdges, { passive: true });
-    scroll.addEventListener('wheel', handleTabWheel, { passive: false });
+    scroll.addEventListener('wheel', handleHorizontalWheel, { passive: false });
     return () => {
       observer.disconnect();
       scroll.removeEventListener('scroll', updateScrollEdges);
-      scroll.removeEventListener('wheel', handleTabWheel);
+      scroll.removeEventListener('wheel', handleHorizontalWheel);
     };
   }, []);
 
   useEffect(() => {
     const pinnedScroll = pinnedScrollRef.current;
     if (!hasPinnedTabs || !pinnedScroll) return;
-    pinnedScroll.addEventListener('wheel', handleTabWheel, { passive: false });
-    return () => pinnedScroll.removeEventListener('wheel', handleTabWheel);
+    pinnedScroll.addEventListener('wheel', handleHorizontalWheel, { passive: false });
+    return () => pinnedScroll.removeEventListener('wheel', handleHorizontalWheel);
   }, [hasPinnedTabs]);
 
   useEffect(() => {

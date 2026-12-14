@@ -1,7 +1,8 @@
-import { useContext } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { FaEnums } from '@fa/ui';
 import clsx from 'clsx';
 import MenuLayoutContext from '../context/MenuLayoutContext';
+import { handleHorizontalWheel } from './horizontalWheel';
 import './MenuAppHorizontal.scss';
 import RbacMenuIcon from '@features/fa-admin-pages/components/icons/RbacMenuIcon';
 
@@ -13,10 +14,23 @@ import RbacMenuIcon from '@features/fa-admin-pages/components/icons/RbacMenuIcon
 export default function MenuAppHorizontal() {
   const { menuFullTree, menuSelAppId, setMenuSelAppId } = useContext(MenuLayoutContext);
 
+  const navRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    nav.addEventListener('wheel', handleHorizontalWheel, { passive: false });
+    return () => nav.removeEventListener('wheel', handleHorizontalWheel);
+  }, []);
+
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [menuSelAppId, menuFullTree]);
+
   const blocks = menuFullTree.filter((i) => i.sourceData.level === FaEnums.RbacMenuLevelEnum.APP);
 
   return (
-    <nav className="fa-menu-top-container" aria-label="主模块">
+    <nav ref={navRef} className="fa-menu-top-container" aria-label="主模块">
       {blocks.map(bl => {
         const isActive = bl.id === menuSelAppId;
         return (
