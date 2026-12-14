@@ -1,10 +1,10 @@
 import { SmileOutlined } from '@ant-design/icons';
 import { DEFAULT_TABLE_EMPTY_DISPLAY, DEFAULT_TABLE_TEXT_ELLIPSIS, type Fa, type TableEmptyDisplay, TableTextEllipsisContext, TableTextEllipsisProvider, ThemeLayoutContext } from '@fa/ui';
-import { App as AntdApp, ConfigProvider, type ThemeConfig, theme } from 'antd';
+import { App as AntdApp, ConfigProvider, type ConfigProviderProps, type ThemeConfig, theme } from 'antd';
 import zhCN from 'antd/es/locale/zh_CN';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
-import { type ContextType, useContext, useMemo } from 'react';
+import { type ContextType, useContext, useLayoutEffect, useMemo } from 'react';
 import { useLocalStorageState } from 'ahooks';
 import { PageDensityContext, pageDensityTokens } from '../menu/PageDensityLayout';
 
@@ -124,14 +124,24 @@ export default function AntdThemeLayout({ children }: Fa.BaseChildProps) {
     };
   }, [colorPrimary, pageDensity, themeDark]);
 
+  const providerProps = useMemo<ConfigProviderProps>(() => ({
+    locale: zhCN,
+    form: { validateMessages },
+    button: { styles: { icon: { fontSize: 'var(--fa-control-icon-size)' } } },
+    renderEmpty: customizeRenderEmpty,
+    theme: themeConfig,
+  }), [themeConfig]);
+
+  // Modal、message 和 notification 的静态方法在独立的 React 根节点中渲染。
+  useLayoutEffect(() => {
+    ConfigProvider.config({
+      holderRender: (node) => <ConfigProvider {...providerProps}>{node}</ConfigProvider>,
+    });
+    return () => ConfigProvider.config({ holderRender: undefined });
+  }, [providerProps]);
+
   return (
-    <ConfigProvider
-      locale={zhCN}
-      form={{ validateMessages }}
-      button={{ styles: { icon: { fontSize: 'var(--fa-control-icon-size)' } } }}
-      renderEmpty={customizeRenderEmpty}
-      theme={themeConfig}
-    >
+    <ConfigProvider {...providerProps}>
       <AntdApp style={{ height: '100%' }}>
         <TableTextEllipsisContext.Provider value={tableTextSettings}>
           <TableTextEllipsisProvider>{children}</TableTextEllipsisProvider>
