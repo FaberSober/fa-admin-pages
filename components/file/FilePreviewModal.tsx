@@ -67,7 +67,7 @@ export default function FilePreviewModal({
           onCancel?.(event);
         }}
       >
-        <FilePreview fileId={fileId} mode={mode} watermark={watermark} download={download} style={previewStyle} />
+        {open ? <FilePreview fileId={fileId} mode={mode} watermark={watermark} download={download} style={previewStyle} /> : undefined}
       </DragModal>
     </>
   );

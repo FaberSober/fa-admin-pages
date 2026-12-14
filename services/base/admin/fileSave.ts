@@ -7,6 +7,7 @@ import type { Admin } from '@/types';
 const serviceModule = 'fileSave';
 
 class FileSaveApi extends BaseApi<Admin.FileSave, string> {
+  openReader = sharedFileSaveApi.openReader;
   getPreviewResource = sharedFileSaveApi.getPreviewResource;
 
   getById = (id: string, config?: AxiosRequestConfig): Promise<Fa.Ret<Admin.FileSave>> => this.get(`getById/${id}`, undefined, config);

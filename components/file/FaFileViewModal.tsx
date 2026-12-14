@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { cloneElement, useState } from 'react';
 import { DragModal, type DragModalProps } from '@fa/ui';
 import FaFileView from './FaFileView';
 
@@ -13,16 +13,17 @@ interface FaFileViewModalModal extends DragModalProps {
 export default function FaFileViewModal({ children, title, fileId, waterMark, ...props }: FaFileViewModalModal) {
   const [open, setOpen] = useState(false);
 
-  function showModal() {
-    setOpen(true);
-  }
-
   return (
     <span>
-      <span onClick={showModal}>{children}</span>
+      {children && cloneElement(children, {
+        onClick: (event: React.MouseEvent) => {
+          children.props.onClick?.(event);
+          setOpen(true);
+        },
+      })}
       <DragModal title={title || '查看文件'} open={open} onCancel={() => setOpen(false)} width={1000} {...props}>
         <div style={{ height: 600 }}>
-          <FaFileView fileId={fileId} waterMark={waterMark} />
+          {(props.open ?? open) && <FaFileView fileId={fileId} waterMark={waterMark} />}
         </div>
       </DragModal>
     </span>

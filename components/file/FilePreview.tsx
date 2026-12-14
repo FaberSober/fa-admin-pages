@@ -274,7 +274,7 @@ function FilePreviewContent({ resource, watermark, download }: { resource: FileP
   } else if (resource.kind === 'text') {
     content = <TextViewer resource={resource} />;
   } else {
-    content = <FaFileView fileId={resource.file.id} waterMark={watermark} />;
+    content = <FaFileView fileId={resource.file.id} waterMark={watermark} download={download} />;
   }
 
   return (
