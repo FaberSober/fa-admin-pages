@@ -18,6 +18,7 @@ type DesktopCube = ComponentType<{ onCustomize?: () => void }> & {
 };
 
 const desktopCubes: Partial<Record<string, DesktopCube>> = cubes;
+const defaultLayout = SITE_INFO.ADMIN_DEFAULT_LAYOUT.filter(item => desktopCubes[item.i]);
 const libraryGroups = [
   { title: '工作台概览', ids: ['HelloBanner', 'QuickAccessCube', 'ApiActivityHeatmapCube', 'AlertHomeCube'] },
   { title: '消息与资讯', ids: ['AdminNoticeCube', 'AdminSysNewsCube'] },
@@ -68,7 +69,7 @@ export default function Desktop() {
     handleClearLayout,
     handleSaveCurAsDefault,
     handleClearAllUserConfig,
-  } = FaGridLayoutUtils.useGridLayoutConfig(cubes, biz, type, SITE_INFO.ADMIN_DEFAULT_LAYOUT, normalizeLegacyGlobalLayout, normalizeQuickAccessHeight);
+  } = FaGridLayoutUtils.useGridLayoutConfig(cubes, biz, type, defaultLayout, normalizeLegacyGlobalLayout, normalizeQuickAccessHeight);
 
   const { allLayout } = FaGridLayoutUtils.useAllLayout(cubes as any);
   const [editing, setEditing] = useState(false);
