@@ -1,9 +1,10 @@
-import mdiUrl from '@iconify-json/mdi/icons.json?url';
-import collection from '@iconify-json/mdi/icons.json';
+import { readFileSync } from 'node:fs';
 import { Icon } from '@iconify/react/offline';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadMdiIcons } from './mdi';
+
+const collection = JSON.parse(readFileSync(new URL('../../../../public/file/icons/mdi.json', import.meta.url), 'utf8'));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -33,7 +34,7 @@ describe('本地 MDI 集合', () => {
     }
     expect(icons).toEqual([...icons].sort());
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith(mdiUrl);
+    expect(fetch).toHaveBeenCalledWith('/file/icons/mdi.json');
   });
 
   it('缺失图标显示空占位，不回退到公网', () => {

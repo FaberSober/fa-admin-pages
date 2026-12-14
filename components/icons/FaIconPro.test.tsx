@@ -1,10 +1,11 @@
-import mdiUrl from '@iconify-json/mdi/icons.json?url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import collection from '@iconify-json/mdi/icons.json';
+import { readFileSync } from 'node:fs';
 import FaIconPro from './FaIconPro';
 import { loadMdiIcons } from './mdi';
 import common from './mdi-common.json';
+
+const collection = JSON.parse(readFileSync(new URL('../../../../public/file/icons/mdi.json', import.meta.url), 'utf8'));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -45,6 +46,6 @@ describe('FaIconPro 本地图标', () => {
     await loadMdiIcons();
     expect(renderToStaticMarkup(<FaIconPro icon="mdi:thermometer" />)).toContain('<svg');
     expect(renderToStaticMarkup(<FaIconPro icon="mdi:missing-icon-for-offline-check" />)).not.toContain('<svg');
-    expect(fetch).toHaveBeenCalledExactlyOnceWith(mdiUrl);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/file/icons/mdi.json');
   });
 });

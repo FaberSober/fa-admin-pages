@@ -1,4 +1,3 @@
-import mdiUrl from '@iconify-json/mdi/icons.json?url';
 import { addCollection } from '@iconify/react/offline';
 
 let mdiIconsPromise: Promise<string[]> | undefined;
@@ -10,7 +9,7 @@ export function isMdiLoaded() {
 }
 
 export function loadMdiIcons(): Promise<string[]> {
-  mdiIconsPromise ??= fetch(mdiUrl).then(async (response) => {
+  mdiIconsPromise ??= fetch('/file/icons/mdi.json').then(async (response) => {
     if (!response.ok) throw new Error('MDI 图标加载失败，HTTP ' + response.status);
     const collection = await response.json();
     if (collection?.prefix !== 'mdi' || !collection.icons) throw new Error('MDI 图标集合无效');

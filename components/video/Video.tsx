@@ -1,5 +1,6 @@
-import React, { type CSSProperties, useEffect, useRef, useState } from 'react';
+import React, { type CSSProperties, useEffect, useState } from 'react';
 import { FaUtils } from '@fa/ui';
+import { loadVideoJs } from '../localPlugins';
 
 export interface VideoProps {
   poster?: string; // 视频地址
@@ -14,7 +15,7 @@ export interface VideoProps {
  * @date 2023/8/6 20:00
  */
 export default function Video({ poster, url, onReady, style }: VideoProps) {
-  const playerRef = useRef<any>();
+  const [failed, setFailed] = useState(false);
 
   const [id] = useState(`my-video-player-${FaUtils.generateId()}`);
 
@@ -32,18 +33,26 @@ export default function Video({ poster, url, onReady, style }: VideoProps) {
         },
       ],
     };
-    const player = window.videojs(id, options, () => {
-      window.videojs.log('player is ready');
-      onReady && onReady(player);
+    let cancelled = false;
+    let player: any;
+    loadVideoJs().then((videojs) => {
+      if (cancelled) return;
+      player = videojs(id, options);
+      player.ready(() => {
+        if (!cancelled) onReady?.(player);
+      });
+    }).catch((error) => {
+      if (cancelled) return;
+      console.error(error);
+      setFailed(true);
     });
-    playerRef.current = player;
     return () => {
-      if (playerRef.current) {
-        playerRef.current.dispose();
-        playerRef.current = null;
-      }
+      cancelled = true;
+      player?.dispose();
     };
   }, []);
+
+  if (failed) return <video style={style} controls src={url} poster={poster} />;
 
   return (
     <div style={style}>
