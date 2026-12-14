@@ -4,6 +4,7 @@ import { fileSaveApi } from '@features/fa-admin-pages/services';
 import type { Admin } from '@features/fa-admin-pages/types';
 import { Button, Empty } from 'antd';
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import FaFileView from './FaFileView';
 import { isPermissionError, NativeViewer, PreviewWatermark } from './NativeViewer';
 import { type FilePreviewKind, previewKind } from './previewKind';
@@ -22,6 +23,7 @@ export interface FilePreviewProps {
   download?: boolean;
   className?: string;
   style?: CSSProperties;
+  toolbarContainer?: HTMLElement | null;
 }
 
 function normalizeExtension(file: Admin.FileSave) {
@@ -43,30 +45,45 @@ function resolveResource(file: Admin.FileSave): FilePreviewResource {
 
 function PreviewSurface({
   children,
+  toolbarContainer,
   download,
   resource,
   watermark,
 }: {
   children: ReactNode;
+  toolbarContainer?: FilePreviewProps['toolbarContainer'];
   download: boolean;
   resource: FilePreviewResource;
   watermark: boolean;
 }) {
   const showClientWatermark = watermark && resource.kind !== 'document';
 
+  const downloadButton = download && (
+    <Button
+      aria-label={`下载 ${resource.file.originalFilename}`}
+      icon={<DownloadOutlined />}
+      size="small"
+      type="link"
+      onClick={() => fileSaveApi.openFile(resource.file.id)}
+    >
+      下载
+    </Button>
+  );
+
   return (
     <div className="fa-full fa-flex-column" style={{ minHeight: 0 }}>
-      {download && (
+      {toolbarContainer && createPortal(
+        <>
+          <strong title={resource.file.originalFilename} style={{ flex: 1, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+            {resource.file.originalFilename}
+          </strong>
+          {downloadButton}
+        </>,
+        toolbarContainer,
+      )}
+      {toolbarContainer === undefined && download && (
         <div className="fa-flex-row fa-flex-row-end" style={{ flex: '0 0 auto', padding: '0 8px' }}>
-          <Button
-            aria-label={`下载 ${resource.file.originalFilename}`}
-            icon={<DownloadOutlined />}
-            size="small"
-            type="link"
-            onClick={() => fileSaveApi.openFile(resource.file.id)}
-          >
-            下载
-          </Button>
+          {downloadButton}
         </div>
       )}
       <div className="fa-flex-1" style={{ minHeight: 0, position: 'relative' }}>
@@ -77,7 +94,7 @@ function PreviewSurface({
   );
 }
 
-function FilePreviewContent({ resource, watermark, download }: { resource: FilePreviewResource; watermark: boolean; download: boolean }) {
+function FilePreviewContent({ resource, watermark, download, toolbarContainer }: { toolbarContainer?: FilePreviewProps['toolbarContainer']; resource: FilePreviewResource; watermark: boolean; download: boolean }) {
   let content: ReactNode;
 
   if (resource.kind !== 'document') {
@@ -93,17 +110,17 @@ function FilePreviewContent({ resource, watermark, download }: { resource: FileP
       />
     );
   } else {
-    content = <FaFileView fileId={resource.file.id} waterMark={watermark} download={download} />;
+    content = <FaFileView reloadContainer={toolbarContainer} fileId={resource.file.id} waterMark={watermark} download={download} />;
   }
 
   return (
-    <PreviewSurface download={download} resource={resource} watermark={watermark}>
+    <PreviewSurface toolbarContainer={toolbarContainer} download={download} resource={resource} watermark={watermark}>
       {content}
     </PreviewSurface>
   );
 }
 
-export default function FilePreview({ fileId, mode = 'view', watermark = true, download = true, className = 'fa-full', style }: FilePreviewProps) {
+export default function FilePreview({ fileId, mode = 'view', watermark = true, download = true, toolbarContainer, className = 'fa-full', style }: FilePreviewProps) {
   const [resource, setResource] = useState<FilePreviewResource>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -173,7 +190,7 @@ export default function FilePreview({ fileId, mode = 'view', watermark = true, d
 
   return (
     <div className={className} style={style}>
-      <FilePreviewContent download={download} resource={resource} watermark={watermark} />
+      <FilePreviewContent toolbarContainer={toolbarContainer} download={download} resource={resource} watermark={watermark} />
     </div>
   );
 }

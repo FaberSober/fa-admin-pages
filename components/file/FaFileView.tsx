@@ -2,6 +2,7 @@ import { type FilePreviewResource, PageLoading } from '@fa/ui';
 import { fileSaveApi } from '@features/fa-admin-pages/services';
 import { Button, Empty } from 'antd';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import FaFileUrlView from './FaFileUrlView';
 import { NativeViewer, PreviewWatermark } from './NativeViewer';
 import { previewKind } from './previewKind';
@@ -10,6 +11,7 @@ export interface FaFileViewProps {
   fileId: string;
   waterMark?: boolean;
   download?: boolean;
+  reloadContainer?: HTMLElement | null;
   loadResource?: (id: string, signal: AbortSignal) => Promise<FilePreviewResource>;
 }
 
@@ -17,7 +19,7 @@ export default function FaFileView(props: FaFileViewProps) {
   return <FileSession key={props.fileId} {...props} />;
 }
 
-function FileSession({ fileId, waterMark = true, download = true, loadResource }: FaFileViewProps) {
+function FileSession({ fileId, waterMark = true, download = true, reloadContainer, loadResource }: FaFileViewProps) {
   const [resource, setResource] = useState<FilePreviewResource>();
   const kind = resource ? previewKind(resource.ext || resource.filename.split('.').pop() || '', resource.contentType) : 'document';
   const [entry, setEntry] = useState<string>();
@@ -71,11 +73,12 @@ function FileSession({ fileId, waterMark = true, download = true, loadResource }
     return () => controller.abort();
   }, [resource, download, kind]);
 
+  const reloadButton = <Button size="small" onClick={() => setReload(value => value + 1)}>重新加载预览</Button>;
   return (
     <div className="fa-full fa-flex-column">
-      <div className="fa-p8">
-        <Button size="small" onClick={() => setReload((value) => value + 1)}>重新加载预览</Button>
-      </div>
+      {reloadContainer === undefined
+        ? <div className="fa-p8">{reloadButton}</div>
+        : reloadContainer && createPortal(reloadButton, reloadContainer)}
       <div className="fa-flex-1" style={{ minHeight: 0, position: 'relative' }}>
         {error ? <Empty description={error} /> : resource && kind !== 'document' ? (
           <>
