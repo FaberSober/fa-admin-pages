@@ -32,6 +32,11 @@ export interface FolderTreeProps<T, Id extends string | number = number> {
   itemLabel?: string;
   removeConfirmation?: ReactNode;
   showTreeControls?: boolean;
+  /** 标题栏下方的筛选区。 */
+  filterBar?: ReactNode;
+  /** 受控展开状态，未提供时首次加载默认全部展开。 */
+  expandedKeys?: Key[];
+  onExpand?: (keys: Key[]) => void;
   /** 节点右侧计数 */
   countOf?: (node: T) => number | undefined;
   renderNodeMeta?: (node: T) => ReactNode;
@@ -60,6 +65,9 @@ export default function FolderTree<T, Id extends string | number = number>({
   itemLabel = '目录',
   removeConfirmation,
   showTreeControls = false,
+  filterBar,
+  expandedKeys: controlledKeys,
+  onExpand,
   countOf,
   renderNodeMeta,
   renderNodeActions,
@@ -72,7 +80,12 @@ export default function FolderTree<T, Id extends string | number = number>({
 }: FolderTreeProps<T, Id>) {
   const { nodes, api, reload, loading } = tree;
   const { token } = theme.useToken();
-  const [expandedKeys, setExpandedKeys] = useState<Key[]>([]);
+  const [internalKeys, setInternalKeys] = useState<Key[]>([]);
+  const expandedKeys = controlledKeys ?? internalKeys;
+  function changeExpanded(keys: Key[]) {
+    if (controlledKeys === undefined) setInternalKeys(keys);
+    onExpand?.(keys);
+  }
   const [moving, setMoving] = useState(false);
   const expandedInit = useRef(false);
   const branchKeys = useMemo(() => collectBranchKeys(nodes), [nodes]);
@@ -84,7 +97,7 @@ export default function FolderTree<T, Id extends string | number = number>({
   useEffect(() => {
     if (expandedInit.current || nodes.length === 0) return;
     expandedInit.current = true;
-    setExpandedKeys(branchKeys);
+    setInternalKeys(branchKeys);
   }, [nodes, branchKeys]);
 
   const isPinnedValue = pinned.some((item) => item.value === value);
@@ -159,7 +172,7 @@ export default function FolderTree<T, Id extends string | number = number>({
     setMoving(true);
     try {
       await api.changePos(changes);
-      if (!info.dropToGap) setExpandedKeys((keys) => [...new Set([...keys, info.node.key])]);
+      if (!info.dropToGap) changeExpanded([...new Set([...expandedKeys, info.node.key])]);
       await reload();
       await onMoved?.();
     } finally {
@@ -185,7 +198,7 @@ export default function FolderTree<T, Id extends string | number = number>({
                     aria-label={toggleLabel}
                     disabled={!hasBranches}
                     icon={allExpanded ? <MinusSquareOutlined /> : <PlusSquareOutlined />}
-                    onClick={() => setExpandedKeys(allExpanded ? [] : branchKeys)}
+                    onClick={() => changeExpanded(allExpanded ? [] : branchKeys)}
                   />
                 </Tooltip>
               </>
@@ -198,6 +211,7 @@ export default function FolderTree<T, Id extends string | number = number>({
           </Space>
         </div>
       )}
+      {filterBar}
       <div className={hasBranches ? 'fa-folder-tree-body' : 'fa-folder-tree-body is-flat'}>
         {pinned.map((item) => (
           <button
@@ -215,7 +229,7 @@ export default function FolderTree<T, Id extends string | number = number>({
             <Tree<DataNode>
               blockNode
               expandedKeys={expandedKeys}
-              onExpand={setExpandedKeys}
+              onExpand={changeExpanded}
               selectedKeys={!isPinnedValue && value !== undefined ? [value] : []}
               onSelect={(_, { node, selected }) => selected && onChange(node.key)}
               draggable={!readOnly && draggable && api.changePos ? { icon: false, nodeDraggable: () => !moving } : false}
