@@ -58,10 +58,6 @@
     color: var(--fa-on-primary-color, #fff) !important;
     font-weight: 500;
 
-    .fa-menu-top-item-icon {
-      color: var(--fa-text-color);
-    }
-
     &:hover {
       background-color: var(--fa-primary-solid-hover-bg, var(--primary-color)) !important;
     }
