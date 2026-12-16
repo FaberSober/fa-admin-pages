@@ -6,7 +6,25 @@ import type { Admin } from '@/types';
 
 const serviceModule = 'fileSave';
 
+export interface PreviewArchiveIndex {
+  revision: string;
+  entries: { path: string; size: number; reason?: string }[];
+}
+
+function previewConfig(session: string, signal: AbortSignal) {
+  return { signal, headers: { 'X-Preview-Session': session, hideErrorMsg: '1' } };
+}
+
 class FileSaveApi extends BaseApi<Admin.FileSave, string> {
+  previewArchive = async (session: string, signal: AbortSignal) =>
+    (await this.get<PreviewArchiveIndex>('getPreviewArchive', undefined, previewConfig(session, signal))).data;
+
+  previewMember = (session: string, revision: string, index: number, signal: AbortSignal) =>
+    this.getBlob('getPreviewMember', { revision, index }, previewConfig(session, signal));
+
+  previewDocument = (session: string, sheet: boolean, signal: AbortSignal) =>
+    this.getBlob(sheet ? 'getPreviewSheet' : 'getPreviewPdf', undefined, previewConfig(session, signal));
+
   openReader = sharedFileSaveApi.openReader;
   getPreviewResource = sharedFileSaveApi.getPreviewResource;
 

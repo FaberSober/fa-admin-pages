@@ -37,7 +37,7 @@ function resolveResource(file: Admin.FileSave): FilePreviewResource {
 
   return {
     file,
-    kind: previewKind(ext, file.contentType),
+    kind: /^(pdf|docx?|pptx?|xlsx?|csv|tsv|zip)$/.test(ext) ? 'document' : previewKind(ext, file.contentType),
     fileUrl,
     previewUrl: fileSaveApi.genLocalGetFilePreview(file.id),
   };
