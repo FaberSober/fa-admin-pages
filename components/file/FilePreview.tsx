@@ -6,6 +6,8 @@ import { Button, Empty } from 'antd';
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import FaFileView from './FaFileView';
+import { previewProvider } from './previewProvider';
+import { resolvePreviewMode, type PreviewMode } from './previewMode';
 import { isPermissionError, NativeViewer, PreviewWatermark } from './NativeViewer';
 import { type FilePreviewKind, isEmbeddedDocument, previewKind } from './previewKind';
 
@@ -18,6 +20,7 @@ interface FilePreviewResource {
 
 export interface FilePreviewProps {
   fileId: string;
+  previewMode?: PreviewMode;
   mode?: 'view' | 'edit';
   watermark?: boolean;
   download?: boolean;
@@ -72,15 +75,16 @@ function PreviewSurface({
 
   return (
     <div className="fa-full fa-flex-column" style={{ minHeight: 0 }}>
-      {toolbarContainer && createPortal(
-        <>
-          <strong title={resource.file.originalFilename} style={{ flex: 1, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
-            {resource.file.originalFilename}
-          </strong>
-          {downloadButton}
-        </>,
-        toolbarContainer,
-      )}
+      {toolbarContainer &&
+        createPortal(
+          <>
+            <strong title={resource.file.originalFilename} style={{ flex: 1, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+              {resource.file.originalFilename}
+            </strong>
+            {downloadButton}
+          </>,
+          toolbarContainer,
+        )}
       {toolbarContainer === undefined && download && (
         <div className="fa-flex-row fa-flex-row-end" style={{ flex: '0 0 auto', padding: '0 8px' }}>
           {downloadButton}
@@ -94,7 +98,19 @@ function PreviewSurface({
   );
 }
 
-function FilePreviewContent({ resource, watermark, download, toolbarContainer }: { toolbarContainer?: FilePreviewProps['toolbarContainer']; resource: FilePreviewResource; watermark: boolean; download: boolean }) {
+function FilePreviewContent({
+  previewMode,
+  resource,
+  watermark,
+  download,
+  toolbarContainer,
+}: {
+  previewMode?: PreviewMode;
+  toolbarContainer?: FilePreviewProps['toolbarContainer'];
+  resource: FilePreviewResource;
+  watermark: boolean;
+  download: boolean;
+}) {
   let content: ReactNode;
 
   if (resource.kind !== 'document') {
@@ -110,7 +126,7 @@ function FilePreviewContent({ resource, watermark, download, toolbarContainer }:
       />
     );
   } else {
-    content = <FaFileView reloadContainer={toolbarContainer} fileId={resource.file.id} waterMark={watermark} download={download} />;
+    content = <FaFileView previewMode={previewMode} reloadContainer={toolbarContainer} fileId={resource.file.id} waterMark={watermark} download={download} />;
   }
 
   return (
@@ -120,7 +136,16 @@ function FilePreviewContent({ resource, watermark, download, toolbarContainer }:
   );
 }
 
-export default function FilePreview({ fileId, mode = 'view', watermark = true, download = true, toolbarContainer, className = 'fa-full', style }: FilePreviewProps) {
+export default function FilePreview({
+  fileId,
+  previewMode,
+  mode = 'view',
+  watermark = true,
+  download = true,
+  toolbarContainer,
+  className = 'fa-full',
+  style,
+}: FilePreviewProps) {
   const [resource, setResource] = useState<FilePreviewResource>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -190,7 +215,13 @@ export default function FilePreview({ fileId, mode = 'view', watermark = true, d
 
   return (
     <div className={className} style={style}>
-      <FilePreviewContent toolbarContainer={toolbarContainer} download={download} resource={resource} watermark={watermark} />
+      <FilePreviewContent
+        previewMode={previewMode}
+        toolbarContainer={toolbarContainer}
+        download={download}
+        resource={resolvePreviewMode(previewMode ?? 'auto', !!previewProvider) === 'standalone' ? { ...resource, kind: 'document' } : resource}
+        watermark={watermark}
+      />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { BaseApi, type Fa, fileSaveApi as sharedFileSaveApi } from '@fa/ui';
+import { BaseApi, type Fa, type FilePreviewResource, getToken, getTnCorpId, getTnTenantId, fileSaveApi as sharedFileSaveApi } from '@fa/ui';
 import type { AxiosRequestConfig } from 'axios';
 import { trim } from 'lodash';
 import { GATE_APP } from '@/configs';
@@ -16,6 +16,22 @@ function previewConfig(session: string, signal: AbortSignal) {
 }
 
 class FileSaveApi extends BaseApi<Admin.FileSave, string> {
+  previewSample = async (key: string, mode: 'local' | 'standalone', signal: AbortSignal) => {
+    const context = () => JSON.stringify([getToken(), getTnCorpId(), getTnTenantId()]);
+    const initial = context();
+    const { data } = await this.post<FilePreviewResource>(
+      'previewSample',
+      {},
+      {
+        params: { key },
+        signal,
+        headers: { 'X-Preview-Mode': mode, hideErrorMsg: '1' },
+      },
+    );
+    if (signal.aborted || context() !== initial) throw new Error('登录或租户已切换');
+    return data;
+  };
+
   previewArchive = async (session: string, signal: AbortSignal) =>
     (await this.get<PreviewArchiveIndex>('getPreviewArchive', undefined, previewConfig(session, signal))).data;
 

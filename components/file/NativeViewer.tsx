@@ -1,3 +1,4 @@
+import type { PreviewStatus } from './previewMode';
 import { PageLoading } from '@fa/ui';
 import UserLayoutContext from '@features/fa-admin-pages/layout/user/context/UserLayoutContext';
 import { fileSaveApi } from '@features/fa-admin-pages/services';
@@ -9,6 +10,7 @@ const MAX_TEXT_FILE_SIZE = 5 * 1024 * 1024;
 
 interface NativePreviewProps {
   kind: FilePreviewKind;
+  onStatus?: PreviewStatus;
   filename: string;
   fileUrl: string;
   previewUrl?: string;
@@ -16,10 +18,10 @@ interface NativePreviewProps {
   attachmentId?: string;
 }
 
-export function NativeViewer({ kind, filename, fileUrl, previewUrl, size, attachmentId }: NativePreviewProps) {
+export function NativeViewer({ kind, filename, fileUrl, previewUrl, size, attachmentId, onStatus }: NativePreviewProps) {
   const [failed, setFailed] = useState(false);
   if (failed) return <Empty description="文件加载失败或浏览器不支持该格式，请重新加载或下载查看" />;
-  if (kind === 'text') return <TextViewer url={fileUrl} size={size} attachmentId={attachmentId} />;
+  if (kind === 'text') return <TextViewer url={fileUrl} size={size} attachmentId={attachmentId} onStatus={onStatus} />;
 
   if (kind === 'image') {
     return (
@@ -27,7 +29,11 @@ export function NativeViewer({ kind, filename, fileUrl, previewUrl, size, attach
         <Image
           src={previewUrl || fileUrl}
           alt={filename}
-          onError={() => setFailed(true)}
+          onLoad={() => onStatus?.('ready')}
+          onError={() => {
+            setFailed(true);
+            onStatus?.('error');
+          }}
           style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
           preview={{ src: fileUrl }}
         />
@@ -38,7 +44,17 @@ export function NativeViewer({ kind, filename, fileUrl, previewUrl, size, attach
   if (kind === 'video') {
     return (
       <div className="fa-full fa-flex-row fa-flex-row-center" style={{ overflow: 'hidden' }}>
-        <video src={fileUrl} controls playsInline onError={() => setFailed(true)} style={{ maxWidth: '100%', maxHeight: '100%' }}>
+        <video
+          src={fileUrl}
+          onLoadedMetadata={() => onStatus?.('ready')}
+          controls
+          playsInline
+          onError={() => {
+            setFailed(true);
+            onStatus?.('error');
+          }}
+          style={{ maxWidth: '100%', maxHeight: '100%' }}
+        >
           当前浏览器不支持视频播放
         </video>
       </div>
@@ -47,7 +63,15 @@ export function NativeViewer({ kind, filename, fileUrl, previewUrl, size, attach
 
   return (
     <div className="fa-full fa-flex-row fa-flex-row-center" style={{ overflow: 'hidden' }}>
-      <audio src={fileUrl} controls onError={() => setFailed(true)}>
+      <audio
+        src={fileUrl}
+        onLoadedMetadata={() => onStatus?.('ready')}
+        controls
+        onError={() => {
+          setFailed(true);
+          onStatus?.('error');
+        }}
+      >
         当前浏览器不支持音频播放
       </audio>
     </div>
@@ -104,7 +128,7 @@ async function readSessionText(url: string, signal: AbortSignal) {
   return response.text();
 }
 
-function TextViewer({ url, size, attachmentId }: { url: string; size?: number; attachmentId?: string }) {
+function TextViewer({ url, size, attachmentId, onStatus }: { url: string; size?: number; attachmentId?: string; onStatus?: PreviewStatus }) {
   const [content, setContent] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
@@ -145,6 +169,9 @@ function TextViewer({ url, size, attachmentId }: { url: string; size?: number; a
     };
   }, [url, size, attachmentId]);
 
+  useEffect(() => {
+    if (!loading) onStatus?.(error ? 'error' : 'ready');
+  }, [loading, error, onStatus]);
   if (loading) return <PageLoading />;
   if (error) return <Empty description={error} />;
 

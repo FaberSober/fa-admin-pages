@@ -1,11 +1,14 @@
+import type { PreviewStatus } from './previewMode';
 import { PageLoading } from '@fa/ui';
-import { lazy, Suspense } from 'react';
+import { Empty } from 'antd';
+import { Suspense } from 'react';
 import EmbeddedWatermark from './EmbeddedWatermark';
 
-const SampleReader = lazy(() => import('./SampleReader'));
+import { previewProvider } from './previewProvider';
 
 export interface SamplePreviewProps {
   file: string;
+  onStatus?: PreviewStatus;
   name: string;
   dark: boolean;
   watermark: boolean;
@@ -16,6 +19,8 @@ export interface SamplePreviewProps {
 }
 
 export default function SampleFilePreview(props: SamplePreviewProps) {
+  const SampleReader = previewProvider?.Sample;
+  if (!SampleReader) return <Empty description="当前项目未安装本地阅读器" />;
   return (
     <Suspense fallback={<PageLoading />}>
       <SampleReader key={props.file} {...props} />
