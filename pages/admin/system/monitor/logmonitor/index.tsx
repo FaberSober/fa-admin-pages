@@ -287,7 +287,7 @@ export default function LogMonitor() {
       </header>
 
       <Splitter className="log-monitor-splitter">
-        <Splitter.Panel defaultSize="29%" min="22%" max="45%">
+        <Splitter.Panel defaultSize={360} min={280} max="45%">
           <section className="log-monitor-list" aria-label="日志文件列表">
             <div className="log-monitor-list-header">
               <div className="log-monitor-list-actions">

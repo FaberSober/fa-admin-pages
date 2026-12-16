@@ -423,7 +423,7 @@ export default function Redis() {
       </header>
 
       <Splitter className="redis-monitor-splitter">
-        <Splitter.Panel defaultSize="29%" min="22%" max="45%">
+        <Splitter.Panel defaultSize={360} min={280} max="45%">
           <section className="redis-monitor-list" aria-label="Key 列表">
             <div className="redis-monitor-list-header">
               <div className="redis-monitor-list-actions">
