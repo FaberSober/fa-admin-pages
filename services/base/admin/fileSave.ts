@@ -16,7 +16,7 @@ function previewConfig(session: string, signal: AbortSignal) {
 }
 
 class FileSaveApi extends BaseApi<Admin.FileSave, string> {
-  previewSample = async (key: string, mode: 'local' | 'standalone', signal: AbortSignal) => {
+  previewSample = async (key: string, signal: AbortSignal) => {
     const context = () => JSON.stringify([getToken(), getTnCorpId(), getTnTenantId()]);
     const initial = context();
     const { data } = await this.post<FilePreviewResource>(
@@ -25,7 +25,7 @@ class FileSaveApi extends BaseApi<Admin.FileSave, string> {
       {
         params: { key },
         signal,
-        headers: { 'X-Preview-Mode': mode, hideErrorMsg: '1' },
+        headers: { hideErrorMsg: '1' },
       },
     );
     if (signal.aborted || context() !== initial) throw new Error('登录或租户已切换');
@@ -41,7 +41,6 @@ class FileSaveApi extends BaseApi<Admin.FileSave, string> {
   previewDocument = (session: string, sheet: boolean, signal: AbortSignal) =>
     this.getBlob(sheet ? 'getPreviewSheet' : 'getPreviewPdf', undefined, previewConfig(session, signal));
 
-  openReader = sharedFileSaveApi.openReader;
   getPreviewResource = sharedFileSaveApi.getPreviewResource;
 
   getById = (id: string, config?: AxiosRequestConfig): Promise<Fa.Ret<Admin.FileSave>> => this.get(`getById/${id}`, undefined, config);

@@ -1,5 +1,3 @@
-import { previewProvider } from './previewProvider';
-
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'ico', 'bmp', 'gif', 'svg', 'webp']);
 const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'ogg', 'mov', 'm4v']);
 const AUDIO_EXTENSIONS = new Set(['mp3', 'wav', 'flac', 'aac', 'm4a']);
@@ -53,11 +51,7 @@ export function previewKind(extension: string, mime?: string): FilePreviewKind {
   return 'document';
 }
 
-// 目录行没有阅读会话。这里只决定入口是否显示，打开后仍由后台签发预览授权。
+// 文件列表优先按文档预览，避免 CSV、TSV 被当作普通文本打开。
 export function isEmbeddedDocument(extension: string) {
   return /^(pdf|docx?|pptx?|xlsx?|csv|tsv|zip)$/i.test(extension.replace(/^\./, ''));
-}
-
-export function supportsPreview(extension: string, readerHandle?: string) {
-  return previewKind(extension) !== 'document' || (!!previewProvider && isEmbeddedDocument(extension)) || !!readerHandle;
 }

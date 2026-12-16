@@ -11,7 +11,7 @@ export function previewError(error: unknown, fallback: string): string {
     // 业务异常由后端以 HTTP 400 返回，其他响应可能包含网关页面或内部错误。
     const message = response.data?.message;
     if (response.status === 400 && typeof message === 'string' && message.trim()) return message.trim();
-  } else if (error instanceof Error && /^(登录或租户已切换|阅读入口无效或已失效|阅读授权无效|当前文件暂不支持在线预览)/.test(error.message)) {
+  } else if (error instanceof Error && error.message.startsWith('登录或租户已切换')) {
     return error.message;
   }
   return fallback;

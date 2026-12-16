@@ -7,7 +7,7 @@ import EmbeddedWatermark from './EmbeddedWatermark';
 import FaFileUrlView from './FaFileUrlView';
 import { NativeViewer, PreviewWatermark } from './NativeViewer';
 import { previewError } from './previewError';
-import { modeHeader, previewRoute, resolvePreviewMode, type PreviewMode, type PreviewSession, type PreviewStatus } from './previewMode';
+import { previewRoute, resolvePreviewMode, type PreviewMode, type PreviewStatus } from './previewMode';
 
 import { previewProvider } from './previewProvider';
 const EmbeddedFileViewer = previewProvider?.Document;
@@ -19,7 +19,7 @@ export interface FaFileViewProps {
   waterMark?: boolean;
   download?: boolean;
   reloadContainer?: HTMLElement | null;
-  loadResource?: (id: string, signal: AbortSignal, mode: (typeof modeHeader)[PreviewMode]) => Promise<FilePreviewResource>;
+  loadResource?: (id: string, signal: AbortSignal) => Promise<FilePreviewResource>;
 }
 
 export default function FaFileView(props: FaFileViewProps) {
@@ -29,17 +29,16 @@ export default function FaFileView(props: FaFileViewProps) {
 }
 
 function FileSession({ fileId, waterMark = true, download = true, reloadContainer, loadResource, previewMode = 'auto', onStatus }: FaFileViewProps) {
-  const [resource, setResource] = useState<PreviewSession>();
-  const { kind, session, reader } = resource ? previewRoute(resource, previewMode) : { kind: 'document' as const, session: undefined, reader: false };
-  const [entry, setEntry] = useState<string>();
-  const [error, setError] = useState<string>();
+  const [resource, setResource] = useState<FilePreviewResource>();
+  const { kind, session } = resource ? previewRoute(resource, previewMode) : { kind: 'document' as const, session: undefined };
+  const [requestError, setError] = useState<string>();
+  const error = requestError || (resource && previewMode === 'embedded' && !session && kind === 'document' ? '本地预览不支持该格式或未获得授权' : undefined);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
     setResource(undefined);
-    setEntry(undefined);
     setError(undefined);
     if (!fileId?.trim()) {
       setError('未传入文件');
@@ -47,8 +46,8 @@ function FileSession({ fileId, waterMark = true, download = true, reloadContaine
     }
 
     const request = loadResource
-      ? loadResource(fileId, controller.signal, modeHeader[previewMode])
-      : fileSaveApi.getPreviewResource(fileId, { signal: controller.signal, headers: { hideErrorMsg: '1', 'X-Preview-Mode': modeHeader[previewMode] } });
+      ? loadResource(fileId, controller.signal)
+      : fileSaveApi.getPreviewResource(fileId, { signal: controller.signal, headers: { hideErrorMsg: '1' } });
     request
       .then((data) => {
         if (active) setResource(data);
@@ -61,36 +60,7 @@ function FileSession({ fileId, waterMark = true, download = true, reloadContaine
       active = false;
       controller.abort();
     };
-  }, [fileId, reload, loadResource, previewMode]);
-
-  useEffect(() => {
-    if (!resource || session || kind !== 'document') return;
-    const controller = new AbortController();
-    setEntry(undefined);
-    setError(undefined);
-    if (!reader) {
-      if (previewMode === 'standalone' && resource.readerConfigured === false) {
-        setError('独立服务未配置或配置无效，请检查后台 FA_FILE_READER_ENDPOINT、FA_FILE_READER_ORIGIN、FA_FILE_READER_APP_ID 和 FA_FILE_READER_APP_KEY');
-        return;
-      }
-      if (previewMode === 'embedded') {
-        setError('本地预览不支持该格式或未获得授权');
-        return;
-      }
-      setError('未获取到预览授权，请检查文件格式、大小、权限或阅读器连接');
-      return;
-    }
-    onStatus?.('loading', resource.size);
-    fileSaveApi
-      .openReader(resource, controller.signal, !download)
-      .then((url) => {
-        if (!controller.signal.aborted) setEntry(url);
-      })
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) setError(previewError(cause, '独立预览服务启动失败，请稍后重试'));
-      });
-    return () => controller.abort();
-  }, [resource, download, kind, session, reader, previewMode, onStatus]);
+  }, [fileId, reload, loadResource]);
 
   useEffect(() => {
     onStatus?.(error ? 'error' : 'loading', resource?.size);
@@ -132,8 +102,14 @@ function FileSession({ fileId, waterMark = true, download = true, reloadContaine
             />
             {waterMark && <PreviewWatermark />}
           </>
-        ) : resource && entry !== undefined ? (
-          <FaFileUrlView onStatus={onStatus} key={entry} filename={resource.filename} url={entry} />
+        ) : resource ? (
+          <FaFileUrlView
+            onStatus={onStatus}
+            filename={resource.filename}
+            url={resource.previewUrl}
+            watermark={resource.watermarkText}
+            download={download && resource.downloadAllowed}
+          />
         ) : (
           <PageLoading />
         )}
