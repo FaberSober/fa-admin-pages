@@ -1,5 +1,5 @@
 import { FullscreenExitOutlined, FullscreenOutlined } from '@ant-design/icons';
-import { FaDragItem } from '@fa/ui';
+import { DragModalFullScreenContext, FaDragItem } from '@fa/ui';
 import { Button, Modal } from 'antd';
 import { ModalProps } from 'antd/es/modal';
 import React, { ReactNode, useCallback, useState } from 'react';
@@ -19,7 +19,7 @@ export default function FaModal({ defaultFullScreen, width, triggerDom, onCancel
   const [open, setOpen] = useState(false);
   const [disabled, setDisabled] = useState(true);
   const [fullScreen, setFullScreen] = useState(defaultFullScreen || false);
-  const { title, ...restProps } = props;
+  const { title, children, ...restProps } = props;
 
   // 切换全屏状态的函数 <--- 关键逻辑
   const toggleFullScreen = useCallback(() => {
@@ -94,7 +94,9 @@ export default function FaModal({ defaultFullScreen, width, triggerDom, onCancel
           if (onCancel) onCancel(e);
         }}
         {...restProps}
-      />
+      >
+        <DragModalFullScreenContext.Provider value={fullScreen}>{children}</DragModalFullScreenContext.Provider>
+      </Modal>
     </>
   );
 }

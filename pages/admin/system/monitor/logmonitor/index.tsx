@@ -1,32 +1,25 @@
-import { logMonitorApi } from '@/services';
 import {
   CaretDownOutlined,
   ClearOutlined,
   CopyOutlined,
   DownloadOutlined,
-  DownOutlined,
   FileTextOutlined,
   FilterOutlined,
   FolderOpenOutlined,
   FolderOutlined,
+  MinusSquareOutlined,
+  PlusSquareOutlined,
   ReloadOutlined,
   SearchOutlined,
-  UpOutlined,
   VerticalAlignBottomOutlined,
 } from '@ant-design/icons';
 import { DragModal, FaUtils, useApiLoading } from '@fa/ui';
 import { sendMessage } from '@features/fa-admin-pages/layout/websocket';
-import { Button, DatePicker, Empty, Form, Input, Segmented, Select, Space, Spin, Splitter, Tag, Tree } from 'antd';
+import { Button, DatePicker, Empty, Form, Input, Segmented, Select, Space, Spin, Splitter, Tag, Tooltip, Tree } from 'antd';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import useBus from 'use-bus';
-import {
-  type LogLevel,
-  type LogTreeNode,
-  buildLogTree,
-  filterLogLines,
-  filterLogTree,
-  formatBytes,
-} from './logMonitorUtils';
+import { logMonitorApi } from '@/services';
+import { buildLogTree, filterLogLines, filterLogTree, formatBytes, type LogLevel, type LogTreeNode } from './logMonitorUtils';
 import './index.scss';
 
 const DEFAULT_LINES = 200;
@@ -49,6 +42,10 @@ function findNodeByPath(nodes: LogTreeNode[], path?: string): LogTreeNode | unde
     }
   }
   return undefined;
+}
+
+function collectDirKeys(nodes: LogTreeNode[]): string[] {
+  return nodes.flatMap((node) => (node.isDir ? [node.key, ...collectDirKeys(node.children || [])] : []));
 }
 
 /**
@@ -213,11 +210,7 @@ export default function LogMonitor() {
 
   const handleBatchDownload = async (values: any) => {
     try {
-      await logMonitorApi.downloadLogZip(
-        values.type,
-        values.dates[0].format('YYYY-MM-DD'),
-        values.dates[1].format('YYYY-MM-DD'),
-      );
+      await logMonitorApi.downloadLogZip(values.type, values.dates[0].format('YYYY-MM-DD'), values.dates[1].format('YYYY-MM-DD'));
       setDownloadOpen(false);
     } catch {
       // 请求层统一提示下载错误。
@@ -239,13 +232,12 @@ export default function LogMonitor() {
 
   const hasKeyword = keyword.length > 0;
   const displayedTree = filteredTree.tree;
-  const treeEmptyDescription = loadingTree
-    ? '正在加载日志文件列表'
-    : treeError
-      ? '读取日志文件列表失败'
-      : hasKeyword
-        ? '未找到匹配的日志文件'
-        : '暂无日志文件';
+  const branchKeys = useMemo(() => collectDirKeys(displayedTree), [displayedTree]);
+  const hasBranches = branchKeys.length > 0;
+  const expandedSet = new Set(expandedKeys);
+  const allExpanded = hasBranches && branchKeys.every((key) => expandedSet.has(key));
+  const toggleLabel = allExpanded ? '全部折叠' : '全部展开';
+  const treeEmptyDescription = loadingTree ? '正在加载日志文件列表' : treeError ? '读取日志文件列表失败' : hasKeyword ? '未找到匹配的日志文件' : '暂无日志文件';
 
   return (
     <div className="fa-full-content log-monitor-page">
@@ -267,16 +259,30 @@ export default function LogMonitor() {
             placeholder="搜索日志文件名或路径"
             prefix={<SearchOutlined />}
           />
-          <Button type="primary" loading={loadingTree} onClick={() => handleSearch()}>搜索</Button>
+          <Button type="primary" loading={loadingTree} onClick={() => handleSearch()}>
+            搜索
+          </Button>
         </div>
         <Space wrap size={8}>
-          <Button icon={<ReloadOutlined />} loading={loadingTree} onClick={fetchTree}>刷新</Button>
-          <Button icon={<DownloadOutlined />} onClick={() => setDownloadOpen(true)}>批量下载</Button>
+          <Button icon={<ReloadOutlined />} loading={loadingTree} onClick={fetchTree}>
+            刷新
+          </Button>
+          <Button icon={<DownloadOutlined />} onClick={() => setDownloadOpen(true)}>
+            批量下载
+          </Button>
         </Space>
         <div className="log-monitor-stats">
-          <Tag>文件数 <code>{treeStats.totalFiles.toLocaleString('zh-CN')}</code></Tag>
-          {hasKeyword && <Tag color="gold">匹配文件 <code>{filteredTree.matchedFiles.toLocaleString('zh-CN')}</code></Tag>}
-          <Tag color="blue">总大小 <code>{formatBytes(treeStats.totalSize)}</code></Tag>
+          <Tag>
+            文件数 <code>{treeStats.totalFiles.toLocaleString('zh-CN')}</code>
+          </Tag>
+          {hasKeyword && (
+            <Tag color="gold">
+              匹配文件 <code>{filteredTree.matchedFiles.toLocaleString('zh-CN')}</code>
+            </Tag>
+          )}
+          <Tag color="blue">
+            总大小 <code>{formatBytes(treeStats.totalSize)}</code>
+          </Tag>
         </div>
       </header>
 
@@ -286,23 +292,20 @@ export default function LogMonitor() {
             <div className="log-monitor-list-header">
               <div className="log-monitor-list-actions">
                 <span>日志文件</span>
-                <Space size={4}>
-                  <Button
-                    size="small"
-                    icon={<DownOutlined />}
-                    disabled={!treeStats.allDirKeys.length || expandedKeys.length >= treeStats.allDirKeys.length}
-                    onClick={() => setExpandedKeys(treeStats.allDirKeys)}
-                  >
-                    展开全部
-                  </Button>
-                  <Button
-                    size="small"
-                    icon={<UpOutlined />}
-                    disabled={!expandedKeys.length}
-                    onClick={() => setExpandedKeys([])}
-                  >
-                    收起全部
-                  </Button>
+                <Space size={2}>
+                  <Tooltip title="刷新">
+                    <Button type="text" size="small" aria-label="刷新" icon={<ReloadOutlined />} loading={loadingTree} onClick={fetchTree} />
+                  </Tooltip>
+                  <Tooltip title={toggleLabel}>
+                    <Button
+                      type="text"
+                      size="small"
+                      aria-label={toggleLabel}
+                      disabled={!hasBranches}
+                      icon={allExpanded ? <MinusSquareOutlined /> : <PlusSquareOutlined />}
+                      onClick={() => setExpandedKeys(allExpanded ? [] : branchKeys)}
+                    />
+                  </Tooltip>
                 </Space>
               </div>
             </div>
@@ -326,16 +329,16 @@ export default function LogMonitor() {
                       return (
                         <span className="log-monitor-tree-main" title={node.path}>
                           {node.isDir ? (
-                            expandedKeys.includes(node.key)
-                              ? <FolderOpenOutlined className="log-monitor-folder" />
-                              : <FolderOutlined className="log-monitor-folder" />
+                            expandedKeys.includes(node.key) ? (
+                              <FolderOpenOutlined className="log-monitor-folder" />
+                            ) : (
+                              <FolderOutlined className="log-monitor-folder" />
+                            )
                           ) : (
                             <FileTextOutlined className="log-monitor-file-icon" />
                           )}
                           <span className="log-monitor-tree-name">{node.title}</span>
-                          {node.isDir && (
-                            <span className="log-monitor-group-count">{node.fileCount.toLocaleString('zh-CN')}</span>
-                          )}
+                          {node.isDir && <span className="log-monitor-group-count">{node.fileCount.toLocaleString('zh-CN')}</span>}
                           {!node.isDir && (
                             <>
                               <span className="log-monitor-tree-metadata">
@@ -373,9 +376,7 @@ export default function LogMonitor() {
                     }}
                   />
                 ) : (
-                  <Empty description={treeEmptyDescription}>
-                    {treeError && <Button onClick={fetchTree}>重试</Button>}
-                  </Empty>
+                  <Empty description={treeEmptyDescription}>{treeError && <Button onClick={fetchTree}>重试</Button>}</Empty>
                 )}
               </Spin>
             </div>
@@ -395,28 +396,17 @@ export default function LogMonitor() {
             {selectedFile && (
               <header className="log-monitor-detail-header">
                 <h2 title={selectedFile}>{selectedFile}</h2>
-                <Button size="small" icon={<CopyOutlined />} onClick={() => FaUtils.copyToClipboard(selectedFile, '文件路径')}>复制</Button>
+                <Button size="small" icon={<CopyOutlined />} onClick={() => FaUtils.copyToClipboard(selectedFile, '文件路径')}>
+                  复制
+                </Button>
                 <Space wrap size={8} className="log-monitor-detail-actions">
-                  <Button
-                    size="small"
-                    icon={<ReloadOutlined />}
-                    loading={loadingLog}
-                    onClick={() => loadLogContent(selectedFile, readLines, false)}
-                  >
+                  <Button size="small" icon={<ReloadOutlined />} loading={loadingLog} onClick={() => loadLogContent(selectedFile, readLines, false)}>
                     刷新
                   </Button>
-                  <Button
-                    size="small"
-                    loading={loadingLog && readLines === VIEW_ALL_LINES}
-                    onClick={() => loadLogContent(selectedFile, VIEW_ALL_LINES, false)}
-                  >
+                  <Button size="small" loading={loadingLog && readLines === VIEW_ALL_LINES} onClick={() => loadLogContent(selectedFile, VIEW_ALL_LINES, false)}>
                     查看全部
                   </Button>
-                  <Button
-                    size="small"
-                    icon={<DownloadOutlined />}
-                    onClick={() => logMonitorApi.downloadLogFile(selectedFile)}
-                  >
+                  <Button size="small" icon={<DownloadOutlined />} onClick={() => logMonitorApi.downloadLogFile(selectedFile)}>
                     下载
                   </Button>
                 </Space>
@@ -429,7 +419,10 @@ export default function LogMonitor() {
               ) : (
                 <>
                   <dl className="log-monitor-metadata">
-                    <div><dt>大小</dt><dd>{selectedNode?.sizeStr || '--'}</dd></div>
+                    <div>
+                      <dt>大小</dt>
+                      <dd>{selectedNode?.sizeStr || '--'}</dd>
+                    </div>
                     <div>
                       <dt>已加载</dt>
                       <dd>
@@ -466,58 +459,33 @@ export default function LogMonitor() {
                       onChange={(e) => setContentFilter(e.target.value)}
                     />
                     <Space size={6} className="log-monitor-viewer-actions">
-                      <Button
-                        size="small"
-                        type={isTail ? 'primary' : 'default'}
-                        icon={<VerticalAlignBottomOutlined />}
-                        onClick={toggleTail}
-                      >
+                      <Button size="small" type={isTail ? 'primary' : 'default'} icon={<VerticalAlignBottomOutlined />} onClick={toggleTail}>
                         自动滚屏
                       </Button>
-                      <Button
-                        size="small"
-                        icon={<CopyOutlined />}
-                        disabled={!visibleLogs.length}
-                        onClick={handleCopyVisibleLogs}
-                      >
+                      <Button size="small" icon={<CopyOutlined />} disabled={!visibleLogs.length} onClick={handleCopyVisibleLogs}>
                         复制
                       </Button>
-                      <Button
-                        size="small"
-                        icon={<ClearOutlined />}
-                        disabled={!logs.length}
-                        onClick={() => setLogs([])}
-                      >
+                      <Button size="small" icon={<ClearOutlined />} disabled={!logs.length} onClick={() => setLogs([])}>
                         清屏
                       </Button>
                     </Space>
                   </header>
 
                   <Spin spinning={loadingLog} classNames={{ root: 'log-monitor-viewer-spin' }}>
-                    <div
-                      ref={scrollRef}
-                      className="log-monitor-viewer"
-                      onScroll={handleScroll}
-                    >
+                    <div ref={scrollRef} className="log-monitor-viewer" onScroll={handleScroll}>
                       {logError ? (
                         <Empty description="读取日志内容失败" className="log-monitor-empty">
                           <Button onClick={() => loadLogContent(selectedFile, readLines, false)}>重试</Button>
                         </Empty>
                       ) : visibleLogs.length > 0 ? (
                         visibleLogs.map((line) => (
-                          <div
-                            key={line.index}
-                            className={`log-monitor-line${line.level !== 'OTHER' ? ` log-monitor-line-${line.level.toLowerCase()}` : ''}`}
-                          >
+                          <div key={line.index} className={`log-monitor-line${line.level !== 'OTHER' ? ` log-monitor-line-${line.level.toLowerCase()}` : ''}`}>
                             <span className="log-monitor-line-no">{line.index}</span>
                             <span className="log-monitor-line-text">{line.text}</span>
                           </div>
                         ))
                       ) : (
-                        <Empty
-                          description={logs.length > 0 ? '当前筛选条件下暂无匹配日志' : '暂无日志信息'}
-                          className="log-monitor-empty"
-                        />
+                        <Empty description={logs.length > 0 ? '当前筛选条件下暂无匹配日志' : '暂无日志信息'} className="log-monitor-empty" />
                       )}
                     </div>
                   </Spin>
@@ -537,7 +505,12 @@ export default function LogMonitor() {
       >
         <Form form={downloadForm} layout="vertical" initialValues={{ type: 'error' }} onFinish={handleBatchDownload}>
           <Form.Item name="type" label="日志类型" rules={[{ required: true, message: '请选择日志类型' }]}>
-            <Select options={[{ value: 'error', label: 'ERROR 日志' }, { value: 'total', label: '全部日志' }]} />
+            <Select
+              options={[
+                { value: 'error', label: 'ERROR 日志' },
+                { value: 'total', label: '全部日志' },
+              ]}
+            />
           </Form.Item>
           <Form.Item name="dates" label="日期范围（包含起止日期）" rules={[{ required: true, message: '请选择日期范围' }]}>
             <DatePicker.RangePicker />
