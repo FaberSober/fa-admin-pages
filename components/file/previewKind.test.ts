@@ -10,14 +10,14 @@ describe('文件预览分流', () => {
     ['document', 'pdf doc docx xls xlsx ppt pptx zip ofd'],
   ])('%s 扩展名不区分大小写', (kind, extensions) => {
     for (const ext of extensions.split(' ')) {
-      expect(supportsPreview(ext)).toBe(kind !== 'document');
+      expect(supportsPreview(ext)).toBe(ext !== 'ofd');
       expect(supportsPreview(ext, 'handle')).toBe(true);
       expect(previewKind(ext.toUpperCase(), 'application/octet-stream')).toBe(kind);
     }
   });
 
   it('不显示未知文件预览入口', () => {
-    expect(supportsPreview('zip')).toBe(false);
+    expect(supportsPreview('exe')).toBe(false);
     expect(supportsPreview('')).toBe(false);
   });
 });

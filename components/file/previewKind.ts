@@ -51,6 +51,11 @@ export function previewKind(extension: string, mime?: string): FilePreviewKind {
   return 'document';
 }
 
+// 目录行没有阅读会话。这里只决定入口是否显示，打开后仍由后台签发预览授权。
+export function isEmbeddedDocument(extension: string) {
+  return /^(pdf|docx?|pptx?|xlsx?|csv|tsv|zip)$/i.test(extension.replace(/^\./, ''));
+}
+
 export function supportsPreview(extension: string, readerHandle?: string) {
-  return previewKind(extension) !== 'document' || !!readerHandle;
+  return previewKind(extension) !== 'document' || isEmbeddedDocument(extension) || !!readerHandle;
 }

@@ -7,7 +7,7 @@ import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import FaFileView from './FaFileView';
 import { isPermissionError, NativeViewer, PreviewWatermark } from './NativeViewer';
-import { type FilePreviewKind, previewKind } from './previewKind';
+import { type FilePreviewKind, isEmbeddedDocument, previewKind } from './previewKind';
 
 interface FilePreviewResource {
   file: Admin.FileSave;
@@ -37,7 +37,7 @@ function resolveResource(file: Admin.FileSave): FilePreviewResource {
 
   return {
     file,
-    kind: /^(pdf|docx?|pptx?|xlsx?|csv|tsv|zip)$/.test(ext) ? 'document' : previewKind(ext, file.contentType),
+    kind: isEmbeddedDocument(ext) ? 'document' : previewKind(ext, file.contentType),
     fileUrl,
     previewUrl: fileSaveApi.genLocalGetFilePreview(file.id),
   };
