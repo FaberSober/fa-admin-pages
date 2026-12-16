@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import EmbeddedWatermark from './EmbeddedWatermark';
 import FaFileUrlView from './FaFileUrlView';
 import { NativeViewer, PreviewWatermark } from './NativeViewer';
+import { previewError } from './previewError';
 import { modeHeader, previewRoute, resolvePreviewMode, type PreviewMode, type PreviewSession, type PreviewStatus } from './previewMode';
 
 import { previewProvider } from './previewProvider';
@@ -52,8 +53,8 @@ function FileSession({ fileId, waterMark = true, download = true, reloadContaine
       .then((data) => {
         if (active) setResource(data);
       })
-      .catch(() => {
-        if (active) setError('文件预览加载失败，请重新加载或重新登录');
+      .catch((cause: unknown) => {
+        if (active) setError(previewError(cause, '获取文件预览资源失败，请稍后重试'));
       });
 
     return () => {
@@ -85,8 +86,8 @@ function FileSession({ fileId, waterMark = true, download = true, reloadContaine
       .then((url) => {
         if (!controller.signal.aborted) setEntry(url);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setError('预览失败，请重新加载或稍后重试');
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setError(previewError(cause, '独立预览服务启动失败，请稍后重试'));
       });
     return () => controller.abort();
   }, [resource, download, kind, session, reader, previewMode, onStatus]);
