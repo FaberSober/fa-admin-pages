@@ -51,6 +51,6 @@ export function previewKind(extension: string, mime?: string): FilePreviewKind {
   return 'document';
 }
 
-export function supportsPreview(extension: string) {
-  return previewKind(extension) !== 'document' || /^(pdf|docx?|xlsx?|pptx?)$/i.test(extension);
+export function supportsPreview(extension: string, readerHandle?: string) {
+  return previewKind(extension) !== 'document' || !!readerHandle;
 }
