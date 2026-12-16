@@ -9,3 +9,4 @@ export { default as FilePreview } from './FilePreview';
 export { default as FilePreviewModal } from './FilePreviewModal';
 export { default as FilePreviewPage } from './FilePreviewPage';
 export { default as FileSaveIcon } from './FileSaveIcon';
+export { default as SampleFilePreview } from './SampleFilePreview';
