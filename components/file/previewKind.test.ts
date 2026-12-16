@@ -7,10 +7,11 @@ describe('文件预览分流', () => {
     ['audio', 'wav mp3 flac m4a'],
     ['video', 'mp4 webm'],
     ['text', 'py md txt json log csv html'],
-    ['document', 'pdf doc docx xls xlsx ppt pptx'],
+    ['document', 'pdf doc docx xls xlsx ppt pptx zip ofd'],
   ])('%s 扩展名不区分大小写', (kind, extensions) => {
     for (const ext of extensions.split(' ')) {
-      expect(supportsPreview(ext)).toBe(true);
+      expect(supportsPreview(ext)).toBe(kind !== 'document');
+      expect(supportsPreview(ext, 'handle')).toBe(true);
       expect(previewKind(ext.toUpperCase(), 'application/octet-stream')).toBe(kind);
     }
   });

@@ -60,7 +60,7 @@ function FileSession({ fileId, waterMark = true, download = true, reloadContaine
     setEntry(undefined);
     setError(undefined);
     if (!resource.readerHandle) {
-      setError('当前文件暂不支持在线预览');
+      setError('未获取到预览授权，请检查文件格式、大小、权限或阅读器连接');
       return;
     }
     fileSaveApi.openReader(resource, controller.signal, !download)
